@@ -7969,6 +7969,7 @@
         const p = normalizeShapeProps(shape);
         const box = document.createElement('div');
         box.className = 'shape-box';
+        box.dataset.shapeId = shape.id;
         box.style.left = `${shape.x}px`;
         box.style.top = `${shape.y}px`;
         box.style.width = `${shape.w}px`;
@@ -12555,9 +12556,62 @@
       window.addEventListener('pointerup', onUp);
     });
 
+    // Ctrl+Clique (ou Cmd+Clique) alterna seleção múltipla em qualquer forma ou elemento posicionado
+    document.addEventListener('pointerdown', (e) => {
+      if (e.button !== 0 || !(e.ctrlKey || e.metaKey) || e.altKey || pendingConnector) return;
+      const hasDialogOpen = Boolean(document.querySelector('[role="dialog"][aria-modal="true"]:not(.hidden)'));
+      if (hasDialogOpen) return;
+      if (e.target.closest('button, input, textarea, select, [role="dialog"], .shape-handle, .shape-rotate-handle, .image-resize-handle, .shape-floating-toolbar')) return;
+
+      const shapeBox = e.target.closest('.shape-box[data-shape-id]');
+      const domEl = !shapeBox ? e.target.closest('.smart-toggle-item[data-free-pos="true"], .smart-table-block, .text-box-block, .free-text-block, img[style*="position: absolute"]') : null;
+      if (!shapeBox && !domEl) return;
+
+      e.preventDefault();
+      e.stopPropagation();
+
+      // Promove eventual seleção simples anterior para o conjunto de multi-seleção
+      if (selectedShapeId) {
+        multiSelectedShapeIds.add(selectedShapeId);
+        selectedShapeId = null;
+      }
+      if (selectedDomBlock && selectedDomBlock.isConnected) {
+        multiSelectedDomBlocks.add(selectedDomBlock);
+        selectDomBlock(null);
+      }
+      if (selectedImageEl && selectedImageEl.isConnected && selectedImageEl.style.position === 'absolute') {
+        multiSelectedDomBlocks.add(selectedImageEl);
+        selectEditorImage(null);
+      }
+
+      if (shapeBox) {
+        const sid = shapeBox.dataset.shapeId;
+        if (multiSelectedShapeIds.has(sid)) {
+          multiSelectedShapeIds.delete(sid);
+        } else {
+          multiSelectedShapeIds.add(sid);
+        }
+      } else if (domEl) {
+        if (multiSelectedDomBlocks.has(domEl)) {
+          multiSelectedDomBlocks.delete(domEl);
+          domEl.classList.remove('dom-block-multi-selected');
+        } else {
+          multiSelectedDomBlocks.add(domEl);
+        }
+      }
+
+      editingShapeTextId = null;
+      renderShapes();
+      renderMultiSelectionVisuals();
+      const count = getTotalMultiSelectedCount();
+      if (count > 0) {
+        showToast(`${count} ${count === 1 ? 'elemento selecionado' : 'elementos selecionados'}.`);
+      }
+    }, true);
+
     // Arrastar qualquer elemento de uma multi-seleção move TODOS juntos como um só corpo
     document.addEventListener('pointerdown', (e) => {
-      if (e.button !== 0 || getTotalMultiSelectedCount() < 2) return;
+      if (e.button !== 0 || e.ctrlKey || e.metaKey || getTotalMultiSelectedCount() < 2) return;
       const shapeBox = e.target.closest('.shape-box');
       const domEl = e.target.closest('.dom-block-multi-selected');
       if (!shapeBox && !domEl) {
