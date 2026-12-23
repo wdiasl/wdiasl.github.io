@@ -10744,12 +10744,18 @@
         return;
       }
       // Permite arrastar clicando em qualquer parte da caixa de texto quando ela não estiver em edição de texto
+      // (mas prioriza formas que estejam visualmente acima da caixa de texto)
       const clickedTextBox = e.target.closest ? e.target.closest('.text-box-block') : null;
       if (
         clickedTextBox &&
         !e.target.closest('.text-box-actions') &&
         !e.target.closest('.text-box-resize-e, .text-box-resize-s, .text-box-resize-se')
       ) {
+        if (typeof findShapeAtPoint === 'function' && workspaceCanvas) {
+          const cr = workspaceCanvas.getBoundingClientRect();
+          const topShape = findShapeAtPoint(e.clientX - cr.left, e.clientY - cr.top);
+          if (topShape && topShape.type !== 'connector') return;
+        }
         const innerContent = clickedTextBox.querySelector('.text-box-content');
         if (!innerContent || document.activeElement !== innerContent) {
           startTextBoxDrag(e, clickedTextBox);
@@ -10966,12 +10972,22 @@
         return;
       }
 
+      const hitTextBox = e.target.closest('.text-box-block');
+      const isTextBoxControl = hitTextBox && Boolean(e.target.closest('.text-box-actions, .text-box-resize-e, .text-box-resize-s, .text-box-resize-se'));
+      let shapeAboveTextBox = false;
+      if (hitTextBox && !isTextBoxControl && getCurrentShapes().length > 0) {
+        const cr = workspaceCanvas.getBoundingClientRect();
+        const topShape = findShapeAtPoint(e.clientX - cr.left, e.clientY - cr.top);
+        shapeAboveTextBox = Boolean(topShape && topShape.type !== 'connector');
+        if (shapeAboveTextBox) e.preventDefault();
+      }
+
       if (
         e.target.closest('.shape-resize-handle') ||
         e.target.closest('.shape-rotate-handle') ||
         e.target.closest('.shape-floating-toolbar') ||
         e.target.closest('.shape-text-editor') ||
-        e.target.closest('.text-box-block') ||
+        (hitTextBox && !shapeAboveTextBox) ||
         e.target.closest('.title-banner-block') ||
         e.target.closest('.smart-table-block') ||
         e.target.closest('.free-text-block') ||
@@ -11100,6 +11116,13 @@
       ) {
         return;
       }
+      const canvasRect = workspaceCanvas.getBoundingClientRect();
+      const hitShape = findShapeAtPoint(e.clientX - canvasRect.left, e.clientY - canvasRect.top);
+      if (hitShape && hitShape.type !== 'arrow' && hitShape.type !== 'checkbox' && hitShape.type !== 'connector') {
+        e.preventDefault();
+        enterShapeTextEdit(hitShape);
+        return;
+      }
       const tb = e.target.closest('.text-box-block');
       if (tb) {
         const inner = tb.querySelector('.text-box-content');
@@ -11108,12 +11131,6 @@
           placeCaretInElement(inner, true);
         }
         return;
-      }
-      const canvasRect = workspaceCanvas.getBoundingClientRect();
-      const hitShape = findShapeAtPoint(e.clientX - canvasRect.left, e.clientY - canvasRect.top);
-      if (hitShape && hitShape.type !== 'arrow' && hitShape.type !== 'checkbox' && hitShape.type !== 'connector') {
-        e.preventDefault();
-        enterShapeTextEdit(hitShape);
       }
     });
 
@@ -12481,10 +12498,6 @@
     }
 
     function hitTestMultiSelectableAtPoint(e) {
-      const domEl = e.target.closest(
-        '.smart-toggle-item[data-free-pos="true"], .smart-table-block, .text-box-block, img[style*="position: absolute"]'
-      );
-      if (domEl) return { kind: 'dom', el: domEl };
       if (typeof findShapeAtPoint === 'function' && workspaceCanvas && workspaceCanvas.contains(e.target)) {
         const canvasRect = workspaceCanvas.getBoundingClientRect();
         const hitShape = findShapeAtPoint(e.clientX - canvasRect.left, e.clientY - canvasRect.top);
@@ -12492,6 +12505,10 @@
           return { kind: 'shape', shape: hitShape };
         }
       }
+      const domEl = e.target.closest(
+        '.smart-toggle-item[data-free-pos="true"], .smart-table-block, .text-box-block, img[style*="position: absolute"]'
+      );
+      if (domEl) return { kind: 'dom', el: domEl };
       return null;
     }
 
