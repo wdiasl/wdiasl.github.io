@@ -136,7 +136,8 @@
 
     #workspace-canvas.connecting-mode .smart-table-block,
     #workspace-canvas.connecting-mode .text-box-block,
-    #workspace-canvas.connecting-mode .free-text-block {
+    #workspace-canvas.connecting-mode .free-text-block,
+    #workspace-canvas.connecting-mode #page-editor img {
       cursor: crosshair;
       outline: 2px dashed rgba(37, 99, 235, 0.5);
       outline-offset: 2px;
@@ -4243,6 +4244,7 @@
             imgEl.style.top = `${Math.max(0, Math.round(origTop + (origH - nextH)))}px`;
           }
         }
+        if (getCurrentShapes().some((s) => s.type === 'connector')) renderShapes();
         renderImageOverlay();
       };
 
@@ -4297,6 +4299,7 @@
         imgEl.style.left = `${snapped.x}px`;
         imgEl.style.top = `${snapped.y}px`;
         ensureHorizontalCanvasSpace(snapped.x + startRect.width, snapped.y + startRect.height);
+        if (getCurrentShapes().some((s) => s.type === 'connector')) renderShapes();
         renderImageOverlay();
       };
 
@@ -4365,9 +4368,7 @@
       if (selectedImageEl && selectedImageEl.isConnected) {
         const img = selectedImageEl;
         selectEditorImage(null);
-        img.remove();
-        saveCurrentPageContent();
-        recordUndoSnapshot(false);
+        deleteDomBlockWithConnectors(img);
         showToast('Imagem excluída.');
         return true;
       }
@@ -7848,11 +7849,44 @@
       const s1 = { x: p1.x + p1.nx * stub, y: p1.y + p1.ny * stub };
       const s2 = { x: p2.x + p2.nx * stub, y: p2.y + p2.ny * stub };
 
+      const selfInset = 3;
+      const selfPad = 14;
+      const fromInner = {
+        left: fromRect.x + selfInset,
+        top: fromRect.y + selfInset,
+        right: fromRect.x + fromRect.w - selfInset,
+        bottom: fromRect.y + fromRect.h - selfInset
+      };
+      const toInner = {
+        left: toRect.x + selfInset,
+        top: toRect.y + selfInset,
+        right: toRect.x + toRect.w - selfInset,
+        bottom: toRect.y + toRect.h - selfInset
+      };
+      const fromOuter = {
+        left: fromRect.x - selfPad,
+        top: fromRect.y - selfPad,
+        right: fromRect.x + fromRect.w + selfPad,
+        bottom: fromRect.y + fromRect.h + selfPad
+      };
+      const toOuter = {
+        left: toRect.x - selfPad,
+        top: toRect.y - selfPad,
+        right: toRect.x + toRect.w + selfPad,
+        bottom: toRect.y + toRect.h + selfPad
+      };
+
       const blocking = obstacles.filter((obs) => {
         if (segmentIntersectsRect(p1, p2, obs)) return true;
         if (segmentIntersectsRect(s1, s2, obs)) return true;
         return false;
       });
+      if (segmentIntersectsRect(p1, p2, fromInner) || segmentIntersectsRect(s1, s2, fromInner)) {
+        blocking.push(fromOuter);
+      }
+      if (segmentIntersectsRect(p1, p2, toInner) || segmentIntersectsRect(s1, s2, toInner)) {
+        blocking.push(toOuter);
+      }
       if (blocking.length === 0) return null;
 
       let minLeft = Infinity, minTop = Infinity, maxRight = -Infinity, maxBottom = -Infinity;
@@ -7881,15 +7915,24 @@
         [p1, s1, { x: s1.x, y: topY }, { x: rightX, y: topY }, { x: rightX, y: s2.y }, s2, p2],
         [p1, s1, { x: s1.x, y: botY }, { x: rightX, y: botY }, { x: rightX, y: s2.y }, s2, p2],
         [p1, s1, { x: s1.x, y: topY }, { x: leftX, y: topY }, { x: leftX, y: s2.y }, s2, p2],
-        [p1, s1, { x: s1.x, y: botY }, { x: leftX, y: botY }, { x: leftX, y: s2.y }, s2, p2]
+        [p1, s1, { x: s1.x, y: botY }, { x: leftX, y: botY }, { x: leftX, y: s2.y }, s2, p2],
+        // Contorna primeiro pela lateral do elemento de origem e depois pela faixa superior/inferior
+        [p1, s1, { x: s1.x, y: topY }, { x: s2.x, y: topY }, s2, p2],
+        [p1, s1, { x: rightX, y: s1.y }, { x: rightX, y: topY }, { x: s2.x, y: topY }, s2, p2],
+        [p1, s1, { x: leftX, y: s1.y }, { x: leftX, y: topY }, { x: s2.x, y: topY }, s2, p2],
+        [p1, s1, { x: rightX, y: s1.y }, { x: rightX, y: botY }, { x: s2.x, y: botY }, s2, p2],
+        [p1, s1, { x: leftX, y: s1.y }, { x: leftX, y: botY }, { x: s2.x, y: botY }, s2, p2]
       ];
 
       let best = candidates[0];
       let bestScore = Infinity;
       for (const pts of candidates) {
-        const hits = countPolylineHits(pts, obstacles);
+        const extHits = countPolylineHits(pts, obstacles);
+        // Penaliza segmentos intermediários que atravessam a própria origem ou destino
+        const innerPts = pts.slice(1, pts.length - 1);
+        const selfHits = innerPts.length >= 2 ? countPolylineHits(innerPts, [fromInner, toInner]) : 0;
         const len = polylineLength(pts);
-        const score = hits * 100000 + len;
+        const score = (extHits + selfHits) * 100000 + len;
         if (score < bestScore) {
           bestScore = score;
           best = pts;
@@ -7930,20 +7973,36 @@
         y: p2.y + p2.ny * pull + perpY * curveOffset
       };
 
-      // Verifica se algum obstáculo está no caminho da curva Bézier
+      // Verifica se algum obstáculo externo OU a própria origem/destino está no caminho da curva Bézier
       const obstacles = getConnectorObstacles(shape);
+      const selfInset = 3;
+      const fromInner = {
+        left: fromRect.x + selfInset,
+        top: fromRect.y + selfInset,
+        right: fromRect.x + fromRect.w - selfInset,
+        bottom: fromRect.y + fromRect.h - selfInset
+      };
+      const toInner = {
+        left: toRect.x + selfInset,
+        top: toRect.y + selfInset,
+        right: toRect.x + toRect.w - selfInset,
+        bottom: toRect.y + toRect.h - selfInset
+      };
+
       let bezierBlocked = false;
-      if (obstacles.length > 0) {
-        const samples = 24;
-        for (let i = 1; i < samples; i++) {
-          const t = i / samples;
-          const u = 1 - t;
-          const bx = u * u * u * p1.x + 3 * u * u * t * c1.x + 3 * u * t * t * c2.x + t * t * t * p2.x;
-          const by = u * u * u * p1.y + 3 * u * u * t * c1.y + 3 * u * t * t * c2.y + t * t * t * p2.y;
-          if (obstacles.some((obs) => pointInsideRect(bx, by, obs))) {
-            bezierBlocked = true;
-            break;
-          }
+      const samples = 24;
+      for (let i = 1; i < samples; i++) {
+        const t = i / samples;
+        const u = 1 - t;
+        const bx = u * u * u * p1.x + 3 * u * u * t * c1.x + 3 * u * t * t * c2.x + t * t * t * p2.x;
+        const by = u * u * u * p1.y + 3 * u * u * t * c1.y + 3 * u * t * t * c2.y + t * t * t * p2.y;
+        if (obstacles.length > 0 && obstacles.some((obs) => pointInsideRect(bx, by, obs))) {
+          bezierBlocked = true;
+          break;
+        }
+        if (t >= 0.08 && t <= 0.92 && (pointInsideRect(bx, by, fromInner) || pointInsideRect(bx, by, toInner))) {
+          bezierBlocked = true;
+          break;
         }
       }
 
@@ -8017,11 +8076,11 @@
       connectorSidePopover.classList.remove('hidden');
     }
 
-    function startPendingConnector(fromShapeId, fromSide) {
+    function startPendingConnector(fromId, fromSide, fromKind = 'shape') {
       closeConnectorSidePopover();
-      pendingConnector = { fromId: fromShapeId, fromSide };
+      pendingConnector = { fromId, fromKind, fromSide };
       workspaceCanvas.classList.add('connecting-mode');
-      showToast('Clique no segundo elemento (forma, tabela, caixa ou texto) para conectar. Esc cancela.');
+      showToast('Clique no segundo elemento (forma, tabela, caixa, texto ou imagem) para conectar. Esc cancela.');
     }
 
     function cancelPendingConnector() {
@@ -8031,7 +8090,8 @@
 
     function finishConnectorToTarget(toRef) {
       if (!pendingConnector) return;
-      if (toRef.kind === 'shape' && toRef.id === pendingConnector.fromId) {
+      const fromKind = pendingConnector.fromKind || 'shape';
+      if (toRef.kind === fromKind && toRef.id === pendingConnector.fromId) {
         cancelPendingConnector();
         showToast('Conexão cancelada: escolha um elemento diferente.');
         return;
@@ -8044,7 +8104,7 @@
         y: 0,
         w: 0,
         h: 0,
-        fromRef: { kind: 'shape', id: pendingConnector.fromId, side: pendingConnector.fromSide },
+        fromRef: { kind: fromKind, id: pendingConnector.fromId, side: pendingConnector.fromSide },
         toRef: { kind: toRef.kind, id: toRef.id, side: 'auto' },
         color: '#3b82f6',
         bgColor: 'transparent',
@@ -11199,7 +11259,7 @@
         if (e.target.closest('.shape-floating-toolbar') || e.target.closest('#connector-side-popover')) {
           return;
         }
-        const domTarget = e.target.closest('.smart-table-block, .text-box-block, .free-text-block');
+        const domTarget = e.target.closest('.smart-table-block, .text-box-block, .free-text-block, #page-editor img');
         if (domTarget) {
           e.preventDefault();
           e.stopPropagation();
@@ -13155,6 +13215,13 @@
         showToast('Agora clique no segundo elemento para conectar.');
         return;
       }
+      if (!sourceShapeId && selectedImageEl && selectedImageEl.isConnected) {
+        const imgId = ensureDomConnId(selectedImageEl);
+        pendingConnector = { fromId: imgId, fromKind: 'dom', fromSide: side };
+        workspaceCanvas.classList.add('connecting-mode');
+        showToast('Agora clique no segundo elemento para conectar.');
+        return;
+      }
       if (!sourceShapeId) {
         showToast('Selecione um elemento antes de conectar.');
         return;
@@ -13445,14 +13512,17 @@
         selectEditorImage(img);
         targetRect = img.getBoundingClientRect();
         if (elCtxTitle) elCtxTitle.textContent = 'Imagem';
+        addCtxBtn('Conectar (direita →)', () => startPendingConnector(ensureDomConnId(img), 'right', 'dom'));
+        addCtxBtn('Conectar (← esquerda)', () => startPendingConnector(ensureDomConnId(img), 'left', 'dom'));
+        addCtxBtn('Conectar (↑ cima)', () => startPendingConnector(ensureDomConnId(img), 'top', 'dom'));
+        addCtxBtn('Conectar (↓ baixo)', () => startPendingConnector(ensureDomConnId(img), 'bottom', 'dom'));
         addCtxBtn('Duplicar imagem', () => {
           copySelectedElement();
           pasteClipboardElement();
         });
         addCtxBtn('Excluir imagem', () => {
           selectEditorImage(null);
-          img.remove();
-          saveCurrentPageContent();
+          deleteDomBlockWithConnectors(img);
         }, true);
       }
 
