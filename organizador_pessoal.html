@@ -5,8 +5,6 @@
   <title>Organizador Pessoal</title>
   <!-- PWA -->
   <link rel="manifest" href="./manifest.json">
-  <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
-  <meta name="theme-color" content="#363840" media="(prefers-color-scheme: dark)">
   <meta id="dynamic-theme-color" name="theme-color" content="#ffffff">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
@@ -12915,10 +12913,13 @@
     (function setupWindowControlsOverlay() {
       const root = document.documentElement;
       const syncThemeMeta = () => {
+        const isDark = root.classList.contains('dark');
+        const color = isDark ? '#363840' : '#ffffff';
         const meta = document.getElementById('dynamic-theme-color');
         if (meta) {
-          meta.setAttribute('content', root.classList.contains('dark') ? '#363840' : '#ffffff');
+          meta.setAttribute('content', color);
         }
+        root.style.colorScheme = isDark ? 'dark' : 'light';
       };
       syncThemeMeta();
       try {
