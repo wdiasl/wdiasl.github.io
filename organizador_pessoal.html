@@ -3313,16 +3313,18 @@
       { name: 'Rosa', value: '#db2777' }
     ];
 
-    // Paleta de cores de fundo (marca-texto)
+    // Paleta de cores de fundo (mesmas cores de "Cor da fonte")
     const BG_COLORS = [
       { name: 'Sem fundo', value: 'transparent' },
-      { name: 'Amarelo', value: '#fef08a' },
-      { name: 'Verde', value: '#bbf7d0' },
-      { name: 'Azul', value: '#bfdbfe' },
-      { name: 'Rosa', value: '#fbcfe8' },
-      { name: 'Roxo', value: '#e9d5ff' },
-      { name: 'Laranja', value: '#fed7aa' },
-      { name: 'Cinza', value: '#e5e7eb' }
+      { name: 'Padrão (Preto/Branco)', value: 'adaptive' },
+      { name: 'Cinza', value: '#6b7280' },
+      { name: 'Vermelho', value: '#dc2626' },
+      { name: 'Laranja', value: '#ea580c' },
+      { name: 'Âmbar', value: '#d97706' },
+      { name: 'Verde', value: '#16a34a' },
+      { name: 'Azul', value: '#2563eb' },
+      { name: 'Roxo', value: '#9333ea' },
+      { name: 'Rosa', value: '#db2777' }
     ];
 
     // 10 opções de cores padrão para módulos (frente e tom secundário um pouco mais escuro)
@@ -5942,11 +5944,18 @@
         if (item.value === 'transparent') {
           btn.classList.add('bg-white', 'dark:bg-[#1a1c1f]');
           btn.style.background = 'linear-gradient(135deg, transparent 45%, #ef4444 45%, #ef4444 55%, transparent 55%)';
+        } else if (item.value === 'adaptive') {
+          btn.style.background = 'linear-gradient(135deg, #111827 50%, #f9fafb 50%)';
         } else {
           btn.style.backgroundColor = item.value;
         }
         btn.addEventListener('mousedown', (e) => e.preventDefault());
-        btn.addEventListener('click', () => applyBackgroundColor(item.value));
+        btn.addEventListener('click', () => {
+          const resolved = item.value === 'adaptive'
+            ? (document.documentElement.classList.contains('dark') ? '#ffffff' : '#111827')
+            : item.value;
+          applyBackgroundColor(resolved);
+        });
         bgColorPalette.appendChild(btn);
       });
 
@@ -7873,25 +7882,43 @@
       return total;
     }
 
-    function buildRoundedPathData(pts, radius = 48) {
+    function buildRoundedPathData(pts, radius = 56) {
       if (!pts || pts.length < 2) return '';
-      if (pts.length === 2) {
-        return `M ${pts[0].x.toFixed(2)} ${pts[0].y.toFixed(2)} L ${pts[1].x.toFixed(2)} ${pts[1].y.toFixed(2)}`;
+      // Remove pontos duplicados/quase coincidentes para evitar quinas desnecessárias
+      const clean = [pts[0]];
+      for (let i = 1; i < pts.length; i++) {
+        const prev = clean[clean.length - 1];
+        if (Math.hypot(pts[i].x - prev.x, pts[i].y - prev.y) >= 4) {
+          clean.push(pts[i]);
+        }
       }
-      // Converte os waypoints em uma spline cúbica suave (Catmull-Rom → Bézier) para curvas fluidas sem quinas quadradas
-      let d = `M ${pts[0].x.toFixed(2)} ${pts[0].y.toFixed(2)}`;
-      const tension = 0.85;
-      for (let i = 0; i < pts.length - 1; i++) {
-        const p0 = pts[Math.max(0, i - 1)];
-        const p1 = pts[i];
-        const p2 = pts[i + 1];
-        const p3 = pts[Math.min(pts.length - 1, i + 2)];
-        const cp1x = p1.x + ((p2.x - p0.x) / 6) * tension;
-        const cp1y = p1.y + ((p2.y - p0.y) / 6) * tension;
-        const cp2x = p2.x - ((p3.x - p1.x) / 6) * tension;
-        const cp2y = p2.y - ((p3.y - p1.y) / 6) * tension;
-        d += ` C ${cp1x.toFixed(2)} ${cp1y.toFixed(2)}, ${cp2x.toFixed(2)} ${cp2y.toFixed(2)}, ${p2.x.toFixed(2)} ${p2.y.toFixed(2)}`;
+      if (clean.length < 2) return '';
+      if (clean.length === 2) {
+        return `M ${clean[0].x.toFixed(2)} ${clean[0].y.toFixed(2)} L ${clean[1].x.toFixed(2)} ${clean[1].y.toFixed(2)}`;
       }
+
+      // Curvas Q com raio generoso estritamente limitado ao tamanho de cada segmento:
+      // garante curvas suaves em trechos longos e zero overshoot/laços em extremidades curtas.
+      let d = `M ${clean[0].x.toFixed(2)} ${clean[0].y.toFixed(2)}`;
+      for (let i = 1; i < clean.length - 1; i++) {
+        const prev = clean[i - 1];
+        const curr = clean[i];
+        const next = clean[i + 1];
+        const len1 = Math.hypot(curr.x - prev.x, curr.y - prev.y);
+        const len2 = Math.hypot(next.x - curr.x, next.y - curr.y);
+        const r = Math.min(radius, len1 * 0.45, len2 * 0.45);
+        if (r < 2) {
+          d += ` L ${curr.x.toFixed(2)} ${curr.y.toFixed(2)}`;
+          continue;
+        }
+        const ax = curr.x - ((curr.x - prev.x) / len1) * r;
+        const ay = curr.y - ((curr.y - prev.y) / len1) * r;
+        const bx = curr.x + ((next.x - curr.x) / len2) * r;
+        const by = curr.y + ((next.y - curr.y) / len2) * r;
+        d += ` L ${ax.toFixed(2)} ${ay.toFixed(2)} Q ${curr.x.toFixed(2)} ${curr.y.toFixed(2)} ${bx.toFixed(2)} ${by.toFixed(2)}`;
+      }
+      const last = clean[clean.length - 1];
+      d += ` L ${last.x.toFixed(2)} ${last.y.toFixed(2)}`;
       return d;
     }
 
@@ -8224,7 +8251,7 @@
         const routedPts = geom.waypoints.slice();
         routedPts[0] = lp1;
         routedPts[routedPts.length - 1] = lp2;
-        d = buildRoundedPathData(routedPts, 14);
+        d = buildRoundedPathData(routedPts, 56);
       } else {
         d = `M ${lp1.x.toFixed(2)} ${lp1.y.toFixed(2)} C ${geom.c1.x.toFixed(2)} ${geom.c1.y.toFixed(2)}, ${geom.c2.x.toFixed(2)} ${geom.c2.y.toFixed(2)}, ${lp2.x.toFixed(2)} ${lp2.y.toFixed(2)}`;
       }
@@ -12857,14 +12884,69 @@
     const hlCtxRemove = document.getElementById('hl-ctx-remove');
     let activeHighlightContextSpan = null;
 
-    function applySidebarHighlight(colorKey) {
+    function getReadableTextForBg(hex) {
+      const m = /^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i.exec(hex || '');
+      if (!m) return '#111827';
+      const r = parseInt(m[1], 16);
+      const g = parseInt(m[2], 16);
+      const b = parseInt(m[3], 16);
+      const luma = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+      return luma > 0.58 ? '#111827' : '#f9fafb';
+    }
+
+    function getUnifiedHighlightItems() {
+      const isDark = document.documentElement.classList.contains('dark');
+      const items = [
+        {
+          key: 'adaptive',
+          label: isDark ? 'Branco (adaptativo)' : 'Preto (adaptativo)',
+          bg: isDark ? '#ffffff' : '#111827',
+          text: isDark ? '#111827' : '#f9fafb',
+          preview: 'linear-gradient(135deg, #111827 50%, #f9fafb 50%)'
+        }
+      ];
+      TEXT_COLORS.forEach((tc) => {
+        if (!tc.value || tc.value === 'default') return;
+        items.push({
+          key: tc.value,
+          label: tc.name,
+          bg: tc.value,
+          text: getReadableTextForBg(tc.value)
+        });
+      });
+      (customColors.bg || []).forEach((hex) => {
+        if (!items.some((it) => it.bg.toLowerCase() === hex.toLowerCase())) {
+          items.push({
+            key: hex,
+            label: hex,
+            bg: hex,
+            text: getReadableTextForBg(hex)
+          });
+        }
+      });
+      return items;
+    }
+
+    function resolveHighlightPalette(colorKey, directPal = null) {
+      if (directPal && directPal.bg) return directPal;
+      if (colorKey === 'adaptive') {
+        const isDark = document.documentElement.classList.contains('dark');
+        return isDark ? { bg: '#ffffff', text: '#111827' } : { bg: '#111827', text: '#f9fafb' };
+      }
+      if (typeof colorKey === 'string' && colorKey.startsWith('#')) {
+        return { bg: colorKey, text: getReadableTextForBg(colorKey) };
+      }
+      return HIGHLIGHT_SYNTAX_COLORS[colorKey] || HIGHLIGHT_SYNTAX_COLORS.default;
+    }
+
+    function applySidebarHighlight(colorKey, directPal = null) {
       const ctx = ensureEditorRangeForFormatting();
       if (!ctx || !ctx.range || ctx.range.collapsed) {
         showToast('Selecione um trecho de texto para aplicar o marca-texto.');
         return;
       }
       const { range, host } = ctx;
-      const palette = HIGHLIGHT_SYNTAX_COLORS[colorKey] || HIGHLIGHT_SYNTAX_COLORS.default;
+      const palette = resolveHighlightPalette(colorKey, directPal);
       const span = document.createElement('span');
       span.className = 'inline-highlight-span';
       span.setAttribute('data-hl-color', colorKey);
@@ -12899,27 +12981,56 @@
     }
 
     function renderHighlighterPalettes() {
-      const keys = Object.keys(HIGHLIGHT_SYNTAX_COLORS);
+      const items = getUnifiedHighlightItems();
       const fillContainer = (container, onPick) => {
         if (!container) return;
         container.innerHTML = '';
-        keys.forEach((key) => {
-          const pal = HIGHLIGHT_SYNTAX_COLORS[key];
+        items.forEach((it) => {
           const btn = document.createElement('button');
           btn.type = 'button';
-          btn.title = key === 'default' ? 'Amarelo (padrão)' : key.toUpperCase();
+          btn.title = it.label;
+          btn.setAttribute('aria-label', `Marca-texto: ${it.label}`);
           btn.className = 'color-swatch w-6 h-6 rounded-full ring-1 ring-black/15 dark:ring-white/25 cursor-pointer';
-          btn.style.backgroundColor = pal.bg;
+          if (it.preview) {
+            btn.style.background = it.preview;
+          } else {
+            btn.style.backgroundColor = it.bg;
+          }
           btn.addEventListener('mousedown', (e) => e.preventDefault());
           btn.addEventListener('click', (e) => {
             e.stopPropagation();
-            onPick(key, pal);
+            onPick(it.key, { bg: it.bg, text: it.text });
           });
           container.appendChild(btn);
         });
+
+        // Botão "+" para escolher qualquer cor personalizada de marca-texto
+        const addBtn = document.createElement('label');
+        addBtn.title = 'Mais cores de marca-texto';
+        addBtn.setAttribute('aria-label', 'Mais cores de marca-texto');
+        addBtn.className = 'color-swatch custom-color-trigger w-6 h-6 rounded-full cursor-pointer flex items-center justify-center';
+        addBtn.innerHTML = '<span class="w-full h-full rounded-full bg-white dark:bg-[#363840] flex items-center justify-center text-gray-700 dark:text-gray-200 text-xs font-bold leading-none">+</span><input type="color" value="#fef08a" class="sr-only">';
+        const colorInput = addBtn.querySelector('input[type="color"]');
+        addBtn.addEventListener('mousedown', (e) => {
+          if (e.target !== colorInput) e.preventDefault();
+        });
+        colorInput.addEventListener('input', (e) => {
+          const hex = e.target.value;
+          const pal = { bg: hex, text: getReadableTextForBg(hex) };
+          if (!Array.isArray(customColors.bg)) customColors.bg = [];
+          if (!customColors.bg.includes(hex)) {
+            customColors.bg.push(hex);
+            if (customColors.bg.length > 8) customColors.bg.shift();
+            if (typeof saveCustomColors === 'function') saveCustomColors();
+          }
+          onPick(hex, pal);
+          renderFormatColorPalettes();
+          renderHighlighterPalettes();
+        });
+        container.appendChild(addBtn);
       };
 
-      fillContainer(highlighterPaletteEl, (key) => applySidebarHighlight(key));
+      fillContainer(highlighterPaletteEl, (key, pal) => applySidebarHighlight(key, pal));
       fillContainer(hlCtxSwatches, (key, pal) => {
         if (!activeHighlightContextSpan || !activeHighlightContextSpan.isConnected) return;
         activeHighlightContextSpan.setAttribute('data-hl-color', key);
@@ -13708,6 +13819,10 @@
           moved = true;
           document.body.style.cursor = 'grabbing';
           document.body.style.userSelect = 'none';
+          const elCtx = document.getElementById('element-context-menu');
+          if (elCtx) elCtx.classList.add('hidden');
+          const hlCtx = document.getElementById('highlight-context-menu');
+          if (hlCtx) hlCtx.classList.add('hidden');
         }
         ev.preventDefault();
 
@@ -13740,6 +13855,11 @@
         if (e.button !== 1 && e.button !== 2) return;
         if (e.target.closest('[role="dialog"]')) return;
         if (!pageView || !pageView.contains(e.target)) return;
+
+        // Bloqueia propagação para que formas, caixas, toggles ou imagens não sejam arrastados durante o pan
+        e.preventDefault();
+        e.stopPropagation();
+        e.stopImmediatePropagation();
 
         panning = true;
         panButton = e.button;
