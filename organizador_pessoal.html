@@ -2809,14 +2809,25 @@
     </div>
   </div>
 
-  <!-- Menu flutuante de clique direito para trocar cor do marca-texto -->
-  <div id="highlight-context-menu" role="menu" aria-label="Cor do marca-texto" class="hidden fixed z-[70] bg-white dark:bg-[#2b2d31] rounded-2xl shadow-2xl border border-gray-200 dark:border-gray-700 p-3 space-y-2 w-56">
+  <!-- Menu flutuante de clique direito para editar texto e cor do marca-texto -->
+  <div id="highlight-context-menu" role="menu" aria-label="Edição rápida do marca-texto" class="hidden fixed z-[70] bg-white dark:bg-[#2b2d31] rounded-2xl shadow-2xl border border-gray-200 dark:border-gray-700 p-3 space-y-2 w-60">
     <div class="flex items-center justify-between text-[11px] font-semibold text-gray-500 dark:text-gray-400">
-      <span>Cor do marca-texto</span>
+      <span>Marca-texto / Edição rápida</span>
       <button id="hl-ctx-close" type="button" class="text-gray-400 hover:text-gray-700 dark:hover:text-gray-200 cursor-pointer">✕</button>
     </div>
     <div id="hl-ctx-swatches" class="flex flex-wrap gap-1.5"></div>
-    <button id="hl-ctx-remove" type="button" class="w-full py-1.5 rounded-lg text-xs font-medium text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20 border border-red-200/60 dark:border-red-800/50 cursor-pointer">Remover marca-texto</button>
+    <div id="hl-ctx-quick-actions" class="flex items-center gap-1 pt-1.5 border-t border-gray-100 dark:border-gray-700/80">
+      <button type="button" data-hl-cmd="bold" title="Negrito" class="flex-1 h-7 rounded-lg text-xs font-bold text-gray-700 dark:text-gray-200 bg-gray-100/80 dark:bg-[#363840] hover:bg-gray-200 dark:hover:bg-[#434650] cursor-pointer">B</button>
+      <button type="button" data-hl-cmd="italic" title="Itálico" class="flex-1 h-7 rounded-lg text-xs italic font-semibold text-gray-700 dark:text-gray-200 bg-gray-100/80 dark:bg-[#363840] hover:bg-gray-200 dark:hover:bg-[#434650] cursor-pointer">I</button>
+      <button type="button" data-hl-cmd="underline" title="Sublinhado" class="flex-1 h-7 rounded-lg text-xs underline font-semibold text-gray-700 dark:text-gray-200 bg-gray-100/80 dark:bg-[#363840] hover:bg-gray-200 dark:hover:bg-[#434650] cursor-pointer">U</button>
+      <button type="button" data-hl-cmd="strikeThrough" title="Tachado" class="flex-1 h-7 rounded-lg text-xs line-through font-semibold text-gray-700 dark:text-gray-200 bg-gray-100/80 dark:bg-[#363840] hover:bg-gray-200 dark:hover:bg-[#434650] cursor-pointer">S</button>
+      <button type="button" data-hl-cmd="font-dec" title="Diminuir fonte" class="flex-1 h-7 rounded-lg text-[11px] font-semibold text-gray-700 dark:text-gray-200 bg-gray-100/80 dark:bg-[#363840] hover:bg-gray-200 dark:hover:bg-[#434650] cursor-pointer">A−</button>
+      <button type="button" data-hl-cmd="font-inc" title="Aumentar fonte" class="flex-1 h-7 rounded-lg text-[11px] font-semibold text-gray-700 dark:text-gray-200 bg-gray-100/80 dark:bg-[#363840] hover:bg-gray-200 dark:hover:bg-[#434650] cursor-pointer">A+</button>
+    </div>
+    <div class="flex gap-1.5">
+      <button id="hl-ctx-edit" type="button" class="flex-1 py-1.5 rounded-lg text-xs font-medium text-blue-600 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-900/20 border border-blue-200/60 dark:border-blue-800/50 cursor-pointer">Editar texto</button>
+      <button id="hl-ctx-remove" type="button" class="flex-1 py-1.5 rounded-lg text-xs font-medium text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20 border border-red-200/60 dark:border-red-800/50 cursor-pointer">Remover cor</button>
+    </div>
   </div>
 
   <!-- Menu flutuante de clique direito para formatação rápida de elementos -->
@@ -13052,7 +13063,7 @@
     }
     renderHighlighterPalettes();
 
-    // Menu flutuante com botão direito sobre trecho marcado
+    // Menu flutuante com botão direito sobre trecho marcado (inclusive texto solto)
     document.addEventListener('contextmenu', (e) => {
       const hl = e.target && e.target.closest ? e.target.closest('.inline-highlight-span') : null;
       if (!hl) {
@@ -13061,17 +13072,84 @@
       }
       e.preventDefault();
       e.stopPropagation();
+      if (typeof closeElementContextMenu === 'function') closeElementContextMenu();
       activeHighlightContextSpan = hl;
       if (hlContextMenu) {
         hlContextMenu.classList.remove('hidden');
-        const mw = 224;
-        const mh = 140;
-        const left = Math.min(window.innerWidth - mw - 10, Math.max(10, e.clientX));
-        const top = Math.min(window.innerHeight - mh - 10, Math.max(10, e.clientY));
-        hlContextMenu.style.left = `${left}px`;
-        hlContextMenu.style.top = `${top}px`;
+        if (typeof positionPopoverAvoidingRect === 'function') {
+          positionPopoverAvoidingRect(hlContextMenu, hl.getBoundingClientRect(), e.clientX + 8, e.clientY + 8);
+        } else {
+          const mw = hlContextMenu.offsetWidth || 240;
+          const mh = hlContextMenu.offsetHeight || 200;
+          const left = Math.min(window.innerWidth - mw - 10, Math.max(10, e.clientX));
+          const top = Math.min(window.innerHeight - mh - 10, Math.max(10, e.clientY));
+          hlContextMenu.style.left = `${left}px`;
+          hlContextMenu.style.top = `${top}px`;
+        }
       }
     });
+
+    const hlCtxQuickActions = document.getElementById('hl-ctx-quick-actions');
+    const hlCtxEdit = document.getElementById('hl-ctx-edit');
+
+    function selectActiveHighlightSpanContents(collapseToEnd = false) {
+      if (!activeHighlightContextSpan || !activeHighlightContextSpan.isConnected) return null;
+      const span = activeHighlightContextSpan;
+      const host = span.closest('.shape-text-editor, .free-text-content, .text-box-content, .smart-table-cell-content, .smart-toggle-title, .smart-toggle-body, #page-editor');
+      if (host && typeof host.focus === 'function') host.focus();
+      const sel = window.getSelection();
+      if (sel) {
+        const range = document.createRange();
+        range.selectNodeContents(span);
+        if (collapseToEnd) range.collapse(false);
+        sel.removeAllRanges();
+        sel.addRange(range);
+      }
+      return { span, host };
+    }
+
+    function persistActiveHighlightHost(host) {
+      if (!host) return;
+      if (typeof normalizeDecorSpanFontSizes === 'function') normalizeDecorSpanFontSizes(host);
+      if (host.classList && host.classList.contains('shape-text-editor') && editingShapeTextId) {
+        const sh = getCurrentShapes().find((s) => s.id === editingShapeTextId);
+        if (sh) {
+          sh.textHtml = host.innerHTML;
+          saveShapes();
+        }
+      } else {
+        saveCurrentPageContent();
+      }
+    }
+
+    if (hlCtxQuickActions) {
+      hlCtxQuickActions.querySelectorAll('[data-hl-cmd]').forEach((btn) => {
+        btn.addEventListener('mousedown', (e) => e.preventDefault());
+        btn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          const res = selectActiveHighlightSpanContents(false);
+          if (!res) return;
+          const cmd = btn.getAttribute('data-hl-cmd');
+          if (cmd === 'font-dec') {
+            stepFontSize(-1);
+          } else if (cmd === 'font-inc') {
+            stepFontSize(1);
+          } else {
+            document.execCommand(cmd, false, null);
+          }
+          persistActiveHighlightHost(res.host);
+        });
+      });
+    }
+
+    if (hlCtxEdit) {
+      hlCtxEdit.addEventListener('mousedown', (e) => e.preventDefault());
+      hlCtxEdit.addEventListener('click', (e) => {
+        e.stopPropagation();
+        selectActiveHighlightSpanContents(true);
+        if (hlContextMenu) hlContextMenu.classList.add('hidden');
+      });
+    }
 
     if (hlCtxClose) hlCtxClose.addEventListener('click', () => hlContextMenu.classList.add('hidden'));
     if (hlCtxRemove) {
