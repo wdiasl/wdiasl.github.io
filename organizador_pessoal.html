@@ -47,7 +47,7 @@
       app-region: drag;
       padding-left: calc(env(titlebar-area-x, 0px) + 12px);
       padding-right: var(--wco-right-pad, calc(100vw - env(titlebar-area-x, 0px) - env(titlebar-area-width, 100vw) + 12px));
-      min-height: max(56px, env(titlebar-area-height, 56px));
+      min-height: max(48px, env(titlebar-area-height, 48px));
     }
     html.wco-active #top-nav-bar button,
     html.wco-active #top-nav-bar a,
@@ -2099,18 +2099,18 @@
 <body class="bg-white dark:bg-[#0a0a0a] text-gray-800 dark:text-gray-100 h-screen w-screen overflow-hidden flex flex-col transition-colors duration-200">
 
   <!-- ==========================================
-       FAIXA SUPERIOR: Ocupa 100% da largura (altura fixa 56px)
+       FAIXA SUPERIOR: Ocupa 100% da largura (altura fixa 48px)
        ========================================== -->
-  <header id="top-nav-bar" class="h-14 w-full shrink-0 z-40 bg-white/95 dark:bg-[#363840]/95 backdrop-blur-sm border-b border-gray-200/80 dark:border-gray-800 px-3 sm:px-4 flex items-center gap-3 transition-colors duration-200">
+  <header id="top-nav-bar" class="h-12 w-full shrink-0 z-40 bg-white/95 dark:bg-[#363840]/95 backdrop-blur-sm border-b border-gray-200/80 dark:border-gray-800 px-3 sm:px-4 flex items-center gap-3 transition-colors duration-200">
     <!-- Controles de histórico: Voltar e Avançar -->
     <div class="flex items-center gap-1 shrink-0">
-      <button id="back-button" type="button" disabled="" title="Voltar" aria-label="Voltar" class="p-2 rounded-lg text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-[#2b2d31] hover:text-gray-900 dark:hover:text-white transition-colors disabled:opacity-30 disabled:cursor-not-allowed disabled:hover:bg-transparent cursor-pointer">
+      <button id="back-button" type="button" disabled="" title="Voltar" aria-label="Voltar" class="p-1.5 rounded-lg text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-[#2b2d31] hover:text-gray-900 dark:hover:text-white transition-colors disabled:opacity-30 disabled:cursor-not-allowed disabled:hover:bg-transparent cursor-pointer">
         <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
           <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"></path>
         </svg>
       </button>
 
-      <button id="forward-button" type="button" disabled="" title="Avançar" aria-label="Avançar" class="p-2 rounded-lg text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-[#2b2d31] hover:text-gray-900 dark:hover:text-white transition-colors disabled:opacity-30 disabled:cursor-not-allowed disabled:hover:bg-transparent cursor-pointer">
+      <button id="forward-button" type="button" disabled="" title="Avançar" aria-label="Avançar" class="p-1.5 rounded-lg text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-[#2b2d31] hover:text-gray-900 dark:hover:text-white transition-colors disabled:opacity-30 disabled:cursor-not-allowed disabled:hover:bg-transparent cursor-pointer">
         <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
           <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"></path>
         </svg>
