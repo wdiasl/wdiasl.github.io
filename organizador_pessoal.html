@@ -7573,6 +7573,164 @@
       return best;
     }
 
+    function getConnectorObstacles(shape) {
+      const obstacles = [];
+      const pad = 16;
+      const fromKind = shape.fromRef && shape.fromRef.kind;
+      const fromId = shape.fromRef && shape.fromRef.id;
+      const toKind = shape.toRef && shape.toRef.kind;
+      const toId = shape.toRef && shape.toRef.id;
+
+      getCurrentShapes().forEach((s) => {
+        if (!s || s.type === 'connector') return;
+        if (fromKind === 'shape' && s.id === fromId) return;
+        if (toKind === 'shape' && s.id === toId) return;
+        const w = s.w || 100;
+        const h = s.h || 60;
+        obstacles.push({
+          left: (s.x || 0) - pad,
+          top: (s.y || 0) - pad,
+          right: (s.x || 0) + w + pad,
+          bottom: (s.y || 0) + h + pad
+        });
+      });
+
+      if (workspaceCanvas && pageEditor) {
+        const canvasRect = workspaceCanvas.getBoundingClientRect();
+        const doms = pageEditor.querySelectorAll(
+          '.smart-toggle-item[data-free-pos="true"], .smart-table-block, .text-box-block, img[style*="position: absolute"]'
+        );
+        doms.forEach((el) => {
+          const cid = el.getAttribute('data-conn-id');
+          if (cid && ((fromKind === 'dom' && cid === fromId) || (toKind === 'dom' && cid === toId))) return;
+          const r = el.getBoundingClientRect();
+          if (r.width < 4 || r.height < 4) return;
+          obstacles.push({
+            left: (r.left - canvasRect.left) - pad,
+            top: (r.top - canvasRect.top) - pad,
+            right: (r.right - canvasRect.left) + pad,
+            bottom: (r.bottom - canvasRect.top) + pad
+          });
+        });
+      }
+      return obstacles;
+    }
+
+    function pointInsideRect(x, y, r) {
+      return x > r.left && x < r.right && y > r.top && y < r.bottom;
+    }
+
+    function segmentIntersectsRect(a, b, r) {
+      const steps = 16;
+      for (let i = 1; i < steps; i++) {
+        const t = i / steps;
+        const x = a.x + (b.x - a.x) * t;
+        const y = a.y + (b.y - a.y) * t;
+        if (pointInsideRect(x, y, r)) return true;
+      }
+      return false;
+    }
+
+    function countPolylineHits(pts, obstacles) {
+      let hits = 0;
+      for (let i = 0; i < pts.length - 1; i++) {
+        for (const obs of obstacles) {
+          if (segmentIntersectsRect(pts[i], pts[i + 1], obs)) {
+            hits++;
+          }
+        }
+      }
+      return hits;
+    }
+
+    function polylineLength(pts) {
+      let total = 0;
+      for (let i = 0; i < pts.length - 1; i++) {
+        total += Math.hypot(pts[i + 1].x - pts[i].x, pts[i + 1].y - pts[i].y);
+      }
+      return total;
+    }
+
+    function buildRoundedPathData(pts, radius = 14) {
+      if (!pts || pts.length < 2) return '';
+      let d = `M ${pts[0].x.toFixed(2)} ${pts[0].y.toFixed(2)}`;
+      for (let i = 1; i < pts.length - 1; i++) {
+        const prev = pts[i - 1];
+        const curr = pts[i];
+        const next = pts[i + 1];
+        const len1 = Math.hypot(curr.x - prev.x, curr.y - prev.y);
+        const len2 = Math.hypot(next.x - curr.x, next.y - curr.y);
+        const r = Math.min(radius, len1 * 0.4, len2 * 0.4);
+        if (r < 2) {
+          d += ` L ${curr.x.toFixed(2)} ${curr.y.toFixed(2)}`;
+          continue;
+        }
+        const ax = curr.x - ((curr.x - prev.x) / len1) * r;
+        const ay = curr.y - ((curr.y - prev.y) / len1) * r;
+        const bx = curr.x + ((next.x - curr.x) / len2) * r;
+        const by = curr.y + ((next.y - curr.y) / len2) * r;
+        d += ` L ${ax.toFixed(2)} ${ay.toFixed(2)} Q ${curr.x.toFixed(2)} ${curr.y.toFixed(2)} ${bx.toFixed(2)} ${by.toFixed(2)}`;
+      }
+      const last = pts[pts.length - 1];
+      d += ` L ${last.x.toFixed(2)} ${last.y.toFixed(2)}`;
+      return d;
+    }
+
+    function findObstacleAvoidanceWaypoints(p1, p2, fromRect, toRect, obstacles) {
+      const stub = 26;
+      const s1 = { x: p1.x + p1.nx * stub, y: p1.y + p1.ny * stub };
+      const s2 = { x: p2.x + p2.nx * stub, y: p2.y + p2.ny * stub };
+
+      const blocking = obstacles.filter((obs) => {
+        if (segmentIntersectsRect(p1, p2, obs)) return true;
+        if (segmentIntersectsRect(s1, s2, obs)) return true;
+        return false;
+      });
+      if (blocking.length === 0) return null;
+
+      let minLeft = Infinity, minTop = Infinity, maxRight = -Infinity, maxBottom = -Infinity;
+      blocking.forEach((b) => {
+        minLeft = Math.min(minLeft, b.left);
+        minTop = Math.min(minTop, b.top);
+        maxRight = Math.max(maxRight, b.right);
+        maxBottom = Math.max(maxBottom, b.bottom);
+      });
+      const clearance = 14;
+      const topY = Math.max(12, Math.min(minTop - clearance, s1.y - 24, s2.y - 24));
+      const botY = Math.max(maxBottom + clearance, s1.y + 24, s2.y + 24);
+      const leftX = Math.max(12, Math.min(minLeft - clearance, s1.x - 24, s2.x - 24));
+      const rightX = Math.max(maxRight + clearance, s1.x + 24, s2.x + 24);
+
+      const candidates = [
+        // Desvia por cima
+        [p1, s1, { x: s1.x, y: topY }, { x: s2.x, y: topY }, s2, p2],
+        // Desvia por baixo
+        [p1, s1, { x: s1.x, y: botY }, { x: s2.x, y: botY }, s2, p2],
+        // Desvia pela esquerda
+        [p1, s1, { x: leftX, y: s1.y }, { x: leftX, y: s2.y }, s2, p2],
+        // Desvia pela direita
+        [p1, s1, { x: rightX, y: s1.y }, { x: rightX, y: s2.y }, s2, p2],
+        // Caminhos em L alternativos com folga
+        [p1, s1, { x: s1.x, y: topY }, { x: rightX, y: topY }, { x: rightX, y: s2.y }, s2, p2],
+        [p1, s1, { x: s1.x, y: botY }, { x: rightX, y: botY }, { x: rightX, y: s2.y }, s2, p2],
+        [p1, s1, { x: s1.x, y: topY }, { x: leftX, y: topY }, { x: leftX, y: s2.y }, s2, p2],
+        [p1, s1, { x: s1.x, y: botY }, { x: leftX, y: botY }, { x: leftX, y: s2.y }, s2, p2]
+      ];
+
+      let best = candidates[0];
+      let bestScore = Infinity;
+      for (const pts of candidates) {
+        const hits = countPolylineHits(pts, obstacles);
+        const len = polylineLength(pts);
+        const score = hits * 100000 + len;
+        if (score < bestScore) {
+          bestScore = score;
+          best = pts;
+        }
+      }
+      return best;
+    }
+
     function computeConnectorGeometry(shape) {
       const fromRect = getConnectableRect(shape.fromRef);
       const toRect = getConnectableRect(shape.toRef);
@@ -7605,15 +7763,65 @@
         y: p2.y + p2.ny * pull + perpY * curveOffset
       };
 
+      // Verifica se algum obstáculo está no caminho da curva Bézier
+      const obstacles = getConnectorObstacles(shape);
+      let bezierBlocked = false;
+      if (obstacles.length > 0) {
+        const samples = 24;
+        for (let i = 1; i < samples; i++) {
+          const t = i / samples;
+          const u = 1 - t;
+          const bx = u * u * u * p1.x + 3 * u * u * t * c1.x + 3 * u * t * t * c2.x + t * t * t * p2.x;
+          const by = u * u * u * p1.y + 3 * u * u * t * c1.y + 3 * u * t * t * c2.y + t * t * t * p2.y;
+          if (obstacles.some((obs) => pointInsideRect(bx, by, obs))) {
+            bezierBlocked = true;
+            break;
+          }
+        }
+      }
+
+      if (bezierBlocked) {
+        const waypoints = findObstacleAvoidanceWaypoints(p1, p2, fromRect, toRect, obstacles);
+        if (waypoints && waypoints.length >= 2) {
+          const midIdx = Math.floor(waypoints.length / 2);
+          const midA = waypoints[Math.max(0, midIdx - 1)];
+          const midB = waypoints[midIdx];
+          return {
+            p1,
+            p2,
+            c1: waypoints[1],
+            c2: waypoints[waypoints.length - 2],
+            waypoints,
+            midX: (midA.x + midB.x) / 2,
+            midY: (midA.y + midB.y) / 2,
+            fromSide,
+            toSide
+          };
+        }
+      }
+
       // Ponto médio da curva (t = 0.5) para posicionar barra flutuante
       const midX = 0.125 * p1.x + 0.375 * c1.x + 0.375 * c2.x + 0.125 * p2.x;
       const midY = 0.125 * p1.y + 0.375 * c1.y + 0.375 * c2.y + 0.125 * p2.y;
 
-      return { p1, p2, c1, c2, midX, midY, fromSide, toSide };
+      return { p1, p2, c1, c2, waypoints: null, midX, midY, fromSide, toSide };
     }
 
     function distToCubicBezier(px, py, geom) {
       let minD = Infinity;
+      if (geom && Array.isArray(geom.waypoints) && geom.waypoints.length >= 2) {
+        for (let i = 0; i < geom.waypoints.length - 1; i++) {
+          const a = geom.waypoints[i];
+          const b = geom.waypoints[i + 1];
+          const vx = b.x - a.x;
+          const vy = b.y - a.y;
+          const lenSq = vx * vx + vy * vy;
+          const t = lenSq > 0.0001 ? Math.max(0, Math.min(1, ((px - a.x) * vx + (py - a.y) * vy) / lenSq)) : 0;
+          const d = Math.hypot(px - (a.x + t * vx), py - (a.y + t * vy));
+          if (d < minD) minD = d;
+        }
+        return minD;
+      }
       const steps = 28;
       for (let i = 0; i <= steps; i++) {
         const t = i / steps;
@@ -7731,13 +7939,21 @@
         headsSvg += `<g fill="${lineColor}">${buildArrowHeadPolygon(geom.p2.x, geom.p2.y, angEnd, headSize, sw)}</g>`;
       }
 
-      const d = `M ${lp1.x.toFixed(2)} ${lp1.y.toFixed(2)} C ${geom.c1.x.toFixed(2)} ${geom.c1.y.toFixed(2)}, ${geom.c2.x.toFixed(2)} ${geom.c2.y.toFixed(2)}, ${lp2.x.toFixed(2)} ${lp2.y.toFixed(2)}`;
+      let d;
+      if (Array.isArray(geom.waypoints) && geom.waypoints.length >= 2) {
+        const routedPts = geom.waypoints.slice();
+        routedPts[0] = lp1;
+        routedPts[routedPts.length - 1] = lp2;
+        d = buildRoundedPathData(routedPts, 14);
+      } else {
+        d = `M ${lp1.x.toFixed(2)} ${lp1.y.toFixed(2)} C ${geom.c1.x.toFixed(2)} ${geom.c1.y.toFixed(2)}, ${geom.c2.x.toFixed(2)} ${geom.c2.y.toFixed(2)}, ${lp2.x.toFixed(2)} ${lp2.y.toFixed(2)}`;
+      }
       const isSelected = shape.id === selectedShapeId;
-      const glow = isSelected ? `<path d="${d}" fill="none" stroke="rgba(59,130,246,0.28)" stroke-width="${(sw || 3) + 8}" stroke-linecap="butt" />` : '';
+      const glow = isSelected ? `<path d="${d}" fill="none" stroke="rgba(59,130,246,0.28)" stroke-width="${(sw || 3) + 8}" stroke-linecap="butt" stroke-linejoin="round" />` : '';
 
       const wrap = document.createElement('div');
       wrap.className = 'absolute inset-0 pointer-events-none overflow-visible';
-      wrap.innerHTML = `<svg class="w-full h-full overflow-visible">${glow}<path d="${d}" fill="none" stroke="${stroke}" stroke-width="${sw}" ${dashAttr} stroke-linecap="butt" />${headsSvg}</svg>`;
+      wrap.innerHTML = `<svg class="w-full h-full overflow-visible">${glow}<path d="${d}" fill="none" stroke="${stroke}" stroke-width="${sw}" ${dashAttr} stroke-linecap="butt" stroke-linejoin="round" />${headsSvg}</svg>`;
       return { el: wrap, geom };
     }
 
