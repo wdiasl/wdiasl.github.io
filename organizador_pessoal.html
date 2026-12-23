@@ -2144,6 +2144,13 @@
         </svg>
       </button>
     </div>
+
+    <!-- Controles de Zoom da página (afeta apenas a página, não os menus) -->
+    <div id="zoom-controls" class="flex items-center gap-0.5 shrink-0 pl-2 ml-1 border-l border-gray-200/80 dark:border-gray-700/80" aria-label="Controles de zoom">
+      <button id="zoom-out-btn" type="button" title="Diminuir zoom (Ctrl + -)" aria-label="Diminuir zoom" class="w-6 h-6 rounded-lg text-sm font-semibold text-gray-500 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-[#2b2d31] hover:text-gray-900 dark:hover:text-white flex items-center justify-center transition-colors cursor-pointer">−</button>
+      <button id="zoom-reset-btn" type="button" title="Restaurar escala para 100% (Ctrl + 0)" aria-label="Escala de zoom atual" class="min-w-[44px] h-6 px-1.5 rounded-lg text-[11px] font-semibold tabular-nums text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-[#2b2d31] hover:text-gray-900 dark:hover:text-white flex items-center justify-center transition-colors cursor-pointer">100%</button>
+      <button id="zoom-in-btn" type="button" title="Aumentar zoom (Ctrl + +)" aria-label="Aumentar zoom" class="w-6 h-6 rounded-lg text-sm font-semibold text-gray-500 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-[#2b2d31] hover:text-gray-900 dark:hover:text-white flex items-center justify-center transition-colors cursor-pointer">+</button>
+    </div>
   </header>
 
   <!-- Container inferior fixo: Menu lateral à esquerda + Área rolável à direita -->
@@ -7734,13 +7741,14 @@
       if (ref.kind === 'dom') {
         const el = pageEditor.querySelector(`[data-conn-id="${ref.id}"]`);
         if (!el) return null;
+        const z = typeof getPageZoom === 'function' ? getPageZoom() : 1;
         const canvasRect = workspaceCanvas.getBoundingClientRect();
         const r = el.getBoundingClientRect();
         return {
-          x: r.left - canvasRect.left,
-          y: r.top - canvasRect.top,
-          w: r.width,
-          h: r.height
+          x: (r.left - canvasRect.left) / z,
+          y: (r.top - canvasRect.top) / z,
+          w: r.width / z,
+          h: r.height / z
         };
       }
       return null;
@@ -7781,9 +7789,10 @@
       const onMove = (ev) => {
         const rect = getConnectableRect(ref);
         if (!rect || !workspaceCanvas) return;
+        const z = typeof getPageZoom === 'function' ? getPageZoom() : 1;
         const cr = workspaceCanvas.getBoundingClientRect();
-        const mx = ev.clientX - cr.left;
-        const my = ev.clientY - cr.top;
+        const mx = (ev.clientX - cr.left) / z;
+        const my = (ev.clientY - cr.top) / z;
         const proj = projectPointToElementEdge(mx, my, rect);
         ref.side = proj.side;
         ref.offset = proj.offset;
@@ -11377,8 +11386,9 @@
         if (e.target.closest('.shape-floating-toolbar') || e.target.closest('#connector-side-popover')) {
           return;
         }
+        const z = typeof getPageZoom === 'function' ? getPageZoom() : 1;
         const canvasRect = workspaceCanvas.getBoundingClientRect();
-        const clickPoint = { x: e.clientX - canvasRect.left, y: e.clientY - canvasRect.top };
+        const clickPoint = { x: (e.clientX - canvasRect.left) / z, y: (e.clientY - canvasRect.top) / z };
         const domTarget = e.target.closest('.smart-table-block, .text-box-block, .free-text-block, #page-editor img');
         if (domTarget) {
           e.preventDefault();
@@ -13974,6 +13984,118 @@
       }, true);
     })();
 
+    // ==========================================
+    // Zoom próprio da página (apenas #workspace-canvas; menus permanecem fixos)
+    // + Bloqueio global do menu nativo do navegador
+    // + Bloqueio de zoom e atalhos conflitantes do navegador
+    // ==========================================
+    const PAGE_ZOOM_KEY = 'organizador_page_zoom';
+    const PAGE_ZOOM_MIN = 0.25;
+    const PAGE_ZOOM_MAX = 3.0;
+    const PAGE_ZOOM_STEP = 0.1;
+    let pageZoom = 1;
+
+    function getPageZoom() {
+      return Number.isFinite(pageZoom) && pageZoom > 0 ? pageZoom : 1;
+    }
+
+    function applyPageZoom(nextZoom, persist = true) {
+      const clamped = Math.max(PAGE_ZOOM_MIN, Math.min(PAGE_ZOOM_MAX, Math.round(nextZoom * 100) / 100));
+      pageZoom = clamped;
+      if (workspaceCanvas) {
+        workspaceCanvas.style.zoom = String(clamped);
+      }
+      const zoomResetBtn = document.getElementById('zoom-reset-btn');
+      if (zoomResetBtn) {
+        zoomResetBtn.textContent = `${Math.round(clamped * 100)}%`;
+      }
+      if (persist) {
+        try {
+          localStorage.setItem(PAGE_ZOOM_KEY, String(clamped));
+        } catch (err) {}
+      }
+    }
+
+    (function setupGlobalBrowserGuardsAndZoom() {
+      try {
+        const savedZoom = parseFloat(localStorage.getItem(PAGE_ZOOM_KEY) || '1');
+        if (Number.isFinite(savedZoom) && savedZoom >= PAGE_ZOOM_MIN && savedZoom <= PAGE_ZOOM_MAX) {
+          pageZoom = savedZoom;
+        }
+      } catch (err) {}
+
+      const zoomOutBtn = document.getElementById('zoom-out-btn');
+      const zoomResetBtn = document.getElementById('zoom-reset-btn');
+      const zoomInBtn = document.getElementById('zoom-in-btn');
+
+      if (zoomOutBtn) {
+        zoomOutBtn.addEventListener('click', () => applyPageZoom(pageZoom - PAGE_ZOOM_STEP));
+      }
+      if (zoomInBtn) {
+        zoomInBtn.addEventListener('click', () => applyPageZoom(pageZoom + PAGE_ZOOM_STEP));
+      }
+      if (zoomResetBtn) {
+        zoomResetBtn.addEventListener('click', () => applyPageZoom(1));
+      }
+
+      // 1) Desativa o menu de contexto nativo do navegador em qualquer lugar da aplicação
+      document.addEventListener('contextmenu', (e) => {
+        e.preventDefault();
+      });
+
+      // 2) Desativa zoom nativo via Ctrl + scroll e aplica zoom apenas na página
+      window.addEventListener('wheel', (e) => {
+        if (!e.ctrlKey && !e.metaKey) return;
+        e.preventDefault();
+        e.stopPropagation();
+        const dir = e.deltaY < 0 ? 1 : e.deltaY > 0 ? -1 : 0;
+        if (dir !== 0) {
+          applyPageZoom(pageZoom + dir * PAGE_ZOOM_STEP);
+        }
+      }, { passive: false, capture: true });
+
+      // 3) Desativa gesto de pinça do Safari/trackpad
+      ['gesturestart', 'gesturechange', 'gestureend'].forEach((evt) => {
+        document.addEventListener(evt, (e) => e.preventDefault(), { passive: false, capture: true });
+      });
+
+      // 4) Bloqueia zoom nativo por teclado e atalhos conflitantes do navegador (quando permitidos pelo navegador)
+      const BLOCKED_BROWSER_CTRL_KEYS = new Set([
+        'w', 't', 'n', 'r', 'p', 's', 'o', 'l', 'd', 'f', 'g', 'h', 'j', 'k', 'e', 'q'
+      ]);
+      window.addEventListener('keydown', (e) => {
+        if (!(e.ctrlKey || e.metaKey) || e.altKey) return;
+        const k = (e.key || '').toLowerCase();
+        const code = e.code || '';
+
+        // Zoom próprio via Ctrl + (+ / = / - / _ / 0)
+        if (k === '+' || k === '=' || code === 'NumpadAdd' || (code === 'Equal' && !e.altKey)) {
+          e.preventDefault();
+          e.stopPropagation();
+          applyPageZoom(pageZoom + PAGE_ZOOM_STEP);
+          return;
+        }
+        if (k === '-' || k === '_' || code === 'NumpadSubtract' || (code === 'Minus' && !e.altKey)) {
+          e.preventDefault();
+          e.stopPropagation();
+          applyPageZoom(pageZoom - PAGE_ZOOM_STEP);
+          return;
+        }
+        if (k === '0' || code === 'Digit0' || code === 'Numpad0') {
+          e.preventDefault();
+          e.stopPropagation();
+          applyPageZoom(1);
+          return;
+        }
+
+        // Atalhos nativos do navegador que podem ser interceptados pela página
+        // (não interfere nos atalhos do app: Z, Y, C, X, V, A, I, B, U, ., ,)
+        if (BLOCKED_BROWSER_CTRL_KEYS.has(k)) {
+          e.preventDefault();
+        }
+      }, true);
+    })();
+
     // Inicialização da aplicação
     function init() {
       loadTheme();
@@ -13986,6 +14108,7 @@
       loadPageContents();
       loadShapesAndTabs();
       renderCurrentPage();
+      applyPageZoom(pageZoom, false);
     }
 
     init();
