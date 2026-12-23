@@ -13670,6 +13670,101 @@
       }
     });
 
+    // ==========================================
+    // Pan / deslizar a página com botão direito ou bolinha do mouse (arrastar)
+    // ==========================================
+    (function setupPagePan() {
+      let panning = false;
+      let panButton = -1;
+      let moved = false;
+      let startX = 0;
+      let startY = 0;
+      let startScrollLeft = 0;
+      let startScrollTop = 0;
+      let suppressNextContextMenu = false;
+
+      const stopPan = () => {
+        if (!panning) return;
+        if (moved && panButton === 2) {
+          suppressNextContextMenu = true;
+          setTimeout(() => { suppressNextContextMenu = false; }, 120);
+        }
+        panning = false;
+        panButton = -1;
+        moved = false;
+        document.body.style.cursor = '';
+        document.body.style.userSelect = '';
+        window.removeEventListener('pointermove', onMove, true);
+        window.removeEventListener('pointerup', onUp, true);
+        window.removeEventListener('blur', stopPan);
+      };
+
+      const onMove = (ev) => {
+        if (!panning) return;
+        const dx = ev.clientX - startX;
+        const dy = ev.clientY - startY;
+        if (!moved && Math.hypot(dx, dy) < 5) return;
+        if (!moved) {
+          moved = true;
+          document.body.style.cursor = 'grabbing';
+          document.body.style.userSelect = 'none';
+        }
+        ev.preventDefault();
+
+        if (workspaceScrollX) {
+          const nextLeft = Math.max(0, startScrollLeft - dx);
+          if (nextLeft + workspaceScrollX.clientWidth >= workspaceScrollX.scrollWidth - 280) {
+            const nextWidth = Math.max(workspaceScrollX.scrollWidth, parseFloat(workspaceCanvas.style.minWidth) || 0) + 800;
+            workspaceCanvas.style.minWidth = `${nextWidth}px`;
+            pageEditor.style.minWidth = `${nextWidth}px`;
+          }
+          workspaceScrollX.scrollLeft = nextLeft;
+        }
+        if (pageView) {
+          pageView.scrollTop = Math.max(0, startScrollTop - dy);
+        }
+      };
+
+      const onUp = () => {
+        stopPan();
+      };
+
+      // Previne o autoscroll nativo da bolinha do mouse ao pressionar
+      window.addEventListener('mousedown', (e) => {
+        if (e.button === 1 && !e.target.closest('[role="dialog"]')) {
+          e.preventDefault();
+        }
+      }, true);
+
+      window.addEventListener('pointerdown', (e) => {
+        if (e.button !== 1 && e.button !== 2) return;
+        if (e.target.closest('[role="dialog"]')) return;
+        if (!pageView || !pageView.contains(e.target)) return;
+
+        panning = true;
+        panButton = e.button;
+        moved = false;
+        startX = e.clientX;
+        startY = e.clientY;
+        startScrollLeft = workspaceScrollX ? workspaceScrollX.scrollLeft : 0;
+        startScrollTop = pageView ? pageView.scrollTop : 0;
+
+        window.addEventListener('pointermove', onMove, { passive: false, capture: true });
+        window.addEventListener('pointerup', onUp, true);
+        window.addEventListener('blur', stopPan);
+      }, true);
+
+      // Suprime o menu de contexto quando o botão direito foi usado para arrastar a página
+      window.addEventListener('contextmenu', (e) => {
+        if (suppressNextContextMenu) {
+          e.preventDefault();
+          e.stopPropagation();
+          e.stopImmediatePropagation();
+          suppressNextContextMenu = false;
+        }
+      }, true);
+    })();
+
     // Inicialização da aplicação
     function init() {
       loadTheme();
