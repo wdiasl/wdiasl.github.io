@@ -8179,13 +8179,23 @@
       workspaceCanvas.classList.remove('connecting-mode');
     }
 
-    function finishConnectorToTarget(toRef) {
+    function finishConnectorToTarget(toRef, clickPoint = null) {
       if (!pendingConnector) return;
       const fromKind = pendingConnector.fromKind || 'shape';
       if (toRef.kind === fromKind && toRef.id === pendingConnector.fromId) {
         cancelPendingConnector();
         showToast('Conexão cancelada: escolha um elemento diferente.');
         return;
+      }
+      let targetSide = 'auto';
+      let targetOffset = 0.5;
+      if (clickPoint && Number.isFinite(clickPoint.x) && Number.isFinite(clickPoint.y)) {
+        const toRect = getConnectableRect(toRef);
+        if (toRect) {
+          const proj = projectPointToElementEdge(clickPoint.x, clickPoint.y, toRect);
+          targetSide = proj.side;
+          targetOffset = proj.offset;
+        }
       }
       const shapes = getCurrentShapes();
       const newConn = {
@@ -8196,7 +8206,7 @@
         w: 0,
         h: 0,
         fromRef: { kind: fromKind, id: pendingConnector.fromId, side: pendingConnector.fromSide },
-        toRef: { kind: toRef.kind, id: toRef.id, side: 'auto' },
+        toRef: { kind: toRef.kind, id: toRef.id, side: targetSide, offset: targetOffset },
         color: '#3b82f6',
         bgColor: 'transparent',
         borderColor: '#3b82f6',
@@ -11367,20 +11377,21 @@
         if (e.target.closest('.shape-floating-toolbar') || e.target.closest('#connector-side-popover')) {
           return;
         }
+        const canvasRect = workspaceCanvas.getBoundingClientRect();
+        const clickPoint = { x: e.clientX - canvasRect.left, y: e.clientY - canvasRect.top };
         const domTarget = e.target.closest('.smart-table-block, .text-box-block, .free-text-block, #page-editor img');
         if (domTarget) {
           e.preventDefault();
           e.stopPropagation();
           const connId = ensureDomConnId(domTarget);
-          finishConnectorToTarget({ kind: 'dom', id: connId });
+          finishConnectorToTarget({ kind: 'dom', id: connId }, clickPoint);
           return;
         }
-        const canvasRect = workspaceCanvas.getBoundingClientRect();
-        const hitShape = findShapeAtPoint(e.clientX - canvasRect.left, e.clientY - canvasRect.top);
+        const hitShape = findShapeAtPoint(clickPoint.x, clickPoint.y);
         if (hitShape && hitShape.type !== 'connector') {
           e.preventDefault();
           e.stopPropagation();
-          finishConnectorToTarget({ kind: 'shape', id: hitShape.id });
+          finishConnectorToTarget({ kind: 'shape', id: hitShape.id }, clickPoint);
           return;
         }
         cancelPendingConnector();
