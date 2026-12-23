@@ -5,7 +5,9 @@
   <title>Organizador Pessoal</title>
   <!-- PWA -->
   <link rel="manifest" href="./manifest.json">
-  <meta name="theme-color" content="#000000">
+  <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#363840" media="(prefers-color-scheme: dark)">
+  <meta id="dynamic-theme-color" name="theme-color" content="#ffffff">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -37,6 +39,23 @@
       margin: 0;
       padding: 0;
       -webkit-font-smoothing: antialiased;
+    }
+
+    /* Window Controls Overlay (PWA Windows/macOS sem barra de título nativa) */
+    html.wco-active #top-nav-bar {
+      -webkit-app-region: drag;
+      app-region: drag;
+      padding-left: calc(env(titlebar-area-x, 0px) + 12px);
+      padding-right: var(--wco-right-pad, calc(100vw - env(titlebar-area-x, 0px) - env(titlebar-area-width, 100vw) + 12px));
+      min-height: max(56px, env(titlebar-area-height, 56px));
+    }
+    html.wco-active #top-nav-bar button,
+    html.wco-active #top-nav-bar a,
+    html.wco-active #top-nav-bar input,
+    html.wco-active #top-nav-bar select,
+    html.wco-active #breadcrumb-trail button {
+      -webkit-app-region: no-drag;
+      app-region: no-drag;
     }
 
     /* Animação suave para modais e menus flutuantes */
@@ -12038,6 +12057,40 @@
         });
       });
     }
+
+    // Window Controls Overlay (oculta a barra de título do Windows e reserva espaço para —, □, ×)
+    (function setupWindowControlsOverlay() {
+      const root = document.documentElement;
+      const syncThemeMeta = () => {
+        const meta = document.getElementById('dynamic-theme-color');
+        if (meta) {
+          meta.setAttribute('content', root.classList.contains('dark') ? '#363840' : '#ffffff');
+        }
+      };
+      syncThemeMeta();
+      try {
+        new MutationObserver(syncThemeMeta).observe(root, { attributes: true, attributeFilter: ['class'] });
+      } catch (e) {}
+
+      if (!('windowControlsOverlay' in navigator)) return;
+      const wco = navigator.windowControlsOverlay;
+      const updateWco = () => {
+        const visible = Boolean(wco.visible);
+        root.classList.toggle('wco-active', visible);
+        if (visible && typeof wco.getTitlebarAreaRect === 'function') {
+          const rect = wco.getTitlebarAreaRect();
+          const rightPad = Math.max(12, Math.round(window.innerWidth - (rect.x + rect.width) + 12));
+          root.style.setProperty('--wco-right-pad', `${rightPad}px`);
+        } else {
+          root.style.removeProperty('--wco-right-pad');
+        }
+      };
+      updateWco();
+      if (typeof wco.addEventListener === 'function') {
+        wco.addEventListener('geometrychange', updateWco);
+      }
+      window.addEventListener('resize', updateWco);
+    })();
   </script>
 
 </body></html>
