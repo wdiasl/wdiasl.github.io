@@ -27,7 +27,7 @@
   <!-- Fonte Inter -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="">
-  <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@700&amp;family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@400;700&amp;family=Comic+Neue:wght@400;700&amp;family=Dancing+Script:wght@500;700&amp;family=Fira+Code:wght@400;600&amp;family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;600&amp;family=Lora:wght@400;600;700&amp;family=Merriweather:wght@400;700&amp;family=Montserrat:wght@400;600;700&amp;family=Oswald:wght@400;600&amp;family=Pacifico&amp;family=Playfair+Display:wght@400;600;700&amp;family=Poppins:wght@400;600;700&amp;family=Raleway:wght@400;600;700&amp;family=Roboto:wght@400;500;700&amp;display=swap" rel="stylesheet">
   <style>
     html, body {
       height: 100%;
@@ -1079,6 +1079,33 @@
     .image-resize-handle.s  { bottom: -6px; left: calc(50% - 5.5px); cursor: ns-resize; }
     .image-resize-handle.e  { right: -6px; top: calc(50% - 5.5px); cursor: ew-resize; }
     .image-resize-handle.w  { left: -6px; top: calc(50% - 5.5px); cursor: ew-resize; }
+
+    /* Alças laterais de redimensionamento para formas */
+    .shape-handle-n { top: -5px; left: calc(50% - 5px); cursor: ns-resize; }
+    .shape-handle-s { bottom: -5px; left: calc(50% - 5px); cursor: ns-resize; }
+    .shape-handle-e { right: -5px; top: calc(50% - 5px); cursor: ew-resize; }
+    .shape-handle-w { left: -5px; top: calc(50% - 5px); cursor: ew-resize; }
+
+    /* Seleção por arraste em espaço em branco (marquee) */
+    .marquee-select-box {
+      position: fixed;
+      border: 1.5px solid #2563eb;
+      background: rgba(37, 99, 235, 0.12);
+      border-radius: 4px;
+      pointer-events: none;
+      z-index: 60;
+    }
+
+    /* Destaque para múltiplos elementos selecionados simultaneamente */
+    .dom-block-multi-selected {
+      outline: 2px solid #2563eb !important;
+      outline-offset: 2px;
+      border-radius: 8px;
+    }
+    .shape-overlay-box.multi-selected {
+      outline: 2px solid #2563eb;
+      outline-offset: 1px;
+    }
 
     /* Toggle List (contraste forte no título / suave no conteúdo, redimensionável individualmente e arrastável) */
     .smart-toggle-item {
@@ -2689,10 +2716,10 @@
       </div>
     </div>
 
-    <!-- Tamanho da fonte -->
+    <!-- Tamanho da fonte (1 a 10) -->
     <div>
       <span class="block text-xs font-medium text-gray-500 dark:text-gray-400 mb-1.5">Tamanho da fonte</span>
-      <div class="grid grid-cols-7 gap-1">
+      <div class="grid grid-cols-5 gap-1">
         <button type="button" data-font-size="12" title="Tamanho 1 (12px) • Sintaxe: **texto**" aria-label="Tamanho 1" class="h-8 rounded-lg border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-[#1a1c1f] hover:bg-gray-100 dark:hover:bg-[#2f3237] text-xs font-medium text-gray-700 dark:text-gray-200 transition-colors cursor-pointer fmt-btn">1</button>
         <button type="button" data-font-size="16" title="Tamanho 2 (16px) • Padrão" aria-label="Tamanho 2" class="h-8 rounded-lg border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-[#1a1c1f] hover:bg-gray-100 dark:hover:bg-[#2f3237] text-xs font-medium text-gray-700 dark:text-gray-200 transition-colors cursor-pointer fmt-btn active">2</button>
         <button type="button" data-font-size="20" title="Tamanho 3 (20px) • Sintaxe: &lt;texto&gt;" aria-label="Tamanho 3" class="h-8 rounded-lg border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-[#1a1c1f] hover:bg-gray-100 dark:hover:bg-[#2f3237] text-xs font-medium text-gray-700 dark:text-gray-200 transition-colors cursor-pointer fmt-btn">3</button>
@@ -2700,7 +2727,35 @@
         <button type="button" data-font-size="32" title="Tamanho 5 (32px) • Sintaxe: ^texto^" aria-label="Tamanho 5" class="h-8 rounded-lg border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-[#1a1c1f] hover:bg-gray-100 dark:hover:bg-[#2f3237] text-xs font-medium text-gray-700 dark:text-gray-200 transition-colors cursor-pointer fmt-btn">5</button>
         <button type="button" data-font-size="40" title="Tamanho 6 (40px) • Sintaxe: ~texto~" aria-label="Tamanho 6" class="h-8 rounded-lg border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-[#1a1c1f] hover:bg-gray-100 dark:hover:bg-[#2f3237] text-xs font-medium text-gray-700 dark:text-gray-200 transition-colors cursor-pointer fmt-btn">6</button>
         <button type="button" data-font-size="48" title="Tamanho 7 (48px) • Sintaxe: {texto}" aria-label="Tamanho 7" class="h-8 rounded-lg border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-[#1a1c1f] hover:bg-gray-100 dark:hover:bg-[#2f3237] text-xs font-medium text-gray-700 dark:text-gray-200 transition-colors cursor-pointer fmt-btn">7</button>
+        <button type="button" data-font-size="60" title="Tamanho 8 (60px)" aria-label="Tamanho 8" class="h-8 rounded-lg border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-[#1a1c1f] hover:bg-gray-100 dark:hover:bg-[#2f3237] text-xs font-medium text-gray-700 dark:text-gray-200 transition-colors cursor-pointer fmt-btn">8</button>
+        <button type="button" data-font-size="72" title="Tamanho 9 (72px)" aria-label="Tamanho 9" class="h-8 rounded-lg border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-[#1a1c1f] hover:bg-gray-100 dark:hover:bg-[#2f3237] text-xs font-medium text-gray-700 dark:text-gray-200 transition-colors cursor-pointer fmt-btn">9</button>
+        <button type="button" data-font-size="96" title="Tamanho 10 (96px)" aria-label="Tamanho 10" class="h-8 rounded-lg border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-[#1a1c1f] hover:bg-gray-100 dark:hover:bg-[#2f3237] text-xs font-medium text-gray-700 dark:text-gray-200 transition-colors cursor-pointer fmt-btn">10</button>
       </div>
+    </div>
+
+    <!-- Fonte (15 opções — disponível em qualquer ambiente exceto texto solto) -->
+    <div>
+      <div class="flex items-center justify-between mb-1.5">
+        <span class="text-xs font-medium text-gray-500 dark:text-gray-400">Fonte</span>
+        <span id="font-family-hint" class="text-[10px] text-gray-400 dark:text-gray-500 hidden">Indisponível em texto solto</span>
+      </div>
+      <select id="format-font-family-select" aria-label="Escolher fonte" class="w-full h-9 px-2.5 rounded-lg border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-[#1a1c1f] text-xs font-medium text-gray-800 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-blue-500/30 disabled:opacity-45 disabled:cursor-not-allowed cursor-pointer">
+        <option value="'Inter', sans-serif" style="font-family:'Inter',sans-serif">Inter (Padrão)</option>
+        <option value="'Roboto', sans-serif" style="font-family:'Roboto',sans-serif">Roboto</option>
+        <option value="'Montserrat', sans-serif" style="font-family:'Montserrat',sans-serif">Montserrat</option>
+        <option value="'Poppins', sans-serif" style="font-family:'Poppins',sans-serif">Poppins</option>
+        <option value="'Raleway', sans-serif" style="font-family:'Raleway',sans-serif">Raleway</option>
+        <option value="'Oswald', sans-serif" style="font-family:'Oswald',sans-serif">Oswald</option>
+        <option value="'Georgia', serif" style="font-family:'Georgia',serif">Georgia (Clássica)</option>
+        <option value="'Merriweather', serif" style="font-family:'Merriweather',serif">Merriweather (Clássica)</option>
+        <option value="'Lora', serif" style="font-family:'Lora',serif">Lora (Editorial)</option>
+        <option value="'Playfair Display', serif" style="font-family:'Playfair Display',serif">Playfair Display (Elegante)</option>
+        <option value="'Caveat', cursive" style="font-family:'Caveat',cursive">Caveat (Manuscrita)</option>
+        <option value="'Dancing Script', cursive" style="font-family:'Dancing Script',cursive">Dancing Script (Cursiva)</option>
+        <option value="'Pacifico', cursive" style="font-family:'Pacifico',cursive">Pacifico (Estilosa)</option>
+        <option value="'Comic Neue', cursive" style="font-family:'Comic Neue',cursive">Comic Neue (Descontraída)</option>
+        <option value="'JetBrains Mono', 'Fira Code', monospace" style="font-family:'JetBrains Mono',monospace">JetBrains Mono (Código)</option>
+      </select>
     </div>
 
     <!-- Disposição (alinhamento) -->
@@ -2728,11 +2783,27 @@
       <div id="text-color-palette" class="flex flex-wrap gap-2 items-center"></div>
     </div>
 
+    <!-- Marca-texto (requer trecho selecionado, qualquer ambiente) -->
+    <div>
+      <span class="block text-xs font-medium text-gray-500 dark:text-gray-400 mb-1.5">Marca-texto <span class="text-[10px] opacity-70">(&amp;texto&amp;)</span></span>
+      <div id="highlighter-palette" class="flex flex-wrap gap-1.5 items-center"></div>
+    </div>
+
     <!-- Cor de fundo (destaque) -->
     <div>
       <span class="block text-xs font-medium text-gray-500 dark:text-gray-400 mb-1.5">Cor de fundo</span>
       <div id="bg-color-palette" class="flex flex-wrap gap-2 items-center"></div>
     </div>
+  </div>
+
+  <!-- Menu flutuante de clique direito para trocar cor do marca-texto -->
+  <div id="highlight-context-menu" role="menu" aria-label="Cor do marca-texto" class="hidden fixed z-[70] bg-white dark:bg-[#2b2d31] rounded-2xl shadow-2xl border border-gray-200 dark:border-gray-700 p-3 space-y-2 w-56">
+    <div class="flex items-center justify-between text-[11px] font-semibold text-gray-500 dark:text-gray-400">
+      <span>Cor do marca-texto</span>
+      <button id="hl-ctx-close" type="button" class="text-gray-400 hover:text-gray-700 dark:hover:text-gray-200 cursor-pointer">✕</button>
+    </div>
+    <div id="hl-ctx-swatches" class="flex flex-wrap gap-1.5"></div>
+    <button id="hl-ctx-remove" type="button" class="w-full py-1.5 rounded-lg text-xs font-medium text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20 border border-red-200/60 dark:border-red-800/50 cursor-pointer">Remover marca-texto</button>
   </div>
 
   <!-- Inputs nativos ocultos para o seletor de cor personalizada estilo Google Sheets -->
@@ -3390,9 +3461,9 @@
 
     const DEFAULT_COLOR = FOLDER_COLORS[0];
 
-    // Mapeamento de níveis de fonte (1 a 7) para pixels e vice-versa
-    const FONT_SIZE_LEVELS = { 1: 12, 2: 16, 3: 20, 4: 24, 5: 32, 6: 40, 7: 48 };
-    const FONT_SIZE_TO_LEVEL = { 12: 1, 16: 2, 20: 3, 24: 4, 32: 5, 40: 6, 48: 7 };
+    // Mapeamento de níveis de fonte (1 a 10) para pixels e vice-versa
+    const FONT_SIZE_LEVELS = { 1: 12, 2: 16, 3: 20, 4: 24, 5: 32, 6: 40, 7: 48, 8: 60, 9: 72, 10: 96 };
+    const FONT_SIZE_TO_LEVEL = { 12: 1, 16: 2, 20: 3, 24: 4, 32: 5, 40: 6, 48: 7, 60: 8, 72: 9, 96: 10 };
 
     // Ciclos e rótulos de borda para caixas de texto
     const TEXT_BOX_BORDER_CYCLE = ['solid', 'dashed', 'none'];
@@ -4140,10 +4211,10 @@
           nextW = Math.max(40, Math.abs(dx) >= Math.abs(dy) ? candW : candH);
           nextH = Math.max(40 / aspectRatio, nextW / aspectRatio);
         } else {
-          if (dir === 'e') nextW = Math.max(40, origW + dx);
-          if (dir === 'w') nextW = Math.max(40, origW - dx);
-          if (dir === 's') nextH = Math.max(40, origH + dy);
-          if (dir === 'n') nextH = Math.max(40, origH - dy);
+          if (dir === 'e') { nextW = Math.max(40, origW + dx); nextH = Math.max(40 / aspectRatio, nextW / aspectRatio); }
+          if (dir === 'w') { nextW = Math.max(40, origW - dx); nextH = Math.max(40 / aspectRatio, nextW / aspectRatio); }
+          if (dir === 's') { nextH = Math.max(40, origH + dy); nextW = Math.max(40 * aspectRatio, nextH * aspectRatio); }
+          if (dir === 'n') { nextH = Math.max(40, origH - dy); nextW = Math.max(40 * aspectRatio, nextH * aspectRatio); }
         }
 
         imgEl.style.width = `${Math.round(nextW)}px`;
@@ -4882,12 +4953,44 @@
 
       // Qualquer texto digitado fora da sintaxe permanece no tamanho padrão 2;
       // pelo menu lateral, a troca de tamanho só ocorre quando há texto marcado.
+      const level = FONT_SIZE_TO_LEVEL[sizePx] || 2;
+
       if (range.collapsed) {
-        showToast('Selecione um trecho de texto para alterar o tamanho.');
+        const existingSpan = getClosestSizedSpan(range.startContainer, host);
+        if (existingSpan && existingSpan.textContent.replace(/\u200B/g, '').length === 0) {
+          if (level === 2) {
+            const zws = document.createTextNode('\u200B');
+            existingSpan.replaceWith(zws);
+            range.setStart(zws, 1);
+          } else {
+            existingSpan.setAttribute('data-font-level', String(level));
+            existingSpan.style.fontSize = `${sizePx}px`;
+            if (!existingSpan.firstChild) existingSpan.appendChild(document.createTextNode('\u200B'));
+            range.setStart(existingSpan.firstChild, existingSpan.firstChild.textContent.length);
+          }
+          range.collapse(true);
+          if (selection) { selection.removeAllRanges(); selection.addRange(range); }
+        } else {
+          const zws = document.createTextNode('\u200B');
+          if (level === 2) {
+            range.insertNode(zws);
+            range.setStart(zws, 1);
+          } else {
+            const typingSpan = document.createElement('span');
+            typingSpan.setAttribute('data-font-level', String(level));
+            typingSpan.style.fontSize = `${sizePx}px`;
+            typingSpan.appendChild(zws);
+            range.insertNode(typingSpan);
+            range.setStart(zws, 1);
+          }
+          range.collapse(true);
+          if (selection) { selection.removeAllRanges(); selection.addRange(range); }
+        }
+        window.__pendingTypingFontSize = sizePx;
+        saveEditorSelection();
+        updateFormatToolbarState();
         return;
       }
-
-      const level = FONT_SIZE_TO_LEVEL[sizePx] || 2;
 
       try {
         document.execCommand('styleWithCSS', false, false);
@@ -4984,7 +5087,24 @@
       if (px <= 28) return 4;
       if (px <= 36) return 5;
       if (px <= 44) return 6;
-      return 7;
+      if (px <= 54) return 7;
+      if (px <= 66) return 8;
+      if (px <= 84) return 9;
+      return 10;
+    }
+
+    function getSelectionFontSizePx(range, host) {
+      if (range) {
+        const sizedSpan = getClosestSizedSpan(range.startContainer, host);
+        if (sizedSpan) {
+          const attrLevel = Number(sizedSpan.getAttribute('data-font-level'));
+          if (FONT_SIZE_LEVELS[attrLevel]) return FONT_SIZE_LEVELS[attrLevel];
+          const px = Math.round(parseFloat(sizedSpan.style.fontSize));
+          if (Number.isFinite(px) && px > 0) return px;
+        }
+        return getComputedFontSizeAtRange(range) || 16;
+      }
+      return window.__pendingTypingFontSize || 16;
     }
 
     /**
@@ -5156,17 +5276,14 @@
       if (isSelectionMode) {
         targetNodes = collectSelectedTextNodes(range);
       } else {
-        caretRef = { node: range.startContainer, offset: range.startOffset };
-        const walker = document.createTreeWalker(host, NodeFilter.SHOW_TEXT);
-        let curr;
-        while ((curr = walker.nextNode())) {
-          if (isInsideNonEditableUi(curr)) continue;
-          if (curr.textContent.replace(/\u200B/g, '').length === 0) continue;
-          // Garante que apenas o texto pertencente exatamente ao host atual seja alterado
-          if (getEditableHost(curr) === host) {
-            targetNodes.push(curr);
-          }
+        // Sem seleção: altera o tamanho de digitação persistente a partir do cursor
+        const currentPx = getSelectionFontSizePx(range, host);
+        const curLevel = FONT_SIZE_TO_LEVEL[currentPx] || pxToFontLevel(currentPx) || 2;
+        const nextLevel = Math.max(1, Math.min(10, curLevel + delta));
+        if (nextLevel !== curLevel) {
+          applyFontSizeToSelection(FONT_SIZE_LEVELS[nextLevel]);
         }
+        return;
       }
 
       if (targetNodes.length === 0) return;
@@ -5175,7 +5292,7 @@
       const plan = targetNodes.map((node) => {
         const nodeHost = getEditableHost(node) || host;
         const currentLevel = getTextNodeFontLevel(node, nodeHost);
-        const nextLevel = Math.max(1, Math.min(7, currentLevel + delta));
+        const nextLevel = Math.max(1, Math.min(10, currentLevel + delta));
         return { node, nodeHost, currentLevel, nextLevel };
       });
 
@@ -5698,6 +5815,15 @@
         const size = Number(btn.getAttribute('data-font-size'));
         btn.classList.toggle('active', size === currentLevelPx);
       });
+
+      const fontFamilySelect = document.getElementById('format-font-family-select');
+      const fontFamilyHint = document.getElementById('font-family-hint');
+      if (fontFamilySelect) {
+        const host = range ? getEditableHost(range.startContainer) : null;
+        const isLooseText = !host || host === pageEditor || (host.classList && host.classList.contains('free-text-content'));
+        fontFamilySelect.disabled = isLooseText;
+        if (fontFamilyHint) fontFamilyHint.classList.toggle('hidden', !isLooseText);
+      }
 
       formatPopover.querySelectorAll('[data-align-cmd]').forEach((btn) => {
         const cmd = btn.getAttribute('data-align-cmd');
@@ -7031,7 +7157,7 @@
         bgColor: shape.bgColor !== undefined ? shape.bgColor : baseColor,
         borderColor: shape.borderColor !== undefined ? shape.borderColor : baseColor,
         borderStyle: shape.borderStyle || 'solid',
-        fillOpacity: Number.isFinite(Number(shape.fillOpacity)) ? Number(shape.fillOpacity) : 22,
+        fillOpacity: Number.isFinite(Number(shape.fillOpacity)) ? Number(shape.fillOpacity) : 100,
         borderWidth: Number.isFinite(Number(shape.borderWidth)) ? Number(shape.borderWidth) : 3,
         cornerRadius: Number.isFinite(Number(shape.cornerRadius))
           ? Number(shape.cornerRadius)
@@ -7077,7 +7203,7 @@
         bgColor: '#3b82f6',
         borderColor: '#3b82f6',
         borderStyle: 'solid',
-        fillOpacity: 22,
+        fillOpacity: 100,
         borderWidth: 3,
         cornerRadius: type === 'rounded-rect' ? 16 : 2,
         ovalRatio: 0,
@@ -7302,14 +7428,20 @@
       shapeStylePopover.style.top = `${Math.max(64, top)}px`;
     }
 
-    function buildArrowHeadPolygon(tipX, tipY, angleRad, size) {
-      const backAngle1 = angleRad + Math.PI * 0.82;
-      const backAngle2 = angleRad - Math.PI * 0.82;
-      const x1 = (tipX + size * Math.cos(backAngle1)).toFixed(1);
-      const y1 = (tipY + size * Math.sin(backAngle1)).toFixed(1);
-      const x2 = (tipX + size * Math.cos(backAngle2)).toFixed(1);
-      const y2 = (tipY + size * Math.sin(backAngle2)).toFixed(1);
-      return `<polygon points="${tipX.toFixed(1)},${tipY.toFixed(1)} ${x1},${y1} ${x2},${y2}" />`;
+    function buildArrowHeadPolygon(tipX, tipY, angleRad, size, strokeW = 3) {
+      const headLen = Math.max(12, size, strokeW * 2.8);
+      const headHalfW = Math.max(6, headLen * 0.52, strokeW * 1.35);
+      const cosA = Math.cos(angleRad);
+      const sinA = Math.sin(angleRad);
+      const bx = tipX - headLen * cosA;
+      const by = tipY - headLen * sinA;
+      const px = -sinA;
+      const py = cosA;
+      const x1 = (bx + px * headHalfW).toFixed(2);
+      const y1 = (by + py * headHalfW).toFixed(2);
+      const x2 = (bx - px * headHalfW).toFixed(2);
+      const y2 = (by - py * headHalfW).toFixed(2);
+      return `<polygon points="${tipX.toFixed(2)},${tipY.toFixed(2)} ${x1},${y1} ${x2},${y2}" />`;
     }
 
     function renderShapeSvg(shape) {
@@ -7327,24 +7459,31 @@
         const h = Math.max(30, shape.h || 64);
         const sw = Math.max(1, strokeWidth || 3);
         const arrowColor = stroke === 'none' ? p.borderColor : stroke;
-        const headSize = Math.max(10, sw * 3.2);
-        const pad = Math.max(10, headSize * 0.75);
+        const headSize = Math.max(12, sw * 2.8);
+        const pullback = headSize * 0.72;
+        const pad = Math.max(6, Math.min(w * 0.12, sw * 0.5 + 4));
         const yMid = h / 2;
-        const x1 = pad;
-        const x2 = w - pad;
+        const tipX1 = pad;
+        const tipX2 = w - pad;
         const cx = w / 2;
         const cy = yMid - (p.arrowCurve / 100) * (h * 0.75);
 
+        const angStart = Math.atan2(yMid - cy, tipX1 - cx);
+        const angEnd = Math.atan2(yMid - cy, tipX2 - cx);
+
+        const lineX1 = p.arrowStart ? tipX1 - Math.cos(angStart) * pullback : tipX1;
+        const lineY1 = p.arrowStart ? yMid - Math.sin(angStart) * pullback : yMid;
+        const lineX2 = p.arrowEnd ? tipX2 - Math.cos(angEnd) * pullback : tipX2;
+        const lineY2 = p.arrowEnd ? yMid - Math.sin(angEnd) * pullback : yMid;
+
         let headsSvg = '';
         if (p.arrowStart) {
-          const angStart = Math.atan2(yMid - cy, x1 - cx);
-          headsSvg += `<g fill="${arrowColor}">${buildArrowHeadPolygon(x1, yMid, angStart, headSize)}</g>`;
+          headsSvg += `<g fill="${arrowColor}">${buildArrowHeadPolygon(tipX1, yMid, angStart, headSize, sw)}</g>`;
         }
         if (p.arrowEnd) {
-          const angEnd = Math.atan2(yMid - cy, x2 - cx);
-          headsSvg += `<g fill="${arrowColor}">${buildArrowHeadPolygon(x2, yMid, angEnd, headSize)}</g>`;
+          headsSvg += `<g fill="${arrowColor}">${buildArrowHeadPolygon(tipX2, yMid, angEnd, headSize, sw)}</g>`;
         }
-        return `<svg viewBox="0 0 ${w} ${h}" class="w-full h-full overflow-visible"><path d="M ${x1} ${yMid} Q ${cx} ${cy} ${x2} ${yMid}" fill="none" stroke="${arrowColor}" stroke-width="${sw}" ${dashAttr} stroke-linecap="round" />${headsSvg}</svg>`;
+        return `<svg viewBox="0 0 ${w} ${h}" class="w-full h-full overflow-visible"><path d="M ${lineX1.toFixed(2)} ${lineY1.toFixed(2)} Q ${cx.toFixed(2)} ${cy.toFixed(2)} ${lineX2.toFixed(2)} ${lineY2.toFixed(2)}" fill="none" stroke="${arrowColor}" stroke-width="${sw}" ${dashAttr} stroke-linecap="butt" />${headsSvg}</svg>`;
       }
 
       if (shape.type === 'circle') {
@@ -7561,28 +7700,46 @@
       const sw = Math.max(1, p.borderStyle === 'none' ? 0 : p.borderWidth);
       const stroke = p.borderStyle === 'none' ? 'none' : p.borderColor;
       const lineColor = stroke === 'none' ? p.borderColor : stroke;
-      const headSize = Math.max(10, (sw || 3) * 3.1);
+      const headSize = Math.max(12, (sw || 3) * 2.8);
+      const pullback = headSize * 0.72;
       const dashAttr = p.borderStyle === 'dashed'
         ? 'stroke-dasharray="8 5"'
         : (p.borderStyle === 'dotted' ? 'stroke-dasharray="2 5" stroke-linecap="round"' : '');
 
+      const dxStart = (Math.hypot(geom.p1.x - geom.c1.x, geom.p1.y - geom.c1.y) > 0.5)
+        ? (geom.p1.x - geom.c1.x) : (geom.p1.x - geom.p2.x);
+      const dyStart = (Math.hypot(geom.p1.x - geom.c1.x, geom.p1.y - geom.c1.y) > 0.5)
+        ? (geom.p1.y - geom.c1.y) : (geom.p1.y - geom.p2.y);
+      const angStart = Math.atan2(dyStart, dxStart);
+
+      const dxEnd = (Math.hypot(geom.p2.x - geom.c2.x, geom.p2.y - geom.c2.y) > 0.5)
+        ? (geom.p2.x - geom.c2.x) : (geom.p2.x - geom.p1.x);
+      const dyEnd = (Math.hypot(geom.p2.x - geom.c2.x, geom.p2.y - geom.c2.y) > 0.5)
+        ? (geom.p2.y - geom.c2.y) : (geom.p2.y - geom.p1.y);
+      const angEnd = Math.atan2(dyEnd, dxEnd);
+
+      const lp1 = p.arrowStart
+        ? { x: geom.p1.x - Math.cos(angStart) * pullback, y: geom.p1.y - Math.sin(angStart) * pullback }
+        : geom.p1;
+      const lp2 = p.arrowEnd
+        ? { x: geom.p2.x - Math.cos(angEnd) * pullback, y: geom.p2.y - Math.sin(angEnd) * pullback }
+        : geom.p2;
+
       let headsSvg = '';
       if (p.arrowStart) {
-        const angStart = Math.atan2(geom.p1.y - geom.c1.y, geom.p1.x - geom.c1.x);
-        headsSvg += `<g fill="${lineColor}">${buildArrowHeadPolygon(geom.p1.x, geom.p1.y, angStart, headSize)}</g>`;
+        headsSvg += `<g fill="${lineColor}">${buildArrowHeadPolygon(geom.p1.x, geom.p1.y, angStart, headSize, sw)}</g>`;
       }
       if (p.arrowEnd) {
-        const angEnd = Math.atan2(geom.p2.y - geom.c2.y, geom.p2.x - geom.c2.x);
-        headsSvg += `<g fill="${lineColor}">${buildArrowHeadPolygon(geom.p2.x, geom.p2.y, angEnd, headSize)}</g>`;
+        headsSvg += `<g fill="${lineColor}">${buildArrowHeadPolygon(geom.p2.x, geom.p2.y, angEnd, headSize, sw)}</g>`;
       }
 
-      const d = `M ${geom.p1.x.toFixed(1)} ${geom.p1.y.toFixed(1)} C ${geom.c1.x.toFixed(1)} ${geom.c1.y.toFixed(1)}, ${geom.c2.x.toFixed(1)} ${geom.c2.y.toFixed(1)}, ${geom.p2.x.toFixed(1)} ${geom.p2.y.toFixed(1)}`;
+      const d = `M ${lp1.x.toFixed(2)} ${lp1.y.toFixed(2)} C ${geom.c1.x.toFixed(2)} ${geom.c1.y.toFixed(2)}, ${geom.c2.x.toFixed(2)} ${geom.c2.y.toFixed(2)}, ${lp2.x.toFixed(2)} ${lp2.y.toFixed(2)}`;
       const isSelected = shape.id === selectedShapeId;
-      const glow = isSelected ? `<path d="${d}" fill="none" stroke="rgba(59,130,246,0.28)" stroke-width="${(sw || 3) + 8}" stroke-linecap="round" />` : '';
+      const glow = isSelected ? `<path d="${d}" fill="none" stroke="rgba(59,130,246,0.28)" stroke-width="${(sw || 3) + 8}" stroke-linecap="butt" />` : '';
 
       const wrap = document.createElement('div');
       wrap.className = 'absolute inset-0 pointer-events-none overflow-visible';
-      wrap.innerHTML = `<svg class="w-full h-full overflow-visible">${glow}<path d="${d}" fill="none" stroke="${stroke}" stroke-width="${sw}" ${dashAttr} stroke-linecap="round" />${headsSvg}</svg>`;
+      wrap.innerHTML = `<svg class="w-full h-full overflow-visible">${glow}<path d="${d}" fill="none" stroke="${stroke}" stroke-width="${sw}" ${dashAttr} stroke-linecap="butt" />${headsSvg}</svg>`;
       return { el: wrap, geom };
     }
 
@@ -7616,25 +7773,40 @@
       e.stopPropagation();
       const startX = e.clientX;
       const startY = e.clientY;
-      const orig = { x: shape.x, y: shape.y, w: shape.w, h: shape.h };
+      const orig = { x: shape.x, y: shape.y, w: Math.max(1, shape.w), h: Math.max(1, shape.h) };
+      const ratio = orig.w / orig.h;
       const minSize = shape.type === 'checkbox' ? 28 : 40;
 
       const onMove = (ev) => {
         const dx = ev.clientX - startX;
         const dy = ev.clientY - startY;
-        let { x, y, w, h } = orig;
+        let x = orig.x;
+        let y = orig.y;
+        let w = orig.w;
+        let h = orig.h;
 
-        if (handle.includes('e')) w = Math.max(minSize, orig.w + dx);
-        if (handle.includes('s')) h = Math.max(minSize, orig.h + dy);
-        if (handle.includes('w')) {
-          const nextW = Math.max(minSize, orig.w - dx);
-          x = Math.max(0, orig.x + (orig.w - nextW));
-          w = nextW;
-        }
-        if (handle.includes('n')) {
-          const nextH = Math.max(minSize, orig.h - dy);
-          y = Math.max(0, orig.y + (orig.h - nextH));
-          h = nextH;
+        if (handle === 'e' || handle === 'w') {
+          const sign = handle === 'w' ? -1 : 1;
+          w = Math.max(minSize, orig.w + dx * sign);
+          h = Math.max(minSize / Math.max(0.2, ratio), w / ratio);
+          if (handle === 'w') x = Math.max(0, orig.x + (orig.w - w));
+          y = Math.max(0, orig.y + (orig.h - h) / 2);
+        } else if (handle === 'n' || handle === 's') {
+          const sign = handle === 'n' ? -1 : 1;
+          h = Math.max(minSize, orig.h + dy * sign);
+          w = Math.max(minSize * Math.min(5, ratio), h * ratio);
+          if (handle === 'n') y = Math.max(0, orig.y + (orig.h - h));
+          x = Math.max(0, orig.x + (orig.w - w) / 2);
+        } else {
+          // Cantos: mantém a proporção original
+          const signX = handle.includes('w') ? -1 : 1;
+          const signY = handle.includes('n') ? -1 : 1;
+          const candW = orig.w + dx * signX;
+          const candH = (orig.h + dy * signY) * ratio;
+          w = Math.max(minSize, Math.abs(dx) >= Math.abs(dy) ? candW : candH);
+          h = Math.max(minSize / Math.max(0.2, ratio), w / ratio);
+          if (handle.includes('w')) x = Math.max(0, orig.x + (orig.w - w));
+          if (handle.includes('n')) y = Math.max(0, orig.y + (orig.h - h));
         }
 
         shape.x = Math.round(x);
@@ -7842,9 +8014,10 @@
           rotateHandle.addEventListener('pointerdown', (e) => startShapeRotate(e, shape));
           overlay.appendChild(rotateHandle);
 
-          ['nw', 'ne', 'sw', 'se'].forEach((dir) => {
+          ['nw', 'ne', 'sw', 'se', 'n', 's', 'e', 'w'].forEach((dir) => {
             const handle = document.createElement('div');
             handle.className = `shape-handle shape-handle-${dir}`;
+            handle.title = 'Redimensionar mantendo proporção';
             handle.addEventListener('pointerdown', (e) => startShapeResize(e, shape, dir));
             overlay.appendChild(handle);
           });
@@ -9567,16 +9740,15 @@
       const ctx = getCaretTextNodeContext();
       if (!ctx) return false;
       const before = ctx.textNode.textContent.slice(0, ctx.offset);
-      const match = before.match(/&(?:(r1|b2|g3|bl4|o5|gr6|m7|p8|pp9)\s?)?([^&\n]+)&$/);
-      if (!match || !match[2]) return false;
+      const match = before.match(/&([^&\n]+)&$/);
+      if (!match || !match[1]) return false;
 
-      const colorKey = match[1] || 'default';
-      const palette = HIGHLIGHT_SYNTAX_COLORS[colorKey] || HIGHLIGHT_SYNTAX_COLORS.default;
-      const content = match[2];
+      const palette = HIGHLIGHT_SYNTAX_COLORS.default;
+      const content = match[1];
 
       const span = document.createElement('span');
       span.className = 'inline-highlight-span';
-      span.setAttribute('data-hl-color', colorKey);
+      span.setAttribute('data-hl-color', 'default');
       span.style.backgroundColor = palette.bg;
       span.style.color = palette.text;
       span.textContent = content;
@@ -9589,25 +9761,51 @@
     // Imagens coladas ou arrastadas para a página
     // ==========================================
 
-    function handleImageFiles(files) {
-      Array.from(files).forEach((file) => {
+    function handleImageFiles(files, dropPoint = null) {
+      Array.from(files).forEach((file, idx) => {
         if (!file || !file.type || !file.type.startsWith('image/')) return;
         const reader = new FileReader();
         reader.onload = () => {
           const img = document.createElement('img');
           img.src = reader.result;
           img.alt = file.name || 'Imagem inserida';
-          img.className = 'max-w-full h-auto rounded-xl my-2 block shadow-sm';
+          img.className = 'rounded-xl shadow-sm';
+          img.setAttribute('data-free-img', 'true');
+          img.style.position = 'absolute';
+          img.style.margin = '0';
+          img.style.maxWidth = 'none';
+          img.style.zIndex = '15';
 
-          const ctx = ensureEditorRangeForFormatting();
-          if (ctx && ctx.range) {
-            ctx.range.deleteContents();
-            ctx.range.insertNode(img);
-            const br = document.createElement('br');
-            img.after(br);
-          } else {
-            pageEditor.appendChild(img);
+          // Posiciona no ponto de soltura ou na área visível atual do canvas
+          const canvasRect = workspaceCanvas ? workspaceCanvas.getBoundingClientRect() : { left: 0, top: 0 };
+          let posX = 64 + idx * 24;
+          let posY = 80 + idx * 24;
+          if (dropPoint && Number.isFinite(dropPoint.clientX) && Number.isFinite(dropPoint.clientY)) {
+            posX = Math.max(0, Math.round(dropPoint.clientX - canvasRect.left));
+            posY = Math.max(0, Math.round(dropPoint.clientY - canvasRect.top));
+          } else if (pageView) {
+            posX = Math.max(40, Math.round((pageView.scrollLeft || 0) + 80 + idx * 24));
+            posY = Math.max(40, Math.round((pageView.scrollTop || 0) + 80 + idx * 24));
           }
+          img.style.left = `${posX}px`;
+          img.style.top = `${posY}px`;
+          img.style.width = '320px';
+          img.style.height = 'auto';
+
+          img.onload = () => {
+            const natW = img.naturalWidth || 320;
+            const natH = img.naturalHeight || 200;
+            const targetW = Math.min(420, Math.max(120, natW));
+            const targetH = Math.round(targetW * (natH / natW));
+            img.style.width = `${targetW}px`;
+            img.style.height = `${targetH}px`;
+            ensureHorizontalCanvasSpace(posX + targetW, posY + targetH);
+            if (selectedImageEl === img) renderImageOverlay();
+            saveCurrentPageContent();
+          };
+
+          pageEditor.appendChild(img);
+          selectEditorImage(img);
           saveCurrentPageContent();
         };
         reader.readAsDataURL(file);
@@ -10918,8 +11116,12 @@
       }
     });
 
-    // Colar imagens direto na página (Ctrl + V)
-    pageEditor.addEventListener('paste', (e) => {
+    // Colar imagens direto na página (Ctrl + V), mesmo sem foco em um bloco de texto
+    document.addEventListener('paste', (e) => {
+      const ae = document.activeElement;
+      const isFormInput = ae && (ae.tagName === 'INPUT' || ae.tagName === 'TEXTAREA' || ae.tagName === 'SELECT');
+      const hasDialogOpen = Boolean(document.querySelector('[role="dialog"][aria-modal="true"]:not(.hidden)'));
+      if (isFormInput || hasDialogOpen) return;
       const items = e.clipboardData && e.clipboardData.items;
       if (!items) return;
       const imageFiles = [];
@@ -10955,7 +11157,7 @@
         const hasImage = Array.from(e.dataTransfer.files).some((f) => f.type && f.type.startsWith('image/'));
         if (hasImage) {
           e.preventDefault();
-          handleImageFiles(e.dataTransfer.files);
+          handleImageFiles(e.dataTransfer.files, { clientX: e.clientX, clientY: e.clientY });
         }
       }
     });
@@ -12030,6 +12232,553 @@
       }
     });
 
+    // ==========================================
+    // 1. Seletor de 15 Fontes (exceto texto solto)
+    // ==========================================
+    const formatFontFamilySelect = document.getElementById('format-font-family-select');
+    if (formatFontFamilySelect) {
+      formatFontFamilySelect.addEventListener('change', () => {
+        const fontFamily = formatFontFamilySelect.value;
+        const ctx = ensureEditorRangeForFormatting();
+        if (!ctx) return;
+        const { range, host } = ctx;
+        const isLooseText = !host || host === pageEditor || (host.classList && host.classList.contains('free-text-content'));
+        if (isLooseText) {
+          showToast('Troca de fonte indisponível em texto solto.');
+          return;
+        }
+        if (range && !range.collapsed) {
+          try {
+            document.execCommand('styleWithCSS', false, true);
+            document.execCommand('fontName', false, fontFamily);
+          } catch (err) {
+            const span = document.createElement('span');
+            span.style.fontFamily = fontFamily;
+            try {
+              range.surroundContents(span);
+            } catch (e2) {
+              span.appendChild(range.extractContents());
+              range.insertNode(span);
+            }
+          }
+        } else {
+          host.style.fontFamily = fontFamily;
+        }
+        if (editingShapeTextId) {
+          const sh = getCurrentShapes().find((s) => s.id === editingShapeTextId);
+          if (sh) {
+            sh.textHtml = host.innerHTML;
+            saveShapes();
+          }
+        } else {
+          saveCurrentPageContent();
+        }
+        showToast('Fonte aplicada!');
+      });
+    }
+
+    // ==========================================
+    // 2. Marca-texto no Menu Lateral + Clique Direito
+    // ==========================================
+    const highlighterPaletteEl = document.getElementById('highlighter-palette');
+    const hlContextMenu = document.getElementById('highlight-context-menu');
+    const hlCtxSwatches = document.getElementById('hl-ctx-swatches');
+    const hlCtxClose = document.getElementById('hl-ctx-close');
+    const hlCtxRemove = document.getElementById('hl-ctx-remove');
+    let activeHighlightContextSpan = null;
+
+    function applySidebarHighlight(colorKey) {
+      const ctx = ensureEditorRangeForFormatting();
+      if (!ctx || !ctx.range || ctx.range.collapsed) {
+        showToast('Selecione um trecho de texto para aplicar o marca-texto.');
+        return;
+      }
+      const { range, host } = ctx;
+      const palette = HIGHLIGHT_SYNTAX_COLORS[colorKey] || HIGHLIGHT_SYNTAX_COLORS.default;
+      const span = document.createElement('span');
+      span.className = 'inline-highlight-span';
+      span.setAttribute('data-hl-color', colorKey);
+      span.style.backgroundColor = palette.bg;
+      span.style.color = palette.text;
+      try {
+        const frag = range.extractContents();
+        span.appendChild(frag);
+        range.insertNode(span);
+      } catch (err) {
+        span.textContent = range.toString();
+        range.deleteContents();
+        range.insertNode(span);
+      }
+      const sel = window.getSelection();
+      if (sel) {
+        const nextRange = document.createRange();
+        nextRange.selectNodeContents(span);
+        sel.removeAllRanges();
+        sel.addRange(nextRange);
+      }
+      normalizeDecorSpanFontSizes(host);
+      if (editingShapeTextId) {
+        const sh = getCurrentShapes().find((s) => s.id === editingShapeTextId);
+        if (sh) {
+          sh.textHtml = host.innerHTML;
+          saveShapes();
+        }
+      } else {
+        saveCurrentPageContent();
+      }
+    }
+
+    function renderHighlighterPalettes() {
+      const keys = Object.keys(HIGHLIGHT_SYNTAX_COLORS);
+      const fillContainer = (container, onPick) => {
+        if (!container) return;
+        container.innerHTML = '';
+        keys.forEach((key) => {
+          const pal = HIGHLIGHT_SYNTAX_COLORS[key];
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.title = key === 'default' ? 'Amarelo (padrão)' : key.toUpperCase();
+          btn.className = 'color-swatch w-6 h-6 rounded-full ring-1 ring-black/15 dark:ring-white/25 cursor-pointer';
+          btn.style.backgroundColor = pal.bg;
+          btn.addEventListener('mousedown', (e) => e.preventDefault());
+          btn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            onPick(key, pal);
+          });
+          container.appendChild(btn);
+        });
+      };
+
+      fillContainer(highlighterPaletteEl, (key) => applySidebarHighlight(key));
+      fillContainer(hlCtxSwatches, (key, pal) => {
+        if (!activeHighlightContextSpan || !activeHighlightContextSpan.isConnected) return;
+        activeHighlightContextSpan.setAttribute('data-hl-color', key);
+        activeHighlightContextSpan.style.backgroundColor = pal.bg;
+        activeHighlightContextSpan.style.color = pal.text;
+        const shapeEd = activeHighlightContextSpan.closest('.shape-text-editor');
+        if (shapeEd && editingShapeTextId) {
+          const sh = getCurrentShapes().find((s) => s.id === editingShapeTextId);
+          if (sh) {
+            sh.textHtml = shapeEd.innerHTML;
+            saveShapes();
+          }
+        } else {
+          saveCurrentPageContent();
+        }
+        if (hlContextMenu) hlContextMenu.classList.add('hidden');
+        showToast('Cor do marca-texto alterada!');
+      });
+    }
+    renderHighlighterPalettes();
+
+    // Menu flutuante com botão direito sobre trecho marcado
+    document.addEventListener('contextmenu', (e) => {
+      const hl = e.target && e.target.closest ? e.target.closest('.inline-highlight-span') : null;
+      if (!hl) {
+        if (hlContextMenu) hlContextMenu.classList.add('hidden');
+        return;
+      }
+      e.preventDefault();
+      e.stopPropagation();
+      activeHighlightContextSpan = hl;
+      if (hlContextMenu) {
+        hlContextMenu.classList.remove('hidden');
+        const mw = 224;
+        const mh = 140;
+        const left = Math.min(window.innerWidth - mw - 10, Math.max(10, e.clientX));
+        const top = Math.min(window.innerHeight - mh - 10, Math.max(10, e.clientY));
+        hlContextMenu.style.left = `${left}px`;
+        hlContextMenu.style.top = `${top}px`;
+      }
+    });
+
+    if (hlCtxClose) hlCtxClose.addEventListener('click', () => hlContextMenu.classList.add('hidden'));
+    if (hlCtxRemove) {
+      hlCtxRemove.addEventListener('click', () => {
+        if (!activeHighlightContextSpan || !activeHighlightContextSpan.isConnected) return;
+        const span = activeHighlightContextSpan;
+        const shapeEd = span.closest('.shape-text-editor');
+        const parent = span.parentNode;
+        while (span.firstChild) parent.insertBefore(span.firstChild, span);
+        span.remove();
+        if (shapeEd && editingShapeTextId) {
+          const sh = getCurrentShapes().find((s) => s.id === editingShapeTextId);
+          if (sh) {
+            sh.textHtml = shapeEd.innerHTML;
+            saveShapes();
+          }
+        } else {
+          saveCurrentPageContent();
+        }
+        hlContextMenu.classList.add('hidden');
+        showToast('Marca-texto removido.');
+      });
+    }
+    document.addEventListener('click', (e) => {
+      if (hlContextMenu && !hlContextMenu.classList.contains('hidden') && !hlContextMenu.contains(e.target)) {
+        hlContextMenu.classList.add('hidden');
+      }
+    });
+
+    // ==========================================
+    // 3. Multi-seleção (Marquee) & Ações em Grupo
+    // ==========================================
+    const multiSelectedShapeIds = new Set();
+    const multiSelectedDomBlocks = new Set();
+
+    function clearMultiSelection() {
+      multiSelectedShapeIds.clear();
+      multiSelectedDomBlocks.forEach((el) => {
+        if (el && el.classList) el.classList.remove('dom-block-multi-selected');
+      });
+      multiSelectedDomBlocks.clear();
+      document.querySelectorAll('.shape-multi-ring').forEach((el) => el.remove());
+    }
+
+    function getTotalMultiSelectedCount() {
+      return multiSelectedShapeIds.size + multiSelectedDomBlocks.size;
+    }
+
+    function renderMultiSelectionVisuals() {
+      document.querySelectorAll('.dom-block-multi-selected').forEach((el) => {
+        if (!multiSelectedDomBlocks.has(el)) el.classList.remove('dom-block-multi-selected');
+      });
+      multiSelectedDomBlocks.forEach((el) => {
+        if (el && el.isConnected) el.classList.add('dom-block-multi-selected');
+      });
+      document.querySelectorAll('.shape-multi-ring').forEach((el) => el.remove());
+      if (shapesOverlay && multiSelectedShapeIds.size > 0) {
+        const shapes = getCurrentShapes();
+        multiSelectedShapeIds.forEach((id) => {
+          const sh = shapes.find((s) => s.id === id);
+          if (!sh || sh.type === 'connector') return;
+          const ring = document.createElement('div');
+          ring.className = 'shape-multi-ring pointer-events-none';
+          ring.style.position = 'absolute';
+          ring.style.left = `${sh.x - 2}px`;
+          ring.style.top = `${sh.y - 2}px`;
+          ring.style.width = `${(sh.w || 100) + 4}px`;
+          ring.style.height = `${(sh.h || 60) + 4}px`;
+          ring.style.border = '2px solid #2563eb';
+          ring.style.borderRadius = '8px';
+          ring.style.background = 'rgba(37, 99, 235, 0.06)';
+          ring.style.transform = `rotate(${sh.rotation || 0}deg)`;
+          shapesOverlay.appendChild(ring);
+        });
+      }
+    }
+
+    function getSelectableDomBlocks() {
+      return Array.from(pageEditor.querySelectorAll(
+        '.smart-toggle-item[data-free-pos="true"], .smart-table-block, .text-box-block, .free-text-block, img[style*="position: absolute"]'
+      ));
+    }
+
+    function rectsIntersect(a, b) {
+      return !(a.right < b.left || a.left > b.right || a.bottom < b.top || a.top > b.bottom);
+    }
+
+    // Marquee selection ao clicar e arrastar no espaço em branco
+    pageView.addEventListener('pointerdown', (e) => {
+      if (e.button !== 0 || pendingConnector) return;
+      const hitElement = e.target.closest(
+        '.shape-box, .shape-overlay-box, .shape-floating-toolbar, .shape-handle, .shape-rotate-handle, .smart-toggle-item, .smart-table-block, .text-box-block, .free-text-block, img, button, input, textarea, select, [role="dialog"], .image-resize-handle'
+      );
+      if (hitElement) return;
+      const isBlankCanvas = e.target === pageView || e.target === workspaceCanvas || e.target === pageEditor || e.target === shapesLayer;
+      if (!isBlankCanvas) return;
+
+      const startX = e.clientX;
+      const startY = e.clientY;
+      let marqueeEl = null;
+      let dragging = false;
+
+      const onMove = (ev) => {
+        const dx = ev.clientX - startX;
+        const dy = ev.clientY - startY;
+        if (!dragging && Math.hypot(dx, dy) < 6) return;
+        if (!dragging) {
+          dragging = true;
+          clearMultiSelection();
+          selectDomBlock(null);
+          selectEditorImage(null);
+          selectedShapeId = null;
+          renderShapes();
+          marqueeEl = document.createElement('div');
+          marqueeEl.className = 'marquee-select-box';
+          document.body.appendChild(marqueeEl);
+        }
+        const left = Math.min(startX, ev.clientX);
+        const top = Math.min(startY, ev.clientY);
+        const width = Math.abs(dx);
+        const height = Math.abs(dy);
+        marqueeEl.style.left = `${left}px`;
+        marqueeEl.style.top = `${top}px`;
+        marqueeEl.style.width = `${width}px`;
+        marqueeEl.style.height = `${height}px`;
+
+        const boxRect = { left, top, right: left + width, bottom: top + height };
+        const canvasRect = workspaceCanvas.getBoundingClientRect();
+
+        multiSelectedShapeIds.clear();
+        getCurrentShapes().forEach((sh) => {
+          if (sh.type === 'connector') return;
+          const sr = {
+            left: canvasRect.left + sh.x,
+            top: canvasRect.top + sh.y,
+            right: canvasRect.left + sh.x + (sh.w || 100),
+            bottom: canvasRect.top + sh.y + (sh.h || 60)
+          };
+          if (rectsIntersect(boxRect, sr)) multiSelectedShapeIds.add(sh.id);
+        });
+
+        multiSelectedDomBlocks.forEach((el) => el.classList.remove('dom-block-multi-selected'));
+        multiSelectedDomBlocks.clear();
+        getSelectableDomBlocks().forEach((el) => {
+          if (rectsIntersect(boxRect, el.getBoundingClientRect())) {
+            multiSelectedDomBlocks.add(el);
+          }
+        });
+        renderMultiSelectionVisuals();
+      };
+
+      const onUp = () => {
+        window.removeEventListener('pointermove', onMove);
+        window.removeEventListener('pointerup', onUp);
+        if (marqueeEl) marqueeEl.remove();
+        if (dragging && getTotalMultiSelectedCount() > 0) {
+          showToast(`${getTotalMultiSelectedCount()} elementos selecionados.`);
+        }
+      };
+
+      window.addEventListener('pointermove', onMove);
+      window.addEventListener('pointerup', onUp);
+    });
+
+    // Arrastar qualquer elemento de uma multi-seleção move TODOS juntos como um só corpo
+    document.addEventListener('pointerdown', (e) => {
+      if (e.button !== 0 || getTotalMultiSelectedCount() < 2) return;
+      const shapeBox = e.target.closest('.shape-box');
+      const domEl = e.target.closest('.dom-block-multi-selected');
+      if (!shapeBox && !domEl) {
+        if (!e.target.closest('.marquee-select-box') && !e.shiftKey) {
+          clearMultiSelection();
+        }
+        return;
+      }
+
+      const startX = e.clientX;
+      const startY = e.clientY;
+      const shapeOrigs = [];
+      getCurrentShapes().forEach((sh) => {
+        if (multiSelectedShapeIds.has(sh.id) && sh.type !== 'connector') {
+          shapeOrigs.push({ sh, x: sh.x, y: sh.y });
+        }
+      });
+      const domOrigs = [];
+      multiSelectedDomBlocks.forEach((el) => {
+        if (!el.isConnected) return;
+        domOrigs.push({
+          el,
+          left: parseFloat(el.style.left) || el.offsetLeft || 0,
+          top: parseFloat(el.style.top) || el.offsetTop || 0
+        });
+      });
+
+      let moved = false;
+      const onMove = (ev) => {
+        const dx = ev.clientX - startX;
+        const dy = ev.clientY - startY;
+        if (!moved && Math.hypot(dx, dy) < 4) return;
+        moved = true;
+        shapeOrigs.forEach(({ sh, x, y }) => {
+          sh.x = Math.max(0, Math.round(x + dx));
+          sh.y = Math.max(0, Math.round(y + dy));
+        });
+        domOrigs.forEach(({ el, left, top }) => {
+          el.style.left = `${Math.max(0, Math.round(left + dx))}px`;
+          el.style.top = `${Math.max(0, Math.round(top + dy))}px`;
+        });
+        renderShapes();
+        renderMultiSelectionVisuals();
+      };
+      const onUp = () => {
+        window.removeEventListener('pointermove', onMove);
+        window.removeEventListener('pointerup', onUp);
+        if (moved) {
+          saveShapes();
+          saveCurrentPageContent();
+        }
+      };
+      e.preventDefault();
+      e.stopPropagation();
+      window.addEventListener('pointermove', onMove);
+      window.addEventListener('pointerup', onUp);
+    }, true);
+
+    // ==========================================
+    // 4. Atalhos: Ctrl+A interno, Alt+D (D/E/B/T) conectar e Delete/Copiar em grupo
+    // ==========================================
+    let connectChordPending = false;
+    let connectChordTimer = null;
+
+    function resetConnectChord() {
+      connectChordPending = false;
+      if (connectChordTimer) {
+        clearTimeout(connectChordTimer);
+        connectChordTimer = null;
+      }
+    }
+
+    function startChordConnector(side) {
+      let sourceShapeId = selectedShapeId;
+      if (!sourceShapeId && selectedDomBlock && selectedDomBlock.isConnected) {
+        const domId = ensureDomConnId(selectedDomBlock);
+        pendingConnector = { fromId: domId, fromKind: 'dom', fromSide: side };
+        workspaceCanvas.classList.add('connecting-mode');
+        showToast('Agora clique no segundo elemento para conectar.');
+        return;
+      }
+      if (!sourceShapeId) {
+        showToast('Selecione um elemento antes de conectar.');
+        return;
+      }
+      const shape = getCurrentShapes().find((s) => s.id === sourceShapeId);
+      if (!shape || shape.type === 'connector') {
+        showToast('Selecione uma forma válida para conectar.');
+        return;
+      }
+      pendingConnector = { fromId: shape.id, fromSide: side };
+      workspaceCanvas.classList.add('connecting-mode');
+      const labels = { right: 'direita', left: 'esquerda', bottom: 'em baixo', top: 'em cima' };
+      showToast(`Conexão pela ${labels[side] || side}: clique no segundo elemento.`);
+    }
+
+    document.addEventListener('keydown', (e) => {
+      const keyLower = (e.key || '').toLowerCase();
+      const hasDialogOpen = Boolean(document.querySelector('[role="dialog"][aria-modal="true"]:not(.hidden)'));
+
+      // Ctrl + A dentro de caixa de texto ou texto dentro de formas
+      if ((e.ctrlKey || e.metaKey) && !e.altKey && keyLower === 'a') {
+        const ae = document.activeElement;
+        const innerTarget = ae && ae.closest ? ae.closest('.text-box-content, .shape-text-editor') : null;
+        if (innerTarget) {
+          e.preventDefault();
+          e.stopPropagation();
+          const sel = window.getSelection();
+          if (sel) {
+            const range = document.createRange();
+            range.selectNodeContents(innerTarget);
+            sel.removeAllRanges();
+            sel.addRange(range);
+          }
+          return;
+        }
+      }
+
+      // Segunda tecla após Alt + D: D=direita, E=esquerda, B=baixo, T=topo
+      if (connectChordPending && !hasDialogOpen) {
+        if (['Alt', 'Shift', 'Control', 'Meta'].includes(e.key)) return;
+        const sideMap = { d: 'right', e: 'left', b: 'bottom', t: 'top' };
+        const chosenSide = sideMap[keyLower];
+        resetConnectChord();
+        if (chosenSide) {
+          e.preventDefault();
+          e.stopPropagation();
+          e.stopImmediatePropagation();
+          startChordConnector(chosenSide);
+          return;
+        }
+      }
+
+      // Primeira tecla: Alt + D
+      if (e.altKey && !e.ctrlKey && !e.metaKey && keyLower === 'd' && !hasDialogOpen) {
+        e.preventDefault();
+        e.stopPropagation();
+        if (e.repeat) return;
+        resetConnectChord();
+        connectChordPending = true;
+        showToast('Conectar: D direita • E esquerda • B baixo • T cima');
+        connectChordTimer = setTimeout(resetConnectChord, 3000);
+        return;
+      }
+
+      // Excluir todos os elementos multi-selecionados
+      if (!hasDialogOpen && e.key === 'Delete' && getTotalMultiSelectedCount() > 1) {
+        e.preventDefault();
+        e.stopPropagation();
+        const key = getActiveContentKey();
+        pageShapes[key] = getCurrentShapes().filter((s) => {
+          if (multiSelectedShapeIds.has(s.id)) return false;
+          if (s.type === 'connector' && s.fromRef && s.fromRef.kind === 'shape' && multiSelectedShapeIds.has(s.fromRef.id)) return false;
+          if (s.type === 'connector' && s.toRef && s.toRef.kind === 'shape' && multiSelectedShapeIds.has(s.toRef.id)) return false;
+          return true;
+        });
+        multiSelectedDomBlocks.forEach((el) => deleteDomBlockWithConnectors(el));
+        clearMultiSelection();
+        saveShapes();
+        saveCurrentPageContent();
+        renderShapes();
+        showToast('Elementos excluídos.');
+        return;
+      }
+
+      // Copiar todos os elementos multi-selecionados como um grupo
+      if (!hasDialogOpen && (e.ctrlKey || e.metaKey) && !e.altKey && keyLower === 'c' && getTotalMultiSelectedCount() > 1) {
+        e.preventDefault();
+        e.stopPropagation();
+        const shapesCopy = getCurrentShapes()
+          .filter((s) => multiSelectedShapeIds.has(s.id) && s.type !== 'connector')
+          .map((s) => JSON.parse(JSON.stringify(s)));
+        const domCopy = Array.from(multiSelectedDomBlocks)
+          .filter((el) => el.isConnected)
+          .map((el) => ({
+            html: el.outerHTML,
+            left: parseFloat(el.style.left) || el.offsetLeft || 0,
+            top: parseFloat(el.style.top) || el.offsetTop || 0
+          }));
+        elementClipboard = { kind: 'group', data: { shapes: shapesCopy, doms: domCopy } };
+        showToast(`${shapesCopy.length + domCopy.length} elementos copiados.`);
+        return;
+      }
+
+      // Colar grupo de elementos preservando posições relativas
+      if (!hasDialogOpen && (e.ctrlKey || e.metaKey) && !e.altKey && keyLower === 'v' && elementClipboard && elementClipboard.kind === 'group') {
+        e.preventDefault();
+        e.stopPropagation();
+        clearMultiSelection();
+        const shapes = getCurrentShapes();
+        (elementClipboard.data.shapes || []).forEach((orig) => {
+          const clone = JSON.parse(JSON.stringify(orig));
+          clone.id = `shape_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+          clone.x = (clone.x || 0) + 28;
+          clone.y = (clone.y || 0) + 28;
+          orig.x = clone.x;
+          orig.y = clone.y;
+          shapes.push(clone);
+          multiSelectedShapeIds.add(clone.id);
+        });
+        (elementClipboard.data.doms || []).forEach((item) => {
+          const tmp = document.createElement('div');
+          tmp.innerHTML = item.html;
+          const el = tmp.firstElementChild;
+          if (!el) return;
+          el.removeAttribute('data-conn-id');
+          item.left += 28;
+          item.top += 28;
+          el.style.left = `${Math.round(item.left)}px`;
+          el.style.top = `${Math.round(item.top)}px`;
+          pageEditor.appendChild(el);
+          multiSelectedDomBlocks.add(el);
+        });
+        saveShapes();
+        saveCurrentPageContent();
+        renderShapes();
+        renderMultiSelectionVisuals();
+        showToast('Grupo colado.');
+      }
+    }, true);
+
     // Inicialização da aplicação
     function init() {
       loadTheme();
@@ -12037,6 +12786,7 @@
       loadListStylePalette();
       loadCustomColors();
       renderFormatColorPalettes();
+      renderHighlighterPalettes();
       loadFolders();
       loadPageContents();
       loadShapesAndTabs();
