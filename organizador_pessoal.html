@@ -1057,6 +1057,13 @@
       z-index: 30;
     }
 
+    #page-editor img {
+      -webkit-user-drag: none;
+      user-select: none;
+      -webkit-user-select: none;
+      cursor: move;
+    }
+
     .image-resize-handle {
       position: absolute;
       width: 11px;
@@ -4251,6 +4258,9 @@
     }
 
     function startEditorImageDrag(e, imgEl) {
+      e.preventDefault();
+      e.stopPropagation();
+      imgEl.draggable = false;
       const startX = e.clientX;
       const startY = e.clientY;
       const canvasRect = workspaceCanvas.getBoundingClientRect();
@@ -4396,13 +4406,23 @@
         return true;
       }
       if (selectedImageEl && selectedImageEl.isConnected) {
+        const canvasRect = workspaceCanvas ? workspaceCanvas.getBoundingClientRect() : { left: 0, top: 0 };
+        const imgRect = selectedImageEl.getBoundingClientRect();
+        const originX = selectedImageEl.style.position === 'absolute'
+          ? (parseFloat(selectedImageEl.style.left) || 0)
+          : (imgRect.left - canvasRect.left);
+        const originY = selectedImageEl.style.position === 'absolute'
+          ? (parseFloat(selectedImageEl.style.top) || 0)
+          : (imgRect.top - canvasRect.top);
         elementClipboard = {
           kind: 'image',
           data: {
             src: selectedImageEl.src,
             alt: selectedImageEl.alt || 'Imagem',
             className: selectedImageEl.className.replace(/\bselected-editor-image\b/g, '').trim(),
-            style: selectedImageEl.getAttribute('style') || ''
+            style: selectedImageEl.getAttribute('style') || '',
+            originX: Math.max(0, Math.round(originX)),
+            originY: Math.max(0, Math.round(originY))
           }
         };
         showToast('Imagem copiada.');
@@ -4483,13 +4503,25 @@
         img.alt = elementClipboard.data.alt;
         img.className = elementClipboard.data.className || 'max-w-full h-auto rounded-xl my-2 block shadow-sm';
         if (elementClipboard.data.style) img.setAttribute('style', elementClipboard.data.style);
-        const ctx = ensureEditorRangeForFormatting();
-        if (ctx && ctx.range) {
-          ctx.range.deleteContents();
-          ctx.range.insertNode(img);
-        } else {
-          pageEditor.appendChild(img);
-        }
+        img.draggable = false;
+        img.setAttribute('data-free-img', 'true');
+        img.style.position = 'absolute';
+        img.style.margin = '0';
+        img.style.maxWidth = 'none';
+        img.style.zIndex = '15';
+        const prevLeft = Number.isFinite(elementClipboard.data.originX)
+          ? elementClipboard.data.originX
+          : (parseFloat(img.style.left) || 80);
+        const prevTop = Number.isFinite(elementClipboard.data.originY)
+          ? elementClipboard.data.originY
+          : (parseFloat(img.style.top) || 80);
+        const nextLeft = Math.max(0, Math.round(prevLeft + 24));
+        const nextTop = Math.max(0, Math.round(prevTop + 24));
+        img.style.left = `${nextLeft}px`;
+        img.style.top = `${nextTop}px`;
+        elementClipboard.data.originX = nextLeft;
+        elementClipboard.data.originY = nextTop;
+        pageEditor.appendChild(img);
         selectedShapeId = null;
         selectDomBlock(null);
         selectEditorImage(img);
@@ -11711,6 +11743,32 @@
           if (getCurrentShapes().some((s) => s.type === 'connector')) renderShapes();
           saveCurrentPageContent();
           return;
+        } else if (selectedImageEl && selectedImageEl.isConnected && !isEditingTextNode && (!isTypingInField || ae === pageEditor)) {
+          e.preventDefault();
+          e.stopPropagation();
+          const canvasRect = workspaceCanvas ? workspaceCanvas.getBoundingClientRect() : { left: 0, top: 0 };
+          const imgRect = selectedImageEl.getBoundingClientRect();
+          if (selectedImageEl.style.position !== 'absolute') {
+            selectedImageEl.style.position = 'absolute';
+            selectedImageEl.style.margin = '0';
+            selectedImageEl.style.width = `${Math.round(imgRect.width)}px`;
+            selectedImageEl.style.height = `${Math.round(imgRect.height)}px`;
+            selectedImageEl.style.maxWidth = 'none';
+            selectedImageEl.style.zIndex = '15';
+            selectedImageEl.style.left = `${Math.max(0, Math.round(imgRect.left - canvasRect.left))}px`;
+            selectedImageEl.style.top = `${Math.max(0, Math.round(imgRect.top - canvasRect.top))}px`;
+          }
+          const curLeft = parseFloat(selectedImageEl.style.left) || 0;
+          const curTop = parseFloat(selectedImageEl.style.top) || 0;
+          const nextLeft = Math.max(0, Math.round(curLeft + dx));
+          const nextTop = Math.max(0, Math.round(curTop + dy));
+          selectedImageEl.style.left = `${nextLeft}px`;
+          selectedImageEl.style.top = `${nextTop}px`;
+          ensureHorizontalCanvasSpace(nextLeft + (selectedImageEl.offsetWidth || imgRect.width), nextTop + (selectedImageEl.offsetHeight || imgRect.height));
+          renderImageOverlay();
+          if (getCurrentShapes().some((s) => s.type === 'connector')) renderShapes();
+          saveCurrentPageContent();
+          return;
         }
       }
 
@@ -13449,6 +13507,13 @@
     document.addEventListener('click', (e) => {
       if (elContextMenu && !elContextMenu.classList.contains('hidden') && !elContextMenu.contains(e.target)) {
         closeElementContextMenu();
+      }
+    });
+
+    // Impede arraste HTML5 nativo de imagens dentro do editor (evita duplicação no drop)
+    pageEditor.addEventListener('dragstart', (e) => {
+      if (e.target && e.target.tagName === 'IMG') {
+        e.preventDefault();
       }
     });
 
