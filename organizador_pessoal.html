@@ -2804,6 +2804,15 @@
     <button id="hl-ctx-remove" type="button" class="w-full py-1.5 rounded-lg text-xs font-medium text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20 border border-red-200/60 dark:border-red-800/50 cursor-pointer">Remover marca-texto</button>
   </div>
 
+  <!-- Menu flutuante de clique direito para formatação rápida de elementos -->
+  <div id="element-context-menu" role="menu" aria-label="Formatação rápida" class="hidden fixed z-[70] bg-white dark:bg-[#2b2d31] rounded-2xl shadow-2xl border border-gray-200 dark:border-gray-700 p-2.5 space-y-1.5 w-60">
+    <div class="flex items-center justify-between px-1 pb-1 border-b border-gray-100 dark:border-gray-700/80 text-[11px] font-semibold text-gray-500 dark:text-gray-400">
+      <span id="el-ctx-title">Formatação rápida</span>
+      <button id="el-ctx-close" type="button" class="text-gray-400 hover:text-gray-700 dark:hover:text-gray-200 cursor-pointer">✕</button>
+    </div>
+    <div id="el-ctx-body" class="space-y-1.5"></div>
+  </div>
+
   <!-- Inputs nativos ocultos para o seletor de cor personalizada estilo Google Sheets -->
   <input id="custom-text-color-input" type="color" value="#2563eb" class="sr-only" aria-label="Escolher cor personalizada da fonte">
   <input id="custom-bg-color-input" type="color" value="#fef08a" class="sr-only" aria-label="Escolher cor personalizada de fundo">
@@ -5986,6 +5995,128 @@
       sidebarFormatBtn.setAttribute('aria-expanded', 'false');
     }
 
+    // Resolve prioridade inteligente entre forma e caixa de texto sobrepostas:
+    // quem estiver DENTRO (ou for menor) vence para que nenhum elemento bloqueie o outro.
+    function shouldShapeBeatTextBox(shape, textBoxEl) {
+      if (!shape || shape.type === 'connector') return false;
+      if (!textBoxEl || !workspaceCanvas) return true;
+      const canvasRect = workspaceCanvas.getBoundingClientRect();
+      const tb = textBoxEl.getBoundingClientRect();
+      const sr = {
+        left: canvasRect.left + (shape.x || 0),
+        top: canvasRect.top + (shape.y || 0),
+        right: canvasRect.left + (shape.x || 0) + (shape.w || 0),
+        bottom: canvasRect.top + (shape.y || 0) + (shape.h || 0),
+        width: shape.w || 0,
+        height: shape.h || 0
+      };
+      const pad = 6;
+      const shapeInsideTb = sr.left >= tb.left - pad && sr.top >= tb.top - pad && sr.right <= tb.right + pad && sr.bottom <= tb.bottom + pad;
+      const tbInsideShape = tb.left >= sr.left - pad && tb.top >= sr.top - pad && tb.right <= sr.right + pad && tb.bottom <= sr.bottom + pad;
+      if (tbInsideShape && !shapeInsideTb) return false;
+      if (shapeInsideTb && !tbInsideShape) return true;
+      return (sr.width * sr.height) <= (tb.width * tb.height);
+    }
+
+    function getActiveFormattingTargetRect() {
+      const sel = window.getSelection();
+      if (sel && sel.rangeCount > 0 && !sel.isCollapsed) {
+        const r = sel.getRangeAt(0).getBoundingClientRect();
+        if (r && (r.width > 0 || r.height > 0)) return r;
+      }
+      if (selectedShapeId && workspaceCanvas) {
+        const sh = getCurrentShapes().find((s) => s.id === selectedShapeId);
+        if (sh && sh.type !== 'connector') {
+          const cr = workspaceCanvas.getBoundingClientRect();
+          return {
+            left: cr.left + sh.x,
+            top: cr.top + sh.y,
+            right: cr.left + sh.x + (sh.w || 0),
+            bottom: cr.top + sh.y + (sh.h || 0),
+            width: sh.w || 0,
+            height: sh.h || 0
+          };
+        }
+      }
+      if (selectedDomBlock && selectedDomBlock.isConnected) {
+        const r = selectedDomBlock.getBoundingClientRect();
+        if (r && (r.width > 0 || r.height > 0)) return r;
+      }
+      if (selectedImageEl && selectedImageEl.isConnected) {
+        const r = selectedImageEl.getBoundingClientRect();
+        if (r && (r.width > 0 || r.height > 0)) return r;
+      }
+      if (sel && sel.rangeCount > 0) {
+        const r = sel.getRangeAt(0).getBoundingClientRect();
+        if (r && (r.width > 0 || r.height > 0)) return r;
+      }
+      return null;
+    }
+
+    // Posiciona qualquer menu flutuante de formatação evitando sobrepor o retângulo alvo
+    function positionPopoverAvoidingRect(popoverEl, targetRect, defaultLeft = 64, defaultTop = 116) {
+      if (!popoverEl) return;
+      const vw = window.innerWidth;
+      const vh = window.innerHeight;
+      const popW = popoverEl.offsetWidth || 280;
+      const popH = popoverEl.offsetHeight || 320;
+      const margin = 12;
+      const topMin = 56;
+
+      const clamp = (l, t) => ({
+        left: Math.max(margin, Math.min(vw - popW - margin, Math.round(l))),
+        top: Math.max(topMin, Math.min(vh - popH - margin, Math.round(t)))
+      });
+      const overlaps = (pos, r) => {
+        if (!r) return false;
+        const pad = 8;
+        return !(
+          pos.left + popW + pad <= r.left ||
+          pos.left - pad >= r.right ||
+          pos.top + popH + pad <= r.top ||
+          pos.top - pad >= r.bottom
+        );
+      };
+      const overlapArea = (pos, r) => {
+        if (!r) return 0;
+        const ox = Math.max(0, Math.min(pos.left + popW, r.right) - Math.max(pos.left, r.left));
+        const oy = Math.max(0, Math.min(pos.top + popH, r.bottom) - Math.max(pos.top, r.top));
+        return ox * oy;
+      };
+
+      const initial = clamp(defaultLeft, defaultTop);
+      if (!targetRect || !overlaps(initial, targetRect)) {
+        popoverEl.style.left = `${initial.left}px`;
+        popoverEl.style.top = `${initial.top}px`;
+        return;
+      }
+
+      const candidates = [
+        // Direita do alvo
+        clamp(targetRect.right + 16, Math.max(topMin, Math.min(targetRect.top, vh - popH - margin))),
+        // Esquerda do alvo
+        clamp(targetRect.left - popW - 16, Math.max(topMin, Math.min(targetRect.top, vh - popH - margin))),
+        // Abaixo do alvo
+        clamp(targetRect.left, targetRect.bottom + 14),
+        // Acima do alvo
+        clamp(targetRect.left, targetRect.top - popH - 14),
+        initial
+      ];
+
+      let best = candidates[0];
+      let bestArea = Infinity;
+      for (const c of candidates) {
+        const a = overlapArea(c, targetRect);
+        if (a < bestArea) {
+          bestArea = a;
+          best = c;
+          if (a === 0) break;
+        }
+      }
+      popoverEl.style.left = `${best.left}px`;
+      popoverEl.style.top = `${best.top}px`;
+    }
+
     function toggleFormatPopover() {
       const willOpen = formatPopover.classList.contains('hidden');
       closeAddMenus();
@@ -5994,6 +6125,7 @@
         updateFormatToolbarState();
         formatPopover.classList.remove('hidden');
         sidebarFormatBtn.setAttribute('aria-expanded', 'true');
+        positionPopoverAvoidingRect(formatPopover, getActiveFormattingTargetRect(), 64, 108);
       } else {
         closeFormatPopover();
       }
@@ -7413,17 +7545,20 @@
       renderShapeStylePopover(shape);
 
       shapeStylePopover.classList.remove('hidden');
-      const rect = anchorEl.getBoundingClientRect();
-      const popWidth = shapeStylePopover.offsetWidth || 288;
-      const popHeight = shapeStylePopover.offsetHeight || 380;
-      const left = Math.min(Math.max(12, rect.left), Math.max(12, window.innerWidth - popWidth - 12));
-      let top = rect.bottom + 8;
-      if (top + popHeight > window.innerHeight - 12) {
-        const aboveTop = rect.top - popHeight - 8;
-        top = aboveTop >= 64 ? aboveTop : Math.max(64, window.innerHeight - popHeight - 12);
+      const rect = anchorEl ? anchorEl.getBoundingClientRect() : { left: 64, top: 108, right: 64, bottom: 108 };
+      let targetRect = rect;
+      if (shape && shape.type !== 'connector' && workspaceCanvas) {
+        const cr = workspaceCanvas.getBoundingClientRect();
+        targetRect = {
+          left: cr.left + (shape.x || 0),
+          top: cr.top + (shape.y || 0),
+          right: cr.left + (shape.x || 0) + (shape.w || 0),
+          bottom: cr.top + (shape.y || 0) + (shape.h || 0),
+          width: shape.w || 0,
+          height: shape.h || 0
+        };
       }
-      shapeStylePopover.style.left = `${left}px`;
-      shapeStylePopover.style.top = `${Math.max(64, top)}px`;
+      positionPopoverAvoidingRect(shapeStylePopover, targetRect, rect.left, rect.bottom + 8);
     }
 
     function buildArrowHeadPolygon(tipX, tipY, angleRad, size, strokeW = 3) {
@@ -10968,7 +11103,7 @@
         if (typeof findShapeAtPoint === 'function' && workspaceCanvas) {
           const cr = workspaceCanvas.getBoundingClientRect();
           const topShape = findShapeAtPoint(e.clientX - cr.left, e.clientY - cr.top);
-          if (topShape && topShape.type !== 'connector') return;
+          if (topShape && shouldShapeBeatTextBox(topShape, clickedTextBox)) return;
         }
         const innerContent = clickedTextBox.querySelector('.text-box-content');
         if (!innerContent || document.activeElement !== innerContent) {
@@ -11192,7 +11327,7 @@
       if (hitTextBox && !isTextBoxControl && getCurrentShapes().length > 0) {
         const cr = workspaceCanvas.getBoundingClientRect();
         const topShape = findShapeAtPoint(e.clientX - cr.left, e.clientY - cr.top);
-        shapeAboveTextBox = Boolean(topShape && topShape.type !== 'connector');
+        shapeAboveTextBox = Boolean(topShape && shouldShapeBeatTextBox(topShape, hitTextBox));
         if (shapeAboveTextBox) e.preventDefault();
       }
 
@@ -11332,12 +11467,14 @@
       }
       const canvasRect = workspaceCanvas.getBoundingClientRect();
       const hitShape = findShapeAtPoint(e.clientX - canvasRect.left, e.clientY - canvasRect.top);
-      if (hitShape && hitShape.type !== 'arrow' && hitShape.type !== 'checkbox' && hitShape.type !== 'connector') {
-        e.preventDefault();
-        enterShapeTextEdit(hitShape);
-        return;
-      }
       const tb = e.target.closest('.text-box-block');
+      if (hitShape && hitShape.type !== 'arrow' && hitShape.type !== 'checkbox' && hitShape.type !== 'connector') {
+        if (!tb || shouldShapeBeatTextBox(hitShape, tb)) {
+          e.preventDefault();
+          enterShapeTextEdit(hitShape);
+          return;
+        }
+      }
       if (tb) {
         const inner = tb.querySelector('.text-box-content');
         if (inner) {
@@ -12712,16 +12849,21 @@
     }
 
     function hitTestMultiSelectableAtPoint(e) {
-      if (typeof findShapeAtPoint === 'function' && workspaceCanvas && workspaceCanvas.contains(e.target)) {
-        const canvasRect = workspaceCanvas.getBoundingClientRect();
-        const hitShape = findShapeAtPoint(e.clientX - canvasRect.left, e.clientY - canvasRect.top);
-        if (hitShape && hitShape.type !== 'connector') {
-          return { kind: 'shape', shape: hitShape };
-        }
-      }
       const domEl = e.target.closest(
         '.smart-toggle-item[data-free-pos="true"], .smart-table-block, .text-box-block, img[style*="position: absolute"]'
       );
+      let hitShape = null;
+      if (typeof findShapeAtPoint === 'function' && workspaceCanvas && workspaceCanvas.contains(e.target)) {
+        const canvasRect = workspaceCanvas.getBoundingClientRect();
+        const cand = findShapeAtPoint(e.clientX - canvasRect.left, e.clientY - canvasRect.top);
+        if (cand && cand.type !== 'connector') hitShape = cand;
+      }
+      if (hitShape && domEl && domEl.classList.contains('text-box-block')) {
+        return shouldShapeBeatTextBox(hitShape, domEl)
+          ? { kind: 'shape', shape: hitShape }
+          : { kind: 'dom', el: domEl };
+      }
+      if (hitShape) return { kind: 'shape', shape: hitShape };
       if (domEl) return { kind: 'dom', el: domEl };
       return null;
     }
@@ -13094,6 +13236,221 @@
         showToast('Grupo colado.');
       }
     }, true);
+
+    // ==========================================
+    // 5. Menu flutuante de formatação rápida (Botão direito em qualquer elemento)
+    // ==========================================
+    const elContextMenu = document.getElementById('element-context-menu');
+    const elCtxTitle = document.getElementById('el-ctx-title');
+    const elCtxBody = document.getElementById('el-ctx-body');
+    const elCtxClose = document.getElementById('el-ctx-close');
+
+    function closeElementContextMenu() {
+      if (elContextMenu) elContextMenu.classList.add('hidden');
+    }
+
+    function addCtxBtn(label, onClick, danger = false) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.textContent = label;
+      btn.className = danger
+        ? 'w-full text-left px-2.5 py-1.5 rounded-lg text-xs font-medium text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/25 cursor-pointer transition-colors'
+        : 'w-full text-left px-2.5 py-1.5 rounded-lg text-xs font-medium text-gray-700 dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-[#363840] cursor-pointer transition-colors';
+      btn.addEventListener('click', (ev) => {
+        ev.stopPropagation();
+        closeElementContextMenu();
+        onClick();
+      });
+      elCtxBody.appendChild(btn);
+    }
+
+    function addCtxColorRow(colors, onPick) {
+      const row = document.createElement('div');
+      row.className = 'flex flex-wrap gap-1.5 px-1 py-1';
+      colors.forEach((col) => {
+        const dot = document.createElement('button');
+        dot.type = 'button';
+        dot.className = 'w-5 h-5 rounded-full ring-1 ring-black/15 dark:ring-white/20 cursor-pointer hover:scale-110 transition-transform';
+        dot.style.backgroundColor = col;
+        dot.addEventListener('click', (ev) => {
+          ev.stopPropagation();
+          onPick(col);
+        });
+        row.appendChild(dot);
+      });
+      elCtxBody.appendChild(row);
+    }
+
+    function openElementContextMenu(hit, clientX, clientY) {
+      if (!elContextMenu || !elCtxBody || !hit) return;
+      if (hlContextMenu) hlContextMenu.classList.add('hidden');
+      elCtxBody.innerHTML = '';
+
+      let targetRect = { left: clientX, top: clientY, right: clientX, bottom: clientY };
+
+      if (hit.kind === 'shape') {
+        const sh = hit.shape;
+        selectedShapeId = sh.id;
+        selectDomBlock(null);
+        selectEditorImage(null);
+        renderShapes();
+        const cr = workspaceCanvas.getBoundingClientRect();
+        targetRect = {
+          left: cr.left + (sh.x || 0),
+          top: cr.top + (sh.y || 0),
+          right: cr.left + (sh.x || 0) + (sh.w || 0),
+          bottom: cr.top + (sh.y || 0) + (sh.h || 0)
+        };
+        if (elCtxTitle) elCtxTitle.textContent = 'Formatação da forma';
+
+        addCtxColorRow(
+          ['#3b82f6', '#6366f1', '#9333ea', '#e11d48', '#dc2626', '#f59e0b', '#10b981', '#0891b2', '#334155'],
+          (col) => {
+            sh.bgColor = col;
+            sh.borderColor = col;
+            saveShapes();
+            renderShapes();
+          }
+        );
+        addCtxBtn('Estilo completo...', () => {
+          openShapeStylePopover(null, sh);
+        });
+        if (sh.type !== 'arrow' && sh.type !== 'checkbox' && sh.type !== 'connector') {
+          addCtxBtn('Editar texto interno', () => enterShapeTextEdit(sh));
+        }
+        addCtxBtn('Conectar (direita →)', () => startPendingConnector(sh.id, 'right'));
+        addCtxBtn('Duplicar', () => {
+          copySelectedElement();
+          pasteClipboardElement();
+        });
+        addCtxBtn('Excluir', () => deleteShape(sh.id), true);
+      } else if (hit.kind === 'textbox') {
+        const tb = hit.el;
+        selectedShapeId = null;
+        selectDomBlock(tb);
+        renderShapes();
+        targetRect = tb.getBoundingClientRect();
+        if (elCtxTitle) elCtxTitle.textContent = 'Caixa de texto';
+        addCtxBtn('Editar texto', () => {
+          const inner = tb.querySelector('.text-box-content');
+          if (inner) placeCaretInElement(inner, true);
+        });
+        addCtxBtn('Trocar borda (sólida/tracejada/sem)', () => {
+          const cur = tb.getAttribute('data-border-style') || 'solid';
+          const next = TEXT_BOX_BORDER_CYCLE[(TEXT_BOX_BORDER_CYCLE.indexOf(cur) + 1) % TEXT_BOX_BORDER_CYCLE.length];
+          tb.setAttribute('data-border-style', next);
+          saveCurrentPageContent();
+        });
+        addCtxBtn('Formatação de texto...', () => {
+          if (formatPopover.classList.contains('hidden')) toggleFormatPopover();
+          else positionPopoverAvoidingRect(formatPopover, targetRect, 64, 108);
+        });
+        addCtxBtn('Duplicar', () => {
+          copySelectedElement();
+          pasteClipboardElement();
+        });
+        addCtxBtn('Excluir', () => deleteDomBlockWithConnectors(tb), true);
+      } else if (hit.kind === 'table') {
+        const tbl = hit.el;
+        selectedShapeId = null;
+        selectDomBlock(tbl);
+        targetRect = tbl.getBoundingClientRect();
+        if (elCtxTitle) elCtxTitle.textContent = 'Tabela';
+        addCtxBtn('Configurar tabela...', () => openTableModal(tbl));
+        addCtxBtn('Formatação de texto...', () => {
+          if (formatPopover.classList.contains('hidden')) toggleFormatPopover();
+          else positionPopoverAvoidingRect(formatPopover, targetRect, 64, 108);
+        });
+        addCtxBtn('Excluir tabela', () => deleteDomBlockWithConnectors(tbl), true);
+      } else if (hit.kind === 'toggle') {
+        const tg = hit.el;
+        selectedShapeId = null;
+        selectDomBlock(tg);
+        targetRect = tg.getBoundingClientRect();
+        if (elCtxTitle) elCtxTitle.textContent = 'Toggle';
+        addCtxBtn(tg.getAttribute('data-open') === 'true' ? 'Recolher toggle' : 'Expandir toggle', () => {
+          const arrow = tg.querySelector('.smart-toggle-arrow');
+          if (arrow) arrow.click();
+        });
+        addCtxBtn('Formatação de texto...', () => {
+          if (formatPopover.classList.contains('hidden')) toggleFormatPopover();
+          else positionPopoverAvoidingRect(formatPopover, targetRect, 64, 108);
+        });
+        addCtxBtn('Duplicar', () => {
+          copySelectedElement();
+          pasteClipboardElement();
+        });
+        addCtxBtn('Excluir toggle', () => deleteDomBlockWithConnectors(tg), true);
+      } else if (hit.kind === 'image') {
+        const img = hit.el;
+        selectedShapeId = null;
+        selectEditorImage(img);
+        targetRect = img.getBoundingClientRect();
+        if (elCtxTitle) elCtxTitle.textContent = 'Imagem';
+        addCtxBtn('Duplicar imagem', () => {
+          copySelectedElement();
+          pasteClipboardElement();
+        });
+        addCtxBtn('Excluir imagem', () => {
+          selectEditorImage(null);
+          img.remove();
+          saveCurrentPageContent();
+        }, true);
+      }
+
+      elContextMenu.classList.remove('hidden');
+      positionPopoverAvoidingRect(elContextMenu, targetRect, clientX + 8, clientY + 8);
+    }
+
+    document.addEventListener('contextmenu', (e) => {
+      // Marca-texto tem seu próprio menu flutuante
+      if (e.target && e.target.closest && e.target.closest('.inline-highlight-span')) return;
+      if (e.target && e.target.closest && e.target.closest('[role="dialog"], #highlight-context-menu, #element-context-menu, #format-popover, #shape-style-popover')) return;
+      if (!workspaceCanvas || !workspaceCanvas.contains(e.target)) {
+        closeElementContextMenu();
+        return;
+      }
+
+      const tb = e.target.closest('.text-box-block');
+      const tbl = e.target.closest('.smart-table-block');
+      const tg = e.target.closest('.smart-toggle-item');
+      const img = e.target.closest('img');
+      const cr = workspaceCanvas.getBoundingClientRect();
+      const candShape = typeof findShapeAtPoint === 'function'
+        ? findShapeAtPoint(e.clientX - cr.left, e.clientY - cr.top)
+        : null;
+      const sh = candShape && candShape.type !== 'connector' ? candShape : null;
+
+      let hit = null;
+      if (sh && tb) {
+        hit = shouldShapeBeatTextBox(sh, tb) ? { kind: 'shape', shape: sh } : { kind: 'textbox', el: tb };
+      } else if (sh) {
+        hit = { kind: 'shape', shape: sh };
+      } else if (tb) {
+        hit = { kind: 'textbox', el: tb };
+      } else if (tbl) {
+        hit = { kind: 'table', el: tbl };
+      } else if (tg) {
+        hit = { kind: 'toggle', el: tg };
+      } else if (img) {
+        hit = { kind: 'image', el: img };
+      }
+
+      if (!hit) {
+        closeElementContextMenu();
+        return;
+      }
+      e.preventDefault();
+      e.stopPropagation();
+      openElementContextMenu(hit, e.clientX, e.clientY);
+    });
+
+    if (elCtxClose) elCtxClose.addEventListener('click', closeElementContextMenu);
+    document.addEventListener('click', (e) => {
+      if (elContextMenu && !elContextMenu.classList.contains('hidden') && !elContextMenu.contains(e.target)) {
+        closeElementContextMenu();
+      }
+    });
 
     // Inicialização da aplicação
     function init() {
