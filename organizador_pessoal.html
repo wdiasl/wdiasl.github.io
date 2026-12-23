@@ -7484,10 +7484,62 @@
       };
     }
 
+    function getVisibleCanvasCenter(w = 180, h = 120, offset = 0) {
+      const z = typeof getPageZoom === 'function' ? getPageZoom() : 1;
+      if (!workspaceCanvas || !pageView) {
+        return { x: 40 + offset, y: 40 + offset };
+      }
+      const cr = workspaceCanvas.getBoundingClientRect();
+      const pv = pageView.getBoundingClientRect();
+      const sx = workspaceScrollX ? workspaceScrollX.getBoundingClientRect() : pv;
+      const visLeft = Math.max(cr.left, sx.left);
+      const visRight = Math.min(window.innerWidth, sx.right);
+      const visTop = Math.max(cr.top, pv.top);
+      const visBottom = Math.min(window.innerHeight, pv.bottom);
+      const centerX = ((visLeft + visRight) / 2 - cr.left) / z;
+      const centerY = ((visTop + visBottom) / 2 - cr.top) / z;
+      return {
+        x: Math.max(16, Math.round(centerX - w / 2 + offset)),
+        y: Math.max(16, Math.round(centerY - h / 2 + offset))
+      };
+    }
+
+    function createScrollAwareDragTracker(startEvent) {
+      const z = typeof getPageZoom === 'function' ? getPageZoom() : 1;
+      const startClientX = startEvent.clientX;
+      const startClientY = startEvent.clientY;
+      let lastClientX = startClientX;
+      let lastClientY = startClientY;
+      const startScrollLeft = workspaceScrollX ? workspaceScrollX.scrollLeft : 0;
+      const startScrollTop = pageView ? pageView.scrollTop : 0;
+      return {
+        getDelta(ev) {
+          if (ev && Number.isFinite(ev.clientX) && Number.isFinite(ev.clientY)) {
+            lastClientX = ev.clientX;
+            lastClientY = ev.clientY;
+          }
+          const curScrollLeft = workspaceScrollX ? workspaceScrollX.scrollLeft : 0;
+          const curScrollTop = pageView ? pageView.scrollTop : 0;
+          return {
+            dx: ((lastClientX - startClientX) + (curScrollLeft - startScrollLeft)) / z,
+            dy: ((lastClientY - startClientY) + (curScrollTop - startScrollTop)) / z
+          };
+        },
+        bindScroll(cb) {
+          if (pageView) pageView.addEventListener('scroll', cb, { passive: true });
+          if (workspaceScrollX) workspaceScrollX.addEventListener('scroll', cb, { passive: true });
+          return () => {
+            if (pageView) pageView.removeEventListener('scroll', cb);
+            if (workspaceScrollX) workspaceScrollX.removeEventListener('scroll', cb);
+          };
+        }
+      };
+    }
+
     function addShapeToCurrentPage(type) {
       closeAddMenus();
       const shapes = getCurrentShapes();
-      const offset = (shapes.length % 6) * 22;
+      const offset = (shapes.length % 6) * 20;
       const defaultDims = {
         circle: [140, 140],
         arrow: [200, 64],
@@ -7501,11 +7553,12 @@
         'block-arrow': [148, 86]
       };
       const [defaultW, defaultH] = defaultDims[type] || [180, 120];
+      const spawn = getVisibleCanvasCenter(defaultW, defaultH, offset);
       const newShape = {
         id: `shape_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
         type,
-        x: 40 + offset,
-        y: 40 + offset,
+        x: spawn.x,
+        y: spawn.y,
         w: defaultW,
         h: defaultH,
         color: '#3b82f6',
@@ -8408,21 +8461,23 @@
     function startShapeDrag(e, shape) {
       e.preventDefault();
       e.stopPropagation();
-      const startX = e.clientX;
-      const startY = e.clientY;
+      const tracker = createScrollAwareDragTracker(e);
       const origX = shape.x;
       const origY = shape.y;
 
       const onMove = (ev) => {
-        shape.x = Math.max(0, Math.round(origX + (ev.clientX - startX)));
-        shape.y = Math.max(0, Math.round(origY + (ev.clientY - startY)));
+        const { dx, dy } = tracker.getDelta(ev);
+        shape.x = Math.max(0, Math.round(origX + dx));
+        shape.y = Math.max(0, Math.round(origY + dy));
         ensureHorizontalCanvasSpace(shape.x + (shape.w || 0));
         renderShapes();
       };
+      const unbindScroll = tracker.bindScroll(() => onMove(null));
 
       const onUp = () => {
         window.removeEventListener('pointermove', onMove);
         window.removeEventListener('pointerup', onUp);
+        unbindScroll();
         saveShapes();
       };
 
@@ -9087,14 +9142,15 @@
       closeFormatPopover();
 
       const existingCount = pageEditor.querySelectorAll('.text-box-block').length;
-      const offset = (existingCount % 6) * 24;
+      const offset = (existingCount % 6) * 20;
+      const spawn = getVisibleCanvasCenter(280, 130, offset);
 
       const box = document.createElement('div');
       box.className = 'text-box-block';
       box.contentEditable = 'false';
       box.setAttribute('data-border-style', borderStyle);
-      box.style.left = `${40 + offset}px`;
-      box.style.top = `${40 + offset}px`;
+      box.style.left = `${spawn.x}px`;
+      box.style.top = `${spawn.y}px`;
       box.style.width = '280px';
       box.style.height = '130px';
 
@@ -9108,7 +9164,7 @@
 
       const content = document.createElement('div');
       content.className = 'text-box-content';
-      content.contentEditable = 'true';
+      content.contentEditable = 'false';
       content.innerHTML = '<br>';
 
       const resizeE = document.createElement('div');
@@ -9125,7 +9181,9 @@
       box.appendChild(resizeSE);
 
       pageEditor.appendChild(box);
-      placeCaretInElement(content, false);
+      if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+      selectedShapeId = null;
+      selectDomBlock(box);
       saveCurrentPageContent();
     }
 
@@ -9135,16 +9193,16 @@
       if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
       selectedShapeId = null;
       selectDomBlock(tbEl);
-      const startX = e.clientX;
-      const startY = e.clientY;
+      const tracker = createScrollAwareDragTracker(e);
       const origLeft = parseFloat(tbEl.style.left) || tbEl.offsetLeft || 0;
       const origTop = parseFloat(tbEl.style.top) || tbEl.offsetTop || 0;
       tbEl.classList.add('dragging');
 
       const onMove = (ev) => {
+        const { dx, dy } = tracker.getDelta(ev);
         const snapped = applyMagneticSnap(
-          Math.max(0, Math.round(origLeft + (ev.clientX - startX))),
-          Math.max(0, Math.round(origTop + (ev.clientY - startY))),
+          Math.max(0, Math.round(origLeft + dx)),
+          Math.max(0, Math.round(origTop + dy)),
           tbEl.offsetWidth || 200,
           tbEl.offsetHeight || 60,
           null,
@@ -9155,11 +9213,13 @@
         ensureHorizontalCanvasSpace(snapped.x + (tbEl.offsetWidth || 200));
         if (getCurrentShapes().some((s) => s.type === 'connector')) renderShapes();
       };
+      const unbindScroll = tracker.bindScroll(() => onMove(null));
 
       const onUp = () => {
         tbEl.classList.remove('dragging');
         window.removeEventListener('pointermove', onMove);
         window.removeEventListener('pointerup', onUp);
+        unbindScroll();
         clearSnapGuides();
         saveCurrentPageContent();
       };
@@ -9833,16 +9893,16 @@
       if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
       selectedShapeId = null;
       selectDomBlock(tableEl);
-      const startX = e.clientX;
-      const startY = e.clientY;
+      const tracker = createScrollAwareDragTracker(e);
       const origLeft = parseFloat(tableEl.style.left) || tableEl.offsetLeft || 0;
       const origTop = parseFloat(tableEl.style.top) || tableEl.offsetTop || 0;
       tableEl.classList.add('dragging');
 
       const onMove = (ev) => {
+        const { dx, dy } = tracker.getDelta(ev);
         const snapped = applyMagneticSnap(
-          Math.max(0, Math.round(origLeft + (ev.clientX - startX))),
-          Math.max(0, Math.round(origTop + (ev.clientY - startY))),
+          Math.max(0, Math.round(origLeft + dx)),
+          Math.max(0, Math.round(origTop + dy)),
           tableEl.offsetWidth || 300,
           tableEl.offsetHeight || 160,
           null,
@@ -9853,11 +9913,13 @@
         ensureHorizontalCanvasSpace(snapped.x + (tableEl.offsetWidth || 300));
         if (getCurrentShapes().some((s) => s.type === 'connector')) renderShapes();
       };
+      const unbindScroll = tracker.bindScroll(() => onMove(null));
 
       const onUp = () => {
         tableEl.classList.remove('dragging');
         window.removeEventListener('pointermove', onMove);
         window.removeEventListener('pointerup', onUp);
+        unbindScroll();
         clearSnapGuides();
         saveCurrentPageContent();
       };
@@ -11738,15 +11800,13 @@
       }
 
       // Arrastar em qualquer parte da forma (limiar de 4px para diferenciar clique de arraste)
-      const startX = e.clientX;
-      const startY = e.clientY;
+      const tracker = createScrollAwareDragTracker(e);
       const origX = hitShape.x;
       const origY = hitShape.y;
       let moved = false;
 
       const onMove = (ev) => {
-        const dx = ev.clientX - startX;
-        const dy = ev.clientY - startY;
+        const { dx, dy } = tracker.getDelta(ev);
         if (!moved && Math.hypot(dx, dy) < 4) return;
         moved = true;
         if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
@@ -11762,10 +11822,12 @@
           applyMagneticSnap(hitShape.x, hitShape.y, hitShape.w || 0, hitShape.h || 0, hitShape.id, null);
         }
       };
+      const unbindScroll = tracker.bindScroll(() => onMove(null));
 
       const onUp = () => {
         window.removeEventListener('pointermove', onMove);
         window.removeEventListener('pointerup', onUp);
+        unbindScroll();
         clearSnapGuides();
         if (moved) {
           saveShapes();
@@ -11830,6 +11892,7 @@
         const inner = tb.querySelector('.text-box-content');
         if (inner) {
           e.preventDefault();
+          inner.contentEditable = 'true';
           placeCaretInElement(inner, true);
         }
         return;
@@ -14213,6 +14276,13 @@
           e.preventDefault();
           e.stopPropagation();
           applyAlignmentCommand('justifyCenter');
+          return;
+        }
+        // Ctrl + J = texto justificado
+        if (k === 'j' || code === 'KeyJ') {
+          e.preventDefault();
+          e.stopPropagation();
+          applyAlignmentCommand('justifyFull');
           return;
         }
 
