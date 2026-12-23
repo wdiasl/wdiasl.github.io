@@ -1580,6 +1580,50 @@
       box-sizing: border-box;
     }
 
+    /* Alinhamento vertical controlado pelo menu de formatação (Alt+E centraliza) */
+    .shape-text-wrap[data-valign="top"],
+    .shape-text-editor[data-valign="top"] {
+      justify-content: flex-start !important;
+    }
+    .shape-text-wrap[data-valign="middle"],
+    .shape-text-editor[data-valign="middle"] {
+      justify-content: center !important;
+    }
+    .shape-text-wrap[data-valign="bottom"],
+    .shape-text-editor[data-valign="bottom"] {
+      justify-content: flex-end !important;
+    }
+    .text-box-content[data-valign="top"],
+    .smart-toggle-body[data-valign="top"] {
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-start;
+    }
+    .text-box-content[data-valign="middle"],
+    .smart-toggle-body[data-valign="middle"] {
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+    }
+    .text-box-content[data-valign="bottom"],
+    .smart-toggle-body[data-valign="bottom"] {
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+    }
+    .smart-table-cell[data-valign="top"],
+    .smart-toggle-title[data-valign="top"] {
+      align-items: flex-start !important;
+    }
+    .smart-table-cell[data-valign="middle"],
+    .smart-toggle-title[data-valign="middle"] {
+      align-items: center !important;
+    }
+    .smart-table-cell[data-valign="bottom"],
+    .smart-toggle-title[data-valign="bottom"] {
+      align-items: flex-end !important;
+    }
+
     .shape-text-display {
       width: 100%;
       text-align: center;
@@ -2147,9 +2191,9 @@
 
     <!-- Controles de Zoom da página (afeta apenas a página, não os menus) -->
     <div id="zoom-controls" class="flex items-center gap-0.5 shrink-0 pl-2 ml-1 border-l border-gray-200/80 dark:border-gray-700/80" aria-label="Controles de zoom">
-      <button id="zoom-out-btn" type="button" title="Diminuir zoom (Ctrl + -)" aria-label="Diminuir zoom" class="w-6 h-6 rounded-lg text-sm font-semibold text-gray-500 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-[#2b2d31] hover:text-gray-900 dark:hover:text-white flex items-center justify-center transition-colors cursor-pointer">−</button>
+      <button id="zoom-out-btn" type="button" title="Diminuir zoom (Ctrl + Q)" aria-label="Diminuir zoom" class="w-6 h-6 rounded-lg text-sm font-semibold text-gray-500 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-[#2b2d31] hover:text-gray-900 dark:hover:text-white flex items-center justify-center transition-colors cursor-pointer">−</button>
       <button id="zoom-reset-btn" type="button" title="Restaurar escala para 100% (Ctrl + 0)" aria-label="Escala de zoom atual" class="min-w-[44px] h-6 px-1.5 rounded-lg text-[11px] font-semibold tabular-nums text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-[#2b2d31] hover:text-gray-900 dark:hover:text-white flex items-center justify-center transition-colors cursor-pointer">100%</button>
-      <button id="zoom-in-btn" type="button" title="Aumentar zoom (Ctrl + +)" aria-label="Aumentar zoom" class="w-6 h-6 rounded-lg text-sm font-semibold text-gray-500 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-[#2b2d31] hover:text-gray-900 dark:hover:text-white flex items-center justify-center transition-colors cursor-pointer">+</button>
+      <button id="zoom-in-btn" type="button" title="Aumentar zoom (Ctrl + W)" aria-label="Aumentar zoom" class="w-6 h-6 rounded-lg text-sm font-semibold text-gray-500 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-[#2b2d31] hover:text-gray-900 dark:hover:text-white flex items-center justify-center transition-colors cursor-pointer">+</button>
     </div>
   </header>
 
@@ -2785,7 +2829,7 @@
         <button type="button" data-align-cmd="justifyLeft" title="Alinhar à esquerda" aria-label="Alinhar à esquerda" class="fmt-btn h-9 rounded-lg border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-[#1a1c1f] hover:bg-gray-100 dark:hover:bg-[#2f3237] text-gray-700 dark:text-gray-200 flex items-center justify-center transition-colors opacity-40 cursor-not-allowed" disabled="">
           <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="3" y1="6" x2="21" y2="6"></line><line x1="3" y1="12" x2="15" y2="12"></line><line x1="3" y1="18" x2="18" y2="18"></line></svg>
         </button>
-        <button type="button" data-align-cmd="justifyCenter" title="Centralizar" aria-label="Centralizar" class="fmt-btn h-9 rounded-lg border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-[#1a1c1f] hover:bg-gray-100 dark:hover:bg-[#2f3237] text-gray-700 dark:text-gray-200 flex items-center justify-center transition-colors opacity-40 cursor-not-allowed" disabled="">
+        <button type="button" data-align-cmd="justifyCenter" title="Centralizar horizontal (Ctrl+E)" aria-label="Centralizar horizontal" class="fmt-btn h-9 rounded-lg border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-[#1a1c1f] hover:bg-gray-100 dark:hover:bg-[#2f3237] text-gray-700 dark:text-gray-200 flex items-center justify-center transition-colors opacity-40 cursor-not-allowed" disabled="">
           <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="3" y1="6" x2="21" y2="6"></line><line x1="6" y1="12" x2="18" y2="12"></line><line x1="4" y1="18" x2="20" y2="18"></line></svg>
         </button>
         <button type="button" data-align-cmd="justifyRight" title="Alinhar à direita" aria-label="Alinhar à direita" class="fmt-btn h-9 rounded-lg border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-[#1a1c1f] hover:bg-gray-100 dark:hover:bg-[#2f3237] text-gray-700 dark:text-gray-200 flex items-center justify-center transition-colors opacity-40 cursor-not-allowed" disabled="">
@@ -2793,6 +2837,20 @@
         </button>
         <button type="button" data-align-cmd="justifyFull" title="Justificar" aria-label="Justificar" class="fmt-btn h-9 rounded-lg border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-[#1a1c1f] hover:bg-gray-100 dark:hover:bg-[#2f3237] text-gray-700 dark:text-gray-200 flex items-center justify-center transition-colors opacity-40 cursor-not-allowed" disabled="">
           <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="3" y1="6" x2="21" y2="6"></line><line x1="3" y1="12" x2="21" y2="12"></line><line x1="3" y1="18" x2="21" y2="18"></line></svg>
+        </button>
+      </div>
+      <div class="grid grid-cols-3 gap-1.5 mt-1.5">
+        <button type="button" data-valign-cmd="top" title="Alinhar ao topo" aria-label="Alinhar ao topo" class="fmt-btn h-8 rounded-lg border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-[#1a1c1f] hover:bg-gray-100 dark:hover:bg-[#2f3237] text-gray-700 dark:text-gray-200 flex items-center justify-center gap-1 text-[11px] font-medium transition-colors opacity-40 cursor-not-allowed" disabled="">
+          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="4" y1="4" x2="20" y2="4"></line><line x1="6" y1="9" x2="18" y2="9"></line><line x1="8" y1="13" x2="16" y2="13"></line></svg>
+          <span>Topo</span>
+        </button>
+        <button type="button" data-valign-cmd="middle" title="Centralizar vertical (Alt+E)" aria-label="Centralizar vertical" class="fmt-btn h-8 rounded-lg border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-[#1a1c1f] hover:bg-gray-100 dark:hover:bg-[#2f3237] text-gray-700 dark:text-gray-200 flex items-center justify-center gap-1 text-[11px] font-medium transition-colors opacity-40 cursor-not-allowed" disabled="">
+          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="4" y1="12" x2="20" y2="12"></line><line x1="6" y1="8" x2="18" y2="8"></line><line x1="6" y1="16" x2="18" y2="16"></line></svg>
+          <span>Meio</span>
+        </button>
+        <button type="button" data-valign-cmd="bottom" title="Alinhar à base" aria-label="Alinhar à base" class="fmt-btn h-8 rounded-lg border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-[#1a1c1f] hover:bg-gray-100 dark:hover:bg-[#2f3237] text-gray-700 dark:text-gray-200 flex items-center justify-center gap-1 text-[11px] font-medium transition-colors opacity-40 cursor-not-allowed" disabled="">
+          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="4" y1="20" x2="20" y2="20"></line><line x1="6" y1="15" x2="18" y2="15"></line><line x1="8" y1="11" x2="16" y2="11"></line></svg>
+          <span>Base</span>
         </button>
       </div>
     </div>
@@ -5816,6 +5874,44 @@
       updateFormatToolbarState();
     }
 
+    function getVerticalAlignTarget(host) {
+      if (!host) return null;
+      if (host.classList.contains('smart-table-cell-content')) {
+        return host.closest('.smart-table-cell');
+      }
+      if (host.classList.contains('shape-text-editor')) {
+        return host;
+      }
+      if (host.classList.contains('text-box-content') || host.classList.contains('smart-toggle-title') || host.classList.contains('smart-toggle-body')) {
+        return host;
+      }
+      return null;
+    }
+
+    function applyVerticalAlignment(mode) {
+      if (!mode) return;
+      const normalized = mode === 'top' || mode === 'middle' || mode === 'bottom' ? mode : 'middle';
+      const ctx = ensureEditorRangeForFormatting();
+      if (!ctx) return;
+      const target = getVerticalAlignTarget(ctx.host);
+      if (!target) {
+        showToast('O alinhamento vertical está disponível em caixas de texto, células, formas e toggles.');
+        return;
+      }
+      target.setAttribute('data-valign', normalized);
+      if (ctx.host.classList.contains('shape-text-editor') && editingShapeTextId) {
+        const sh = getCurrentShapes().find((s) => s.id === editingShapeTextId);
+        if (sh) {
+          sh.vAlign = normalized;
+          saveShapes();
+        }
+      } else {
+        saveCurrentPageContent();
+      }
+      saveEditorSelection();
+      updateFormatToolbarState();
+    }
+
     function applyTextColor(colorValue) {
       const ctx = ensureEditorRangeForFormatting();
       if (!ctx) return;
@@ -5907,6 +6003,21 @@
           }
         }
         btn.classList.toggle('active', active);
+      });
+
+      const vHost = range ? getEditableHost(range.startContainer) : null;
+      const vTarget = getVerticalAlignTarget(vHost);
+      const canVAlign = Boolean(vTarget);
+      const currentVAlign = vTarget
+        ? (vTarget.getAttribute('data-valign') || (vTarget.classList.contains('shape-text-editor') || vTarget.classList.contains('smart-table-cell') || vTarget.classList.contains('smart-toggle-title') ? 'middle' : 'top'))
+        : '';
+      formatPopover.querySelectorAll('[data-valign-cmd]').forEach((btn) => {
+        const mode = btn.getAttribute('data-valign-cmd');
+        btn.disabled = !canVAlign;
+        btn.classList.toggle('opacity-40', !canVAlign);
+        btn.classList.toggle('cursor-not-allowed', !canVAlign);
+        btn.classList.toggle('cursor-pointer', canVAlign);
+        btn.classList.toggle('active', canVAlign && mode === currentVAlign);
       });
     }
 
@@ -8551,6 +8662,7 @@
           if (shape.type !== 'arrow' && p.textHtml && editingShapeTextId !== shape.id) {
             const textWrap = document.createElement('div');
             textWrap.className = 'shape-text-wrap';
+            if (shape.vAlign) textWrap.setAttribute('data-valign', shape.vAlign);
             const textDisplay = document.createElement('div');
             textDisplay.className = 'shape-text-display text-gray-800 dark:text-gray-100';
             textDisplay.style.textAlign = p.textAlign || 'center';
@@ -10529,6 +10641,11 @@
     formatPopover.querySelectorAll('[data-align-cmd]').forEach((btn) => {
       btn.addEventListener('mousedown', (e) => e.preventDefault());
       btn.addEventListener('click', () => applyAlignmentCommand(btn.getAttribute('data-align-cmd')));
+    });
+
+    formatPopover.querySelectorAll('[data-valign-cmd]').forEach((btn) => {
+      btn.addEventListener('mousedown', (e) => e.preventDefault());
+      btn.addEventListener('click', () => applyVerticalAlignment(btn.getAttribute('data-valign-cmd')));
     });
 
     // Seletores de cores personalizadas (estilo Google Sheets)
@@ -14059,14 +14176,45 @@
         document.addEventListener(evt, (e) => e.preventDefault(), { passive: false, capture: true });
       });
 
-      // 4) Bloqueia zoom nativo por teclado e atalhos conflitantes do navegador (quando permitidos pelo navegador)
+      // 4) Atalhos próprios de zoom e disposição + bloqueio de atalhos conflitantes do navegador
       const BLOCKED_BROWSER_CTRL_KEYS = new Set([
         'w', 't', 'n', 'r', 'p', 's', 'o', 'l', 'd', 'f', 'g', 'h', 'j', 'k', 'e', 'q'
       ]);
       window.addEventListener('keydown', (e) => {
-        if (!(e.ctrlKey || e.metaKey) || e.altKey) return;
         const k = (e.key || '').toLowerCase();
         const code = e.code || '';
+
+        // Alt + E = centralizar verticalmente
+        if (e.altKey && !e.ctrlKey && !e.metaKey && !e.shiftKey && (k === 'e' || code === 'KeyE')) {
+          e.preventDefault();
+          e.stopPropagation();
+          applyVerticalAlignment('middle');
+          return;
+        }
+
+        if (!(e.ctrlKey || e.metaKey) || e.altKey) return;
+
+        // Ctrl + Q = diminuir zoom
+        if (k === 'q' || code === 'KeyQ') {
+          e.preventDefault();
+          e.stopPropagation();
+          applyPageZoom(pageZoom - PAGE_ZOOM_STEP);
+          return;
+        }
+        // Ctrl + W = aumentar zoom (quando o navegador/PWA permitir interceptar)
+        if (k === 'w' || code === 'KeyW') {
+          e.preventDefault();
+          e.stopPropagation();
+          applyPageZoom(pageZoom + PAGE_ZOOM_STEP);
+          return;
+        }
+        // Ctrl + E = centralizar horizontalmente
+        if (k === 'e' || code === 'KeyE') {
+          e.preventDefault();
+          e.stopPropagation();
+          applyAlignmentCommand('justifyCenter');
+          return;
+        }
 
         // Zoom próprio via Ctrl + (+ / = / - / _ / 0)
         if (k === '+' || k === '=' || code === 'NumpadAdd' || (code === 'Equal' && !e.altKey)) {
