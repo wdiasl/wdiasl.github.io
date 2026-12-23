@@ -2661,6 +2661,13 @@
         <span>Seta</span>
       </button>
 
+      <button type="button" data-shape-type="block-arrow" title="Seta larga e curta" class="flex flex-col items-center gap-1 p-2.5 rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-[#1a1c1f] hover:bg-blue-50 dark:hover:bg-[#2f3237] hover:border-blue-300 dark:hover:border-blue-500/50 text-xs font-medium text-gray-700 dark:text-gray-200 transition-colors cursor-pointer">
+        <svg class="w-8 h-8 text-blue-500" viewBox="0 0 36 36" fill="currentColor" fill-opacity="0.22" stroke="currentColor" stroke-width="2.1" stroke-linejoin="round">
+          <polygon points="3,12 20,12 20,5 33,18 20,31 20,24 3,24"></polygon>
+        </svg>
+        <span>Seta larga</span>
+      </button>
+
       <button type="button" data-shape-type="checkbox" title="Caixa de marcação estilosa" class="flex flex-col items-center gap-1 p-2.5 rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-[#1a1c1f] hover:bg-blue-50 dark:hover:bg-[#2f3237] hover:border-blue-300 dark:hover:border-blue-500/50 text-xs font-medium text-gray-700 dark:text-gray-200 transition-colors cursor-pointer">
         <svg class="w-8 h-8 text-indigo-500" viewBox="0 0 36 36" fill="currentColor" fill-opacity="0.2" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
           <rect x="7" y="7" width="22" height="22" rx="6"></rect>
@@ -7352,7 +7359,8 @@
         'hexagon-v': [140, 156],
         'hexagon-h': [160, 136],
         octagon: [144, 144],
-        'chamfered-rect': [170, 126]
+        'chamfered-rect': [170, 126],
+        'block-arrow': [148, 86]
       };
       const [defaultW, defaultH] = defaultDims[type] || [180, 120];
       const newShape = {
@@ -7671,7 +7679,8 @@
         'hexagon-v': '50,4 92,27 92,73 50,96 8,73 8,27',
         'hexagon-h': '27,8 73,8 96,50 73,92 27,92 4,50',
         octagon: '31,4 69,4 96,31 96,69 69,96 31,96 4,69 4,31',
-        'chamfered-rect': '20,4 80,4 96,20 96,80 80,96 20,96 4,80 4,20'
+        'chamfered-rect': '20,4 80,4 96,20 96,80 80,96 20,96 4,80 4,20',
+        'block-arrow': '4,26 56,26 56,6 96,50 56,94 56,74 4,74'
       };
       if (POLYGON_SHAPES[shape.type]) {
         return `<svg viewBox="0 0 100 100" preserveAspectRatio="none" class="w-full h-full"><polygon points="${POLYGON_SHAPES[shape.type]}" fill="${fill}" fill-opacity="${fillOpacity}" stroke="${stroke}" stroke-width="${strokeWidth}" ${dashAttr} stroke-linejoin="round" vector-effect="non-scaling-stroke" /></svg>`;
@@ -7717,13 +7726,58 @@
       return null;
     }
 
-    function getSideAnchor(rect, side) {
-      const cx = rect.x + rect.w / 2;
-      const cy = rect.y + rect.h / 2;
-      if (side === 'top') return { x: cx, y: rect.y, nx: 0, ny: -1 };
-      if (side === 'bottom') return { x: cx, y: rect.y + rect.h, nx: 0, ny: 1 };
-      if (side === 'left') return { x: rect.x, y: cy, nx: -1, ny: 0 };
-      return { x: rect.x + rect.w, y: cy, nx: 1, ny: 0 };
+    function getSideAnchor(rect, side, offset = 0.5) {
+      const clamped = Number.isFinite(Number(offset)) ? Math.max(0.08, Math.min(0.92, Number(offset))) : 0.5;
+      if (side === 'top') return { x: rect.x + rect.w * clamped, y: rect.y, nx: 0, ny: -1 };
+      if (side === 'bottom') return { x: rect.x + rect.w * clamped, y: rect.y + rect.h, nx: 0, ny: 1 };
+      if (side === 'left') return { x: rect.x, y: rect.y + rect.h * clamped, nx: -1, ny: 0 };
+      return { x: rect.x + rect.w, y: rect.y + rect.h * clamped, nx: 1, ny: 0 };
+    }
+
+    function projectPointToElementEdge(mx, my, rect) {
+      const clampX = Math.max(rect.x, Math.min(rect.x + rect.w, mx));
+      const clampY = Math.max(rect.y, Math.min(rect.y + rect.h, my));
+      const edges = [
+        { side: 'top', dist: Math.hypot(mx - clampX, my - rect.y), offset: rect.w > 0 ? (clampX - rect.x) / rect.w : 0.5 },
+        { side: 'bottom', dist: Math.hypot(mx - clampX, my - (rect.y + rect.h)), offset: rect.w > 0 ? (clampX - rect.x) / rect.w : 0.5 },
+        { side: 'left', dist: Math.hypot(mx - rect.x, my - clampY), offset: rect.h > 0 ? (clampY - rect.y) / rect.h : 0.5 },
+        { side: 'right', dist: Math.hypot(mx - (rect.x + rect.w), my - clampY), offset: rect.h > 0 ? (clampY - rect.y) / rect.h : 0.5 }
+      ];
+      edges.sort((a, b) => a.dist - b.dist);
+      return {
+        side: edges[0].side,
+        offset: Math.max(0.08, Math.min(0.92, Number(edges[0].offset.toFixed(3))))
+      };
+    }
+
+    function startConnectorEndpointDrag(e, shape, endKey) {
+      e.preventDefault();
+      e.stopPropagation();
+      const refKey = endKey === 'from' ? 'fromRef' : 'toRef';
+      const ref = shape[refKey];
+      if (!ref) return;
+      selectedShapeId = shape.id;
+
+      const onMove = (ev) => {
+        const rect = getConnectableRect(ref);
+        if (!rect || !workspaceCanvas) return;
+        const cr = workspaceCanvas.getBoundingClientRect();
+        const mx = ev.clientX - cr.left;
+        const my = ev.clientY - cr.top;
+        const proj = projectPointToElementEdge(mx, my, rect);
+        ref.side = proj.side;
+        ref.offset = proj.offset;
+        renderShapes();
+      };
+
+      const onUp = () => {
+        window.removeEventListener('pointermove', onMove);
+        window.removeEventListener('pointerup', onUp);
+        saveShapes();
+      };
+
+      window.addEventListener('pointermove', onMove);
+      window.addEventListener('pointerup', onUp);
     }
 
     function pickAutoTargetSide(fromPt, toRect) {
@@ -7819,28 +7873,25 @@
       return total;
     }
 
-    function buildRoundedPathData(pts, radius = 14) {
+    function buildRoundedPathData(pts, radius = 48) {
       if (!pts || pts.length < 2) return '';
-      let d = `M ${pts[0].x.toFixed(2)} ${pts[0].y.toFixed(2)}`;
-      for (let i = 1; i < pts.length - 1; i++) {
-        const prev = pts[i - 1];
-        const curr = pts[i];
-        const next = pts[i + 1];
-        const len1 = Math.hypot(curr.x - prev.x, curr.y - prev.y);
-        const len2 = Math.hypot(next.x - curr.x, next.y - curr.y);
-        const r = Math.min(radius, len1 * 0.4, len2 * 0.4);
-        if (r < 2) {
-          d += ` L ${curr.x.toFixed(2)} ${curr.y.toFixed(2)}`;
-          continue;
-        }
-        const ax = curr.x - ((curr.x - prev.x) / len1) * r;
-        const ay = curr.y - ((curr.y - prev.y) / len1) * r;
-        const bx = curr.x + ((next.x - curr.x) / len2) * r;
-        const by = curr.y + ((next.y - curr.y) / len2) * r;
-        d += ` L ${ax.toFixed(2)} ${ay.toFixed(2)} Q ${curr.x.toFixed(2)} ${curr.y.toFixed(2)} ${bx.toFixed(2)} ${by.toFixed(2)}`;
+      if (pts.length === 2) {
+        return `M ${pts[0].x.toFixed(2)} ${pts[0].y.toFixed(2)} L ${pts[1].x.toFixed(2)} ${pts[1].y.toFixed(2)}`;
       }
-      const last = pts[pts.length - 1];
-      d += ` L ${last.x.toFixed(2)} ${last.y.toFixed(2)}`;
+      // Converte os waypoints em uma spline cúbica suave (Catmull-Rom → Bézier) para curvas fluidas sem quinas quadradas
+      let d = `M ${pts[0].x.toFixed(2)} ${pts[0].y.toFixed(2)}`;
+      const tension = 0.85;
+      for (let i = 0; i < pts.length - 1; i++) {
+        const p0 = pts[Math.max(0, i - 1)];
+        const p1 = pts[i];
+        const p2 = pts[i + 1];
+        const p3 = pts[Math.min(pts.length - 1, i + 2)];
+        const cp1x = p1.x + ((p2.x - p0.x) / 6) * tension;
+        const cp1y = p1.y + ((p2.y - p0.y) / 6) * tension;
+        const cp2x = p2.x - ((p3.x - p1.x) / 6) * tension;
+        const cp2y = p2.y - ((p3.y - p1.y) / 6) * tension;
+        d += ` C ${cp1x.toFixed(2)} ${cp1y.toFixed(2)}, ${cp2x.toFixed(2)} ${cp2y.toFixed(2)}, ${p2.x.toFixed(2)} ${p2.y.toFixed(2)}`;
+      }
       return d;
     }
 
@@ -7947,11 +7998,13 @@
       if (!fromRect || !toRect) return null;
 
       const fromSide = (shape.fromRef && shape.fromRef.side) || 'right';
-      const p1 = getSideAnchor(fromRect, fromSide);
+      const fromOffset = shape.fromRef && shape.fromRef.offset !== undefined ? shape.fromRef.offset : 0.5;
+      const p1 = getSideAnchor(fromRect, fromSide, fromOffset);
       const toSide = (shape.toRef && shape.toRef.side && shape.toRef.side !== 'auto')
         ? shape.toRef.side
         : pickAutoTargetSide(p1, toRect);
-      const p2 = getSideAnchor(toRect, toSide);
+      const toOffset = shape.toRef && shape.toRef.offset !== undefined ? shape.toRef.offset : 0.5;
+      const p2 = getSideAnchor(toRect, toSide, toOffset);
 
       const p = normalizeShapeProps(shape);
       const dx = p2.x - p1.x;
@@ -8402,6 +8455,23 @@
           toolbar.appendChild(styleBtn);
           toolbar.appendChild(delBtn);
           shapesOverlay.appendChild(toolbar);
+
+          // Alças arrastáveis nas extremidades (permite deslizar para qualquer lado ou altura da borda)
+          [
+            { key: 'from', pt: rendered.geom.p1, title: 'Arraste para mover a origem para qualquer lado ou altura' },
+            { key: 'to', pt: rendered.geom.p2, title: 'Arraste para mover o destino para qualquer lado ou altura' }
+          ].forEach(({ key, pt, title }) => {
+            const dot = document.createElement('button');
+            dot.type = 'button';
+            dot.title = title;
+            dot.setAttribute('aria-label', title);
+            dot.className = 'conn-endpoint-handle absolute w-3.5 h-3.5 -ml-[7px] -mt-[7px] rounded-full bg-white border-2 border-blue-600 shadow-md pointer-events-auto cursor-grab active:cursor-grabbing hover:scale-125 transition-transform';
+            dot.style.left = `${Math.round(pt.x)}px`;
+            dot.style.top = `${Math.round(pt.y)}px`;
+            dot.style.zIndex = '45';
+            dot.addEventListener('pointerdown', (ev) => startConnectorEndpointDrag(ev, shape, key));
+            shapesOverlay.appendChild(dot);
+          });
         }
       });
 
@@ -11426,6 +11496,7 @@
       if (
         e.target.closest('.shape-resize-handle') ||
         e.target.closest('.shape-rotate-handle') ||
+        e.target.closest('.conn-endpoint-handle') ||
         e.target.closest('.shape-floating-toolbar') ||
         e.target.closest('.shape-text-editor') ||
         (hitTextBox && !shapeAboveTextBox) ||
@@ -11475,8 +11546,20 @@
         renderShapes();
       }
 
-      // Conector dinâmico não é arrastado
-      if (hitShape.type === 'connector') return;
+      // Conector dinâmico: se clicar perto de uma das extremidades, permite arrastar a ponta/origem
+      if (hitShape.type === 'connector') {
+        const cGeom = computeConnectorGeometry(hitShape);
+        if (cGeom) {
+          const dFrom = Math.hypot(clickX - cGeom.p1.x, clickY - cGeom.p1.y);
+          const dTo = Math.hypot(clickX - cGeom.p2.x, clickY - cGeom.p2.y);
+          if (dFrom <= 24 && dFrom <= dTo) {
+            startConnectorEndpointDrag(e, hitShape, 'from');
+          } else if (dTo <= 24) {
+            startConnectorEndpointDrag(e, hitShape, 'to');
+          }
+        }
+        return;
+      }
 
       // Arrastar em qualquer parte da forma (limiar de 4px para diferenciar clique de arraste)
       const startX = e.clientX;
