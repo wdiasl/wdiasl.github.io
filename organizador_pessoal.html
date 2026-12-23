@@ -12,6 +12,8 @@
   <meta name="apple-mobile-web-app-title" content="Organizador">
   <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
   <link rel="apple-touch-icon" href="./icon-192.png">
+  <!-- Google Identity Services (OAuth 2.0 para sincronia com Google Drive) -->
+  <script src="https://accounts.google.com/gsi/client" async defer></script>
   <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
   <script>
@@ -2119,8 +2121,8 @@
         </svg>
       </button>
 
-      <!-- 4º Botão: Backup e restauração (.json) -->
-      <button id="sidebar-backup-btn" type="button" title="Backup e restauração (.json)" aria-label="Backup e restauração (.json)" class="w-10 h-10 rounded-xl bg-white dark:bg-[#2b2d31] border border-gray-200/80 dark:border-gray-700/80 shadow-sm hover:shadow-md hover:bg-blue-50 dark:hover:bg-[#35373c] text-gray-700 dark:text-gray-100 flex items-center justify-center transition-all cursor-pointer active:scale-95">
+      <!-- 4º Botão: Google Drive e backup (.json) -->
+      <button id="sidebar-backup-btn" type="button" title="Google Drive e backup" aria-label="Google Drive e backup" class="w-10 h-10 rounded-xl bg-white dark:bg-[#2b2d31] border border-gray-200/80 dark:border-gray-700/80 shadow-sm hover:shadow-md hover:bg-blue-50 dark:hover:bg-[#35373c] text-gray-700 dark:text-gray-100 flex items-center justify-center transition-all cursor-pointer active:scale-95">
         <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
           <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
           <polyline points="7 10 12 15 17 10"></polyline>
@@ -3031,51 +3033,107 @@
   </div>
 
   <!-- ==========================================
-       MODAL: Backup e Restauração (.json)
+       MODAL: Google Drive (OAuth Client ID) e Backup (.json)
        ========================================== -->
   <div id="backup-modal" role="dialog" aria-modal="true" aria-labelledby="backup-modal-title" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-4">
-    <div class="modal-animate w-full max-w-md bg-white dark:bg-[#2b2d31] rounded-2xl shadow-2xl border border-gray-200 dark:border-gray-700 overflow-hidden">
-      <div class="px-5 py-4 border-b border-gray-100 dark:border-gray-700/80 flex items-center justify-between">
+    <div class="modal-animate w-full max-w-lg max-h-[90vh] overflow-y-auto bg-white dark:bg-[#2b2d31] rounded-2xl shadow-2xl border border-gray-200 dark:border-gray-700">
+      <div class="px-5 py-4 border-b border-gray-100 dark:border-gray-700/80 flex items-center justify-between sticky top-0 bg-white dark:bg-[#2b2d31] z-10">
         <h2 id="backup-modal-title" class="text-base font-semibold text-gray-900 dark:text-gray-100 flex items-center gap-2">
           <svg class="w-5 h-5 text-blue-600 dark:text-blue-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
-            <polyline points="7 10 12 15 17 10"></polyline>
-            <line x1="12" y1="15" x2="12" y2="3"></line>
+            <path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"></path>
           </svg>
-          <span>Backup e restauração</span>
+          <span>Sincronia Google Drive e backup</span>
         </h2>
         <button id="backup-close-btn" type="button" aria-label="Fechar" class="p-1.5 rounded-lg text-gray-400 hover:text-gray-700 dark:hover:text-gray-200 hover:bg-gray-100 dark:hover:bg-[#363840] cursor-pointer">✕</button>
       </div>
 
-      <div class="p-5 space-y-4">
-        <div class="px-3.5 py-3 rounded-xl bg-gray-50 dark:bg-[#1e1f22] border border-gray-200/80 dark:border-gray-700/80 space-y-1">
-          <div id="backup-summary-text" class="text-sm font-medium text-gray-800 dark:text-gray-100">0 módulos • 0 páginas salvas</div>
-          <div id="backup-last-date-text" class="text-[11px] text-gray-500 dark:text-gray-400">Nenhum backup exportado ou importado ainda.</div>
+      <div class="p-5 space-y-5">
+        <!-- Seção 1: Google Drive via OAuth Client ID -->
+        <div class="space-y-3">
+          <div class="flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2">
+              <span class="text-sm font-semibold text-gray-900 dark:text-gray-100">Google Drive</span>
+              <span id="gdrive-status-badge" class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] font-medium bg-gray-100 text-gray-600 dark:bg-[#1e1f22] dark:text-gray-300">
+                <span id="gdrive-status-dot" class="w-1.5 h-1.5 rounded-full bg-gray-400"></span>
+                <span id="gdrive-status-text">Desconectado</span>
+              </span>
+            </div>
+            <span id="gdrive-last-sync-text" class="text-[11px] text-gray-500 dark:text-gray-400"></span>
+          </div>
+
+          <div id="gdrive-file-warning" class="hidden px-3 py-2 rounded-xl text-xs bg-amber-50 dark:bg-amber-900/20 text-amber-800 dark:text-amber-200 border border-amber-200/80 dark:border-amber-700/50">
+            Você abriu o arquivo via <code class="font-mono">file://</code>. O login do Google funciona somente no PWA publicado em <code class="font-mono">https://</code> (ou <code class="font-mono">http://localhost</code>).
+          </div>
+
+          <div class="space-y-1.5">
+            <label for="gdrive-client-id-input" class="block text-xs font-medium text-gray-700 dark:text-gray-300">
+              Google OAuth Client ID
+            </label>
+            <input id="gdrive-client-id-input" type="text" placeholder="1234567890-abc...apps.googleusercontent.com" class="w-full px-3 py-2 text-xs rounded-xl bg-gray-50 dark:bg-[#1e1f22] border border-gray-200 dark:border-gray-700 text-gray-900 dark:text-gray-100 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500/40 focus:border-blue-500 font-mono">
+            <p class="text-[11px] text-gray-500 dark:text-gray-400 leading-relaxed">
+              No Google Cloud Console, ative a <strong>Google Drive API</strong>, adicione seu e-mail em <em>Usuários de teste</em> e autorize a origem:
+              <code id="gdrive-origin-hint" class="px-1 py-0.5 rounded bg-gray-100 dark:bg-[#1e1f22] text-gray-700 dark:text-gray-200 break-all"></code>
+            </p>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2">
+            <button id="gdrive-connect-btn" type="button" class="flex-1 min-w-[140px] flex items-center justify-center gap-2 px-3.5 py-2 text-xs font-semibold text-white bg-blue-600 hover:bg-blue-700 rounded-xl shadow-sm transition-colors cursor-pointer">
+              <span>Conectar com Google</span>
+            </button>
+            <button id="gdrive-disconnect-btn" type="button" class="hidden px-3.5 py-2 text-xs font-semibold text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-900/20 hover:bg-red-100 dark:hover:bg-red-900/30 rounded-xl border border-red-200/70 dark:border-red-800/60 transition-colors cursor-pointer">
+              Desconectar
+            </button>
+            <button id="gdrive-push-btn" type="button" class="hidden flex-1 min-w-[125px] flex items-center justify-center gap-1.5 px-3 py-2 text-xs font-semibold text-gray-700 dark:text-gray-100 bg-gray-100 dark:bg-[#363840] hover:bg-gray-200 dark:hover:bg-[#40434c] rounded-xl border border-gray-200/80 dark:border-gray-600 transition-colors cursor-pointer">
+              <span>Salvar no Drive</span>
+            </button>
+            <button id="gdrive-pull-btn" type="button" class="hidden flex-1 min-w-[135px] flex items-center justify-center gap-1.5 px-3 py-2 text-xs font-semibold text-gray-700 dark:text-gray-100 bg-gray-100 dark:bg-[#363840] hover:bg-gray-200 dark:hover:bg-[#40434c] rounded-xl border border-gray-200/80 dark:border-gray-600 transition-colors cursor-pointer">
+              <span>Recuperar do Drive</span>
+            </button>
+          </div>
+
+          <label class="flex items-center gap-2.5 text-xs text-gray-600 dark:text-gray-300 cursor-pointer select-none pt-0.5">
+            <input id="gdrive-autosync-toggle" type="checkbox" class="w-4 h-4 rounded border-gray-300 dark:border-gray-600 text-blue-600 focus:ring-blue-500">
+            <span>Sincronizar automaticamente ao salvar alterações (quando conectado)</span>
+          </label>
         </div>
 
-        <p class="text-xs text-gray-600 dark:text-gray-300 leading-relaxed">
-          Exporte um arquivo <code class="px-1 py-0.5 rounded bg-gray-100 dark:bg-[#1e1f22]">.json</code> com todos os seus módulos, páginas, guias, formas, tabelas e preferências. Salve no Google Drive, e-mail ou pen drive e importe em qualquer outro dispositivo com 1 clique — sem precisar de login ou ID.
-        </p>
+        <hr class="border-gray-200/80 dark:border-gray-700/80">
 
-        <input id="backup-file-input" type="file" accept=".json,application/json" class="hidden">
+        <!-- Seção 2: Backup local (.json) -->
+        <div class="space-y-3">
+          <div class="flex items-center justify-between">
+            <span class="text-sm font-semibold text-gray-900 dark:text-gray-100">Backup local (.json)</span>
+          </div>
 
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
-          <button id="backup-export-btn" type="button" class="flex items-center justify-center gap-2 px-4 py-2.5 text-sm font-semibold text-white bg-blue-600 hover:bg-blue-700 rounded-xl shadow-sm transition-colors cursor-pointer">
-            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
-              <polyline points="7 10 12 15 17 10"></polyline>
-              <line x1="12" y1="15" x2="12" y2="3"></line>
-            </svg>
-            <span>Exportar backup</span>
-          </button>
-          <button id="backup-import-btn" type="button" class="flex items-center justify-center gap-2 px-4 py-2.5 text-sm font-semibold text-gray-700 dark:text-gray-100 bg-gray-100 dark:bg-[#363840] hover:bg-gray-200 dark:hover:bg-[#40434c] rounded-xl border border-gray-200/80 dark:border-gray-600 transition-colors cursor-pointer">
-            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
-              <polyline points="17 8 12 3 7 8"></polyline>
-              <line x1="12" y1="3" x2="12" y2="15"></line>
-            </svg>
-            <span>Importar backup</span>
-          </button>
+          <div class="px-3.5 py-3 rounded-xl bg-gray-50 dark:bg-[#1e1f22] border border-gray-200/80 dark:border-gray-700/80 space-y-1">
+            <div id="backup-summary-text" class="text-sm font-medium text-gray-800 dark:text-gray-100">0 módulos • 0 páginas salvas</div>
+            <div id="backup-last-date-text" class="text-[11px] text-gray-500 dark:text-gray-400">Nenhum backup exportado ou importado ainda.</div>
+          </div>
+
+          <p class="text-xs text-gray-600 dark:text-gray-300 leading-relaxed">
+            Exporte ou importe manualmente um arquivo <code class="px-1 py-0.5 rounded bg-gray-100 dark:bg-[#1e1f22]">.json</code> com todos os seus módulos, páginas, guias, formas, tabelas e preferências.
+          </p>
+
+          <input id="backup-file-input" type="file" accept=".json,application/json" class="hidden">
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
+            <button id="backup-export-btn" type="button" class="flex items-center justify-center gap-2 px-4 py-2.5 text-sm font-semibold text-white bg-blue-600 hover:bg-blue-700 rounded-xl shadow-sm transition-colors cursor-pointer">
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                <polyline points="7 10 12 15 17 10"></polyline>
+                <line x1="12" y1="15" x2="12" y2="3"></line>
+              </svg>
+              <span>Exportar backup</span>
+            </button>
+            <button id="backup-import-btn" type="button" class="flex items-center justify-center gap-2 px-4 py-2.5 text-sm font-semibold text-gray-700 dark:text-gray-100 bg-gray-100 dark:bg-[#363840] hover:bg-gray-200 dark:hover:bg-[#40434c] rounded-xl border border-gray-200/80 dark:border-gray-600 transition-colors cursor-pointer">
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                <polyline points="17 8 12 3 7 8"></polyline>
+                <line x1="12" y1="3" x2="12" y2="15"></line>
+              </svg>
+              <span>Importar backup</span>
+            </button>
+          </div>
         </div>
       </div>
 
@@ -4411,6 +4469,7 @@
         pageContents[key] = pageEditor.innerHTML;
         localStorage.setItem(PAGES_CONTENT_KEY, JSON.stringify(pageContents));
         scheduleUndoSnapshot();
+        if (typeof scheduleGdriveAutoSync === 'function') scheduleGdriveAutoSync();
       } catch (err) {
         console.error('Erro ao salvar texto da página:', err);
         if (err && err.name === 'QuotaExceededError') {
@@ -11388,6 +11447,7 @@
         closeAddMenus();
         closeFormatPopover();
         updateBackupUI();
+        if (typeof updateGdriveUI === 'function') updateGdriveUI();
         backupModal.classList.remove('hidden');
       });
     }
@@ -11402,6 +11462,349 @@
         if (file) importBackupJsonFile(file);
       });
     }
+
+    // ==========================================
+    // Sincronia com Google Drive (OAuth Client ID / GIS)
+    // ==========================================
+    const GDRIVE_CFG_KEY = 'organizador_pessoal_gdrive_cfg_v1';
+    const GDRIVE_FILE_NAME = 'organizador_pessoal_sync.json';
+    const GDRIVE_SCOPE = 'https://www.googleapis.com/auth/drive.file';
+
+    const gdriveStatusDot = document.getElementById('gdrive-status-dot');
+    const gdriveStatusText = document.getElementById('gdrive-status-text');
+    const gdriveStatusBadge = document.getElementById('gdrive-status-badge');
+    const gdriveLastSyncText = document.getElementById('gdrive-last-sync-text');
+    const gdriveFileWarning = document.getElementById('gdrive-file-warning');
+    const gdriveClientIdInput = document.getElementById('gdrive-client-id-input');
+    const gdriveOriginHint = document.getElementById('gdrive-origin-hint');
+    const gdriveConnectBtn = document.getElementById('gdrive-connect-btn');
+    const gdriveDisconnectBtn = document.getElementById('gdrive-disconnect-btn');
+    const gdrivePushBtn = document.getElementById('gdrive-push-btn');
+    const gdrivePullBtn = document.getElementById('gdrive-pull-btn');
+    const gdriveAutoSyncToggle = document.getElementById('gdrive-autosync-toggle');
+
+    let gdriveTokenClient = null;
+    let gdriveAccessToken = null;
+    let gdriveTokenExpiresAt = 0;
+    let gdriveSyncing = false;
+    let gdriveAutoSyncTimer = null;
+    let gdriveSuppressAutoSync = false;
+
+    function loadGdriveConfig() {
+      try {
+        const raw = localStorage.getItem(GDRIVE_CFG_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && typeof parsed === 'object') {
+            return {
+              clientId: String(parsed.clientId || '').trim(),
+              fileId: String(parsed.fileId || '').trim(),
+              autoSync: parsed.autoSync !== false,
+              lastSync: String(parsed.lastSync || '')
+            };
+          }
+        }
+      } catch (err) {}
+      return { clientId: '', fileId: '', autoSync: true, lastSync: '' };
+    }
+
+    function saveGdriveConfig(patch) {
+      const next = { ...loadGdriveConfig(), ...patch };
+      try {
+        localStorage.setItem(GDRIVE_CFG_KEY, JSON.stringify(next));
+      } catch (err) {}
+      return next;
+    }
+
+    function isGdriveConnected() {
+      return Boolean(gdriveAccessToken) && Date.now() < gdriveTokenExpiresAt - 15000;
+    }
+
+    function setGdriveStatus(state, label) {
+      if (!gdriveStatusText || !gdriveStatusDot || !gdriveStatusBadge) return;
+      gdriveStatusText.textContent = label;
+      gdriveStatusDot.className = 'w-1.5 h-1.5 rounded-full';
+      gdriveStatusBadge.className = 'inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] font-medium';
+      if (state === 'connected') {
+        gdriveStatusDot.classList.add('bg-emerald-500');
+        gdriveStatusBadge.classList.add('bg-emerald-50', 'text-emerald-700', 'dark:bg-emerald-900/30', 'dark:text-emerald-300');
+      } else if (state === 'syncing') {
+        gdriveStatusDot.classList.add('bg-blue-500', 'animate-pulse');
+        gdriveStatusBadge.classList.add('bg-blue-50', 'text-blue-700', 'dark:bg-blue-900/30', 'dark:text-blue-300');
+      } else if (state === 'error') {
+        gdriveStatusDot.classList.add('bg-red-500');
+        gdriveStatusBadge.classList.add('bg-red-50', 'text-red-700', 'dark:bg-red-900/30', 'dark:text-red-300');
+      } else {
+        gdriveStatusDot.classList.add('bg-gray-400');
+        gdriveStatusBadge.classList.add('bg-gray-100', 'text-gray-600', 'dark:bg-[#1e1f22]', 'dark:text-gray-300');
+      }
+    }
+
+    function updateGdriveUI() {
+      const cfg = loadGdriveConfig();
+      const isFileProto = location.protocol === 'file:';
+      if (gdriveFileWarning) gdriveFileWarning.classList.toggle('hidden', !isFileProto);
+      if (gdriveOriginHint) {
+        gdriveOriginHint.textContent = isFileProto ? 'https://seu-site.com' : location.origin;
+      }
+      if (gdriveClientIdInput && document.activeElement !== gdriveClientIdInput) {
+        gdriveClientIdInput.value = cfg.clientId;
+      }
+      if (gdriveAutoSyncToggle) gdriveAutoSyncToggle.checked = cfg.autoSync;
+      if (gdriveLastSyncText) {
+        gdriveLastSyncText.textContent = cfg.lastSync ? `Última sincronia: ${cfg.lastSync}` : '';
+      }
+
+      const connected = isGdriveConnected();
+      if (!gdriveSyncing) {
+        setGdriveStatus(connected ? 'connected' : 'idle', connected ? 'Conectado' : 'Desconectado');
+      }
+      if (gdriveConnectBtn) gdriveConnectBtn.classList.toggle('hidden', connected);
+      if (gdriveDisconnectBtn) gdriveDisconnectBtn.classList.toggle('hidden', !connected);
+      if (gdrivePushBtn) gdrivePushBtn.classList.toggle('hidden', !connected);
+      if (gdrivePullBtn) gdrivePullBtn.classList.toggle('hidden', !connected);
+    }
+
+    function ensureGdriveTokenClient(clientId) {
+      if (!window.google || !google.accounts || !google.accounts.oauth2) {
+        throw new Error('Biblioteca do Google ainda não carregou. Verifique sua conexão.');
+      }
+      gdriveTokenClient = google.accounts.oauth2.initTokenClient({
+        client_id: clientId,
+        scope: GDRIVE_SCOPE,
+        callback: () => {}
+      });
+      return gdriveTokenClient;
+    }
+
+    function requestGdriveAccessToken(promptMode = 'consent') {
+      return new Promise((resolve, reject) => {
+        if (location.protocol === 'file:') {
+          return reject(new Error('Google OAuth exige https:// ou http://localhost.'));
+        }
+        const rawId = gdriveClientIdInput ? gdriveClientIdInput.value.trim() : loadGdriveConfig().clientId;
+        if (!rawId) {
+          return reject(new Error('Informe o Google OAuth Client ID antes de conectar.'));
+        }
+        saveGdriveConfig({ clientId: rawId });
+        let client;
+        try {
+          client = ensureGdriveTokenClient(rawId);
+        } catch (err) {
+          return reject(err);
+        }
+        client.callback = (resp) => {
+          if (resp && resp.error) {
+            return reject(new Error(resp.error_description || resp.error || 'Falha na autenticação Google.'));
+          }
+          if (!resp || !resp.access_token) {
+            return reject(new Error('Token de acesso não recebido.'));
+          }
+          gdriveAccessToken = resp.access_token;
+          const ttlSec = Number(resp.expires_in) || 3500;
+          gdriveTokenExpiresAt = Date.now() + ttlSec * 1000;
+          resolve(gdriveAccessToken);
+        };
+        client.error_callback = (err) => {
+          reject(new Error((err && err.message) || 'Janela de login fechada ou bloqueada.'));
+        };
+        client.requestAccessToken({ prompt: promptMode });
+      });
+    }
+
+    async function gdriveFetch(url, options = {}) {
+      if (!isGdriveConnected()) {
+        throw new Error('Sessão Google expirada. Clique em Conectar com Google.');
+      }
+      const headers = new Headers(options.headers || {});
+      headers.set('Authorization', `Bearer ${gdriveAccessToken}`);
+      const res = await fetch(url, { ...options, headers });
+      if (res.status === 401) {
+        gdriveAccessToken = null;
+        gdriveTokenExpiresAt = 0;
+        updateGdriveUI();
+        throw new Error('Sessão Google expirada. Reconecte para continuar.');
+      }
+      return res;
+    }
+
+    async function findGdriveSyncFileId() {
+      const cfg = loadGdriveConfig();
+      if (cfg.fileId) {
+        const check = await gdriveFetch(
+          `https://www.googleapis.com/drive/v3/files/${encodeURIComponent(cfg.fileId)}?fields=id,trashed`
+        );
+        if (check.ok) {
+          const meta = await check.json();
+          if (meta && meta.id && !meta.trashed) return meta.id;
+        }
+      }
+      const q = encodeURIComponent(`name='${GDRIVE_FILE_NAME}' and trashed=false`);
+      const res = await gdriveFetch(
+        `https://www.googleapis.com/drive/v3/files?q=${q}&spaces=drive&fields=files(id,name,modifiedTime)&orderBy=modifiedTime desc&pageSize=1`
+      );
+      if (!res.ok) throw new Error('Não foi possível pesquisar arquivos no Google Drive.');
+      const data = await res.json();
+      const foundId = data && Array.isArray(data.files) && data.files[0] ? data.files[0].id : '';
+      if (foundId) saveGdriveConfig({ fileId: foundId });
+      return foundId;
+    }
+
+    async function pushToGoogleDrive({ silent = false } = {}) {
+      if (gdriveSyncing) return;
+      gdriveSyncing = true;
+      setGdriveStatus('syncing', 'Salvando no Drive...');
+      try {
+        gdriveSuppressAutoSync = true;
+        const payload = buildBackupPayload();
+        gdriveSuppressAutoSync = false;
+        const json = JSON.stringify(payload);
+        let fileId = await findGdriveSyncFileId();
+
+        if (fileId) {
+          const res = await gdriveFetch(
+            `https://www.googleapis.com/upload/drive/v3/files/${encodeURIComponent(fileId)}?uploadType=media`,
+            {
+              method: 'PATCH',
+              headers: { 'Content-Type': 'application/json; charset=UTF-8' },
+              body: json
+            }
+          );
+          if (!res.ok) throw new Error('Erro ao atualizar arquivo no Google Drive.');
+        } else {
+          const boundary = '-------organizador_pessoal_boundary';
+          const metadata = { name: GDRIVE_FILE_NAME, mimeType: 'application/json' };
+          const body =
+            `--${boundary}\r\n` +
+            `Content-Type: application/json; charset=UTF-8\r\n\r\n` +
+            `${JSON.stringify(metadata)}\r\n` +
+            `--${boundary}\r\n` +
+            `Content-Type: application/json; charset=UTF-8\r\n\r\n` +
+            `${json}\r\n` +
+            `--${boundary}--`;
+          const res = await gdriveFetch(
+            'https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id',
+            {
+              method: 'POST',
+              headers: { 'Content-Type': `multipart/related; boundary=${boundary}` },
+              body
+            }
+          );
+          if (!res.ok) throw new Error('Erro ao criar arquivo no Google Drive.');
+          const created = await res.json();
+          if (created && created.id) fileId = created.id;
+        }
+
+        const nowLabel = new Date().toLocaleString('pt-BR');
+        saveGdriveConfig({ fileId, lastSync: nowLabel });
+        setGdriveStatus('connected', 'Conectado');
+        if (gdriveLastSyncText) gdriveLastSyncText.textContent = `Última sincronia: ${nowLabel}`;
+        if (!silent) showToast('Dados salvos no Google Drive!');
+      } catch (err) {
+        gdriveSuppressAutoSync = false;
+        console.error('Erro ao salvar no Google Drive:', err);
+        setGdriveStatus('error', 'Erro ao sincronizar');
+        if (!silent) showToast(err.message || 'Erro ao salvar no Google Drive.');
+      } finally {
+        gdriveSyncing = false;
+      }
+    }
+
+    async function pullFromGoogleDrive({ silent = false } = {}) {
+      if (gdriveSyncing) return;
+      gdriveSyncing = true;
+      setGdriveStatus('syncing', 'Carregando do Drive...');
+      try {
+        const fileId = await findGdriveSyncFileId();
+        if (!fileId) {
+          setGdriveStatus('connected', 'Conectado');
+          if (!silent) showToast('Nenhum backup encontrado no Drive ainda.');
+          return false;
+        }
+        const res = await gdriveFetch(
+          `https://www.googleapis.com/drive/v3/files/${encodeURIComponent(fileId)}?alt=media`
+        );
+        if (!res.ok) throw new Error('Erro ao baixar dados do Google Drive.');
+        const parsed = await res.json();
+        gdriveSuppressAutoSync = true;
+        applyBackupPayload(parsed);
+        gdriveSuppressAutoSync = false;
+        const nowLabel = new Date().toLocaleString('pt-BR');
+        saveGdriveConfig({ fileId, lastSync: nowLabel });
+        updateBackupUI();
+        setGdriveStatus('connected', 'Conectado');
+        if (gdriveLastSyncText) gdriveLastSyncText.textContent = `Última sincronia: ${nowLabel}`;
+        if (!silent) showToast('Dados recuperados do Google Drive!');
+        return true;
+      } catch (err) {
+        gdriveSuppressAutoSync = false;
+        console.error('Erro ao recuperar do Google Drive:', err);
+        setGdriveStatus('error', 'Erro ao carregar');
+        if (!silent) showToast(err.message || 'Erro ao recuperar do Google Drive.');
+        return false;
+      } finally {
+        gdriveSyncing = false;
+      }
+    }
+
+    function scheduleGdriveAutoSync() {
+      if (gdriveSuppressAutoSync) return;
+      if (!isGdriveConnected()) return;
+      if (!loadGdriveConfig().autoSync) return;
+      clearTimeout(gdriveAutoSyncTimer);
+      gdriveAutoSyncTimer = setTimeout(() => {
+        if (isGdriveConnected() && loadGdriveConfig().autoSync) {
+          pushToGoogleDrive({ silent: true });
+        }
+      }, 2500);
+    }
+
+    if (gdriveClientIdInput) {
+      gdriveClientIdInput.addEventListener('change', () => {
+        saveGdriveConfig({ clientId: gdriveClientIdInput.value.trim() });
+      });
+    }
+    if (gdriveAutoSyncToggle) {
+      gdriveAutoSyncToggle.addEventListener('change', () => {
+        saveGdriveConfig({ autoSync: Boolean(gdriveAutoSyncToggle.checked) });
+      });
+    }
+    if (gdriveConnectBtn) {
+      gdriveConnectBtn.addEventListener('click', async () => {
+        try {
+          setGdriveStatus('syncing', 'Conectando...');
+          await requestGdriveAccessToken('consent');
+          updateGdriveUI();
+          showToast('Conectado ao Google Drive!');
+        } catch (err) {
+          console.error('Erro ao conectar Google Drive:', err);
+          setGdriveStatus('error', 'Falha ao conectar');
+          showToast(err.message || 'Não foi possível conectar ao Google Drive.');
+        }
+      });
+    }
+    if (gdriveDisconnectBtn) {
+      gdriveDisconnectBtn.addEventListener('click', () => {
+        const token = gdriveAccessToken;
+        gdriveAccessToken = null;
+        gdriveTokenExpiresAt = 0;
+        clearTimeout(gdriveAutoSyncTimer);
+        if (token && window.google && google.accounts && google.accounts.oauth2) {
+          try {
+            google.accounts.oauth2.revoke(token, () => {});
+          } catch (err) {}
+        }
+        updateGdriveUI();
+        showToast('Desconectado do Google Drive.');
+      });
+    }
+    if (gdrivePushBtn) {
+      gdrivePushBtn.addEventListener('click', () => pushToGoogleDrive({ silent: false }));
+    }
+    if (gdrivePullBtn) {
+      gdrivePullBtn.addEventListener('click', () => pullFromGoogleDrive({ silent: false }));
+    }
+    updateGdriveUI();
 
     // ==========================================
     // Configurações & Alinhamento Magnético
