@@ -12470,8 +12470,9 @@
     }
 
     function getSelectableDomBlocks() {
+      // Não inclui .free-text-block para evitar selecionar texto solto durante o arraste (marquee)
       return Array.from(pageEditor.querySelectorAll(
-        '.smart-toggle-item[data-free-pos="true"], .smart-table-block, .text-box-block, .free-text-block, img[style*="position: absolute"]'
+        '.smart-toggle-item[data-free-pos="true"], .smart-table-block, .text-box-block, img[style*="position: absolute"]'
       ));
     }
 
@@ -12479,15 +12480,36 @@
       return !(a.right < b.left || a.left > b.right || a.bottom < b.top || a.top > b.bottom);
     }
 
+    function hitTestMultiSelectableAtPoint(e) {
+      const domEl = e.target.closest(
+        '.smart-toggle-item[data-free-pos="true"], .smart-table-block, .text-box-block, img[style*="position: absolute"]'
+      );
+      if (domEl) return { kind: 'dom', el: domEl };
+      if (typeof findShapeAtPoint === 'function' && workspaceCanvas && workspaceCanvas.contains(e.target)) {
+        const canvasRect = workspaceCanvas.getBoundingClientRect();
+        const hitShape = findShapeAtPoint(e.clientX - canvasRect.left, e.clientY - canvasRect.top);
+        if (hitShape && hitShape.type !== 'connector') {
+          return { kind: 'shape', shape: hitShape };
+        }
+      }
+      return null;
+    }
+
     // Marquee selection ao clicar e arrastar no espaço em branco
     pageView.addEventListener('pointerdown', (e) => {
-      if (e.button !== 0 || pendingConnector) return;
+      if (e.button !== 0 || pendingConnector || e.ctrlKey || e.metaKey) return;
       const hitElement = e.target.closest(
         '.shape-box, .shape-overlay-box, .shape-floating-toolbar, .shape-handle, .shape-rotate-handle, .smart-toggle-item, .smart-table-block, .text-box-block, .free-text-block, img, button, input, textarea, select, [role="dialog"], .image-resize-handle'
       );
       if (hitElement) return;
       const isBlankCanvas = e.target === pageView || e.target === workspaceCanvas || e.target === pageEditor || e.target === shapesLayer;
       if (!isBlankCanvas) return;
+
+      // Não inicia marquee se o clique caiu exatamente sobre uma forma (formas usam pointer-events: none)
+      if (typeof findShapeAtPoint === 'function' && workspaceCanvas) {
+        const cr = workspaceCanvas.getBoundingClientRect();
+        if (findShapeAtPoint(e.clientX - cr.left, e.clientY - cr.top)) return;
+      }
 
       const startX = e.clientX;
       const startY = e.clientY;
@@ -12563,19 +12585,22 @@
       if (hasDialogOpen) return;
       if (e.target.closest('button, input, textarea, select, [role="dialog"], .shape-handle, .shape-rotate-handle, .image-resize-handle, .shape-floating-toolbar')) return;
 
-      const shapeBox = e.target.closest('.shape-box[data-shape-id]');
-      const domEl = !shapeBox ? e.target.closest('.smart-toggle-item[data-free-pos="true"], .smart-table-block, .text-box-block, .free-text-block, img[style*="position: absolute"]') : null;
-      if (!shapeBox && !domEl) return;
+      const hit = hitTestMultiSelectableAtPoint(e);
+      if (!hit) return;
 
       e.preventDefault();
       e.stopPropagation();
+      e.stopImmediatePropagation();
 
       // Promove eventual seleção simples anterior para o conjunto de multi-seleção
       if (selectedShapeId) {
-        multiSelectedShapeIds.add(selectedShapeId);
+        const prevShape = getCurrentShapes().find((s) => s.id === selectedShapeId);
+        if (prevShape && prevShape.type !== 'connector') {
+          multiSelectedShapeIds.add(selectedShapeId);
+        }
         selectedShapeId = null;
       }
-      if (selectedDomBlock && selectedDomBlock.isConnected) {
+      if (selectedDomBlock && selectedDomBlock.isConnected && !selectedDomBlock.classList.contains('free-text-block')) {
         multiSelectedDomBlocks.add(selectedDomBlock);
         selectDomBlock(null);
       }
@@ -12584,14 +12609,15 @@
         selectEditorImage(null);
       }
 
-      if (shapeBox) {
-        const sid = shapeBox.dataset.shapeId;
+      if (hit.kind === 'shape') {
+        const sid = hit.shape.id;
         if (multiSelectedShapeIds.has(sid)) {
           multiSelectedShapeIds.delete(sid);
         } else {
           multiSelectedShapeIds.add(sid);
         }
-      } else if (domEl) {
+      } else if (hit.kind === 'dom') {
+        const domEl = hit.el;
         if (multiSelectedDomBlocks.has(domEl)) {
           multiSelectedDomBlocks.delete(domEl);
           domEl.classList.remove('dom-block-multi-selected');
@@ -12609,13 +12635,17 @@
       }
     }, true);
 
-    // Arrastar qualquer elemento de uma multi-seleção move TODOS juntos como um só corpo
+    // Arrastar QUALQUER elemento de uma multi-seleção move TODOS juntos como um só corpo
     document.addEventListener('pointerdown', (e) => {
       if (e.button !== 0 || e.ctrlKey || e.metaKey || getTotalMultiSelectedCount() < 2) return;
-      const shapeBox = e.target.closest('.shape-box');
-      const domEl = e.target.closest('.dom-block-multi-selected');
-      if (!shapeBox && !domEl) {
-        if (!e.target.closest('.marquee-select-box') && !e.shiftKey) {
+      if (e.target.closest('button, input, textarea, select, [role="dialog"], .shape-handle, .shape-rotate-handle, .image-resize-handle, .shape-floating-toolbar, .marquee-select-box')) return;
+
+      const hit = hitTestMultiSelectableAtPoint(e);
+      const hitSelectedShape = hit && hit.kind === 'shape' && multiSelectedShapeIds.has(hit.shape.id);
+      const hitSelectedDom = hit && hit.kind === 'dom' && multiSelectedDomBlocks.has(hit.el);
+
+      if (!hitSelectedShape && !hitSelectedDom) {
+        if (!e.shiftKey) {
           clearMultiSelection();
         }
         return;
@@ -12666,6 +12696,7 @@
       };
       e.preventDefault();
       e.stopPropagation();
+      e.stopImmediatePropagation();
       window.addEventListener('pointermove', onMove);
       window.addEventListener('pointerup', onUp);
     }, true);
