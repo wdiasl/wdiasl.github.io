@@ -11485,6 +11485,7 @@
     // ==========================================
     // Sincronia com Google Drive (OAuth Client ID / GIS)
     // ==========================================
+    const DEFAULT_GDRIVE_CLIENT_ID = '574004331680-lnn6jvsruclikb3aciierkfskijp2ent.apps.googleusercontent.com';
     const GDRIVE_CFG_KEY = 'organizador_pessoal_gdrive_cfg_v1';
     const GDRIVE_FILE_NAME = 'organizador_pessoal_sync.json';
     const GDRIVE_SCOPE = 'https://www.googleapis.com/auth/drive.file';
@@ -11516,7 +11517,7 @@
           const parsed = JSON.parse(raw);
           if (parsed && typeof parsed === 'object') {
             return {
-              clientId: String(parsed.clientId || '').trim(),
+              clientId: String(parsed.clientId || '').trim() || DEFAULT_GDRIVE_CLIENT_ID,
               fileId: String(parsed.fileId || '').trim(),
               autoSync: parsed.autoSync !== false,
               lastSync: String(parsed.lastSync || '')
@@ -11524,7 +11525,7 @@
           }
         }
       } catch (err) {}
-      return { clientId: '', fileId: '', autoSync: true, lastSync: '' };
+      return { clientId: DEFAULT_GDRIVE_CLIENT_ID, fileId: '', autoSync: true, lastSync: '' };
     }
 
     function saveGdriveConfig(patch) {
