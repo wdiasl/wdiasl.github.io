@@ -258,6 +258,12 @@
       -webkit-box-decoration-break: clone;
     }
 
+    /* Permite ver imediatamente a nova cor aplicada (fonte, fundo ou marca-texto) sem a máscara azul da seleção */
+    #workspace-canvas.preview-applied-color ::selection {
+      background-color: transparent !important;
+      color: inherit !important;
+    }
+
     html.dark .inline-highlight-span[data-hl-color="bl"],
     html.dark .inline-highlight-span[data-hl-color="bl4"] {
       box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.25);
@@ -5912,6 +5918,30 @@
       updateFormatToolbarState();
     }
 
+    let justAppliedColorPreview = false;
+    function activateColorPreview() {
+      if (!workspaceCanvas) return;
+      justAppliedColorPreview = true;
+      workspaceCanvas.classList.add('preview-applied-color');
+      setTimeout(() => {
+        justAppliedColorPreview = false;
+      }, 60);
+    }
+    function clearColorPreview() {
+      if (justAppliedColorPreview || !workspaceCanvas) return;
+      workspaceCanvas.classList.remove('preview-applied-color');
+    }
+    if (workspaceCanvas) {
+      workspaceCanvas.addEventListener('pointerdown', clearColorPreview, true);
+    }
+    document.addEventListener('selectionchange', () => {
+      if (!justAppliedColorPreview) clearColorPreview();
+    });
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Shift' || e.key === 'Control' || e.key === 'Alt' || e.key === 'Meta') return;
+      clearColorPreview();
+    }, true);
+
     function applyTextColor(colorValue) {
       const ctx = ensureEditorRangeForFormatting();
       if (!ctx) return;
@@ -5926,6 +5956,7 @@
         document.execCommand('foreColor', false, colorValue);
       }
       cleanupEmptyFontSpans(host);
+      activateColorPreview();
       saveEditorSelection();
       saveCurrentPageContent();
       updateFormatToolbarState();
@@ -5941,6 +5972,7 @@
       const cmd = document.queryCommandSupported('hiliteColor') ? 'hiliteColor' : 'backColor';
       document.execCommand(cmd, false, colorValue === 'transparent' ? 'transparent' : colorValue);
       cleanupEmptyFontSpans(host);
+      activateColorPreview();
       saveEditorSelection();
       saveCurrentPageContent();
       updateFormatToolbarState();
@@ -13181,6 +13213,7 @@
         sel.addRange(nextRange);
       }
       normalizeDecorSpanFontSizes(host);
+      activateColorPreview();
       if (editingShapeTextId) {
         const sh = getCurrentShapes().find((s) => s.id === editingShapeTextId);
         if (sh) {
