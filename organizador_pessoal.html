@@ -258,10 +258,14 @@
       -webkit-box-decoration-break: clone;
     }
 
-    /* Permite ver imediatamente a nova cor aplicada (fonte, fundo ou marca-texto) sem a máscara azul da seleção */
-    #workspace-canvas.preview-applied-color ::selection {
-      background-color: transparent !important;
-      color: inherit !important;
+    /* Mantém sempre a cor original da fonte ao selecionar qualquer trecho (nunca força branco) */
+    #workspace-canvas ::selection {
+      background-color: rgba(59, 130, 246, 0.22);
+      color: inherit;
+    }
+    html.dark #workspace-canvas ::selection {
+      background-color: rgba(96, 165, 250, 0.28);
+      color: inherit;
     }
 
     html.dark .inline-highlight-span[data-hl-color="bl"],
@@ -5918,30 +5922,6 @@
       updateFormatToolbarState();
     }
 
-    let justAppliedColorPreview = false;
-    function activateColorPreview() {
-      if (!workspaceCanvas) return;
-      justAppliedColorPreview = true;
-      workspaceCanvas.classList.add('preview-applied-color');
-      setTimeout(() => {
-        justAppliedColorPreview = false;
-      }, 60);
-    }
-    function clearColorPreview() {
-      if (justAppliedColorPreview || !workspaceCanvas) return;
-      workspaceCanvas.classList.remove('preview-applied-color');
-    }
-    if (workspaceCanvas) {
-      workspaceCanvas.addEventListener('pointerdown', clearColorPreview, true);
-    }
-    document.addEventListener('selectionchange', () => {
-      if (!justAppliedColorPreview) clearColorPreview();
-    });
-    document.addEventListener('keydown', (e) => {
-      if (e.key === 'Shift' || e.key === 'Control' || e.key === 'Alt' || e.key === 'Meta') return;
-      clearColorPreview();
-    }, true);
-
     function applyTextColor(colorValue) {
       const ctx = ensureEditorRangeForFormatting();
       if (!ctx) return;
@@ -5956,7 +5936,6 @@
         document.execCommand('foreColor', false, colorValue);
       }
       cleanupEmptyFontSpans(host);
-      activateColorPreview();
       saveEditorSelection();
       saveCurrentPageContent();
       updateFormatToolbarState();
@@ -5972,7 +5951,6 @@
       const cmd = document.queryCommandSupported('hiliteColor') ? 'hiliteColor' : 'backColor';
       document.execCommand(cmd, false, colorValue === 'transparent' ? 'transparent' : colorValue);
       cleanupEmptyFontSpans(host);
-      activateColorPreview();
       saveEditorSelection();
       saveCurrentPageContent();
       updateFormatToolbarState();
@@ -11699,16 +11677,18 @@
           return;
         }
 
-        const startX = e.clientX;
-        const startY = e.clientY;
+        const z = typeof getPageZoom === 'function' ? getPageZoom() : 1;
+        const tracker = createScrollAwareDragTracker(e);
         const canvasRect = workspaceCanvas.getBoundingClientRect();
         const itemRect = clickedToggleItem.getBoundingClientRect();
-        const origLeft = clickedToggleItem.getAttribute('data-free-pos') === 'true'
+        const itemW = itemRect.width / z;
+        const itemH = itemRect.height / z;
+        const origLeft = (clickedToggleItem.getAttribute('data-free-pos') === 'true' && clickedToggleItem.parentElement === pageEditor)
           ? (parseFloat(clickedToggleItem.style.left) || 0)
-          : (itemRect.left - canvasRect.left);
-        const origTop = clickedToggleItem.getAttribute('data-free-pos') === 'true'
+          : ((itemRect.left - canvasRect.left) / z);
+        const origTop = (clickedToggleItem.getAttribute('data-free-pos') === 'true' && clickedToggleItem.parentElement === pageEditor)
           ? (parseFloat(clickedToggleItem.style.top) || 0)
-          : (itemRect.top - canvasRect.top);
+          : ((itemRect.top - canvasRect.top) / z);
         let moved = false;
 
         // Previne foco automático no clique simples para que duplo clique entre em edição
@@ -11716,30 +11696,39 @@
         if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
 
         const onMove = (ev) => {
-          const dx = ev.clientX - startX;
-          const dy = ev.clientY - startY;
+          const { dx, dy } = tracker.getDelta(ev);
           if (!moved && Math.hypot(dx, dy) < 4) return;
           if (!moved) {
             moved = true;
+            // Garante que o toggle fique diretamente em #page-editor para que left/top usem sempre o mesmo sistema de coordenadas
+            if (clickedToggleItem.parentElement && clickedToggleItem.parentElement !== pageEditor) {
+              const oldList = clickedToggleItem.closest('.smart-list');
+              pageEditor.appendChild(clickedToggleItem);
+              if (oldList && oldList !== pageEditor && oldList.querySelectorAll('.smart-list-item, .smart-toggle-item').length === 0) {
+                oldList.remove();
+              }
+            }
             clickedToggleItem.setAttribute('data-free-pos', 'true');
             clickedToggleItem.classList.add('dragging');
           }
           const snapped = applyMagneticSnap(
             Math.max(0, Math.round(origLeft + dx)),
             Math.max(0, Math.round(origTop + dy)),
-            itemRect.width,
-            itemRect.height,
+            itemW,
+            itemH,
             null,
             clickedToggleItem
           );
           clickedToggleItem.style.left = `${snapped.x}px`;
           clickedToggleItem.style.top = `${snapped.y}px`;
-          ensureHorizontalCanvasSpace(snapped.x + itemRect.width, snapped.y + itemRect.height);
+          ensureHorizontalCanvasSpace(snapped.x + itemW, snapped.y + itemH);
         };
+        const unbindScroll = tracker.bindScroll(() => onMove(null));
 
         const onUp = () => {
           window.removeEventListener('pointermove', onMove);
           window.removeEventListener('pointerup', onUp);
+          unbindScroll();
           clearSnapGuides();
           if (moved) {
             clickedToggleItem.classList.remove('dragging');
@@ -13213,7 +13202,6 @@
         sel.addRange(nextRange);
       }
       normalizeDecorSpanFontSizes(host);
-      activateColorPreview();
       if (editingShapeTextId) {
         const sh = getCurrentShapes().find((s) => s.id === editingShapeTextId);
         if (sh) {
