@@ -12541,6 +12541,8 @@
     let gdriveSyncing = false;
     let gdriveAutoSyncTimer = null;
     let gdriveSuppressAutoSync = false;
+    let gdriveRefreshTimer = null;
+    let gdriveSilentPromise = null;
 
     function loadGdriveConfig() {
       try {
@@ -12552,12 +12554,25 @@
               clientId: String(parsed.clientId || '').trim() || DEFAULT_GDRIVE_CLIENT_ID,
               fileId: String(parsed.fileId || '').trim(),
               autoSync: parsed.autoSync !== false,
-              lastSync: String(parsed.lastSync || '')
+              lastSync: String(parsed.lastSync || ''),
+              keepConnected: parsed.keepConnected === true,
+              accessToken: String(parsed.accessToken || ''),
+              tokenExpiresAt: Number(parsed.tokenExpiresAt) || 0,
+              emailHint: String(parsed.emailHint || '')
             };
           }
         }
       } catch (err) {}
-      return { clientId: DEFAULT_GDRIVE_CLIENT_ID, fileId: '', autoSync: true, lastSync: '' };
+      return {
+        clientId: DEFAULT_GDRIVE_CLIENT_ID,
+        fileId: '',
+        autoSync: true,
+        lastSync: '',
+        keepConnected: false,
+        accessToken: '',
+        tokenExpiresAt: 0,
+        emailHint: ''
+      };
     }
 
     function saveGdriveConfig(patch) {
@@ -12566,6 +12581,50 @@
         localStorage.setItem(GDRIVE_CFG_KEY, JSON.stringify(next));
       } catch (err) {}
       return next;
+    }
+
+    // Restaura token salvo para permanecer conectado após recarregar ou reabrir o app
+    (function restoreGdriveToken() {
+      const cfg = loadGdriveConfig();
+      if (cfg.keepConnected && cfg.accessToken && Date.now() < cfg.tokenExpiresAt - 15000) {
+        gdriveAccessToken = cfg.accessToken;
+        gdriveTokenExpiresAt = cfg.tokenExpiresAt;
+      }
+    })();
+
+    function scheduleGdriveSilentRefresh() {
+      clearTimeout(gdriveRefreshTimer);
+      const cfg = loadGdriveConfig();
+      if (!cfg.keepConnected || location.protocol === 'file:') return;
+      const msLeft = gdriveTokenExpiresAt - Date.now();
+      const delay = Math.max(5000, msLeft - 120000);
+      gdriveRefreshTimer = setTimeout(() => {
+        if (loadGdriveConfig().keepConnected) {
+          trySilentGdriveReconnect();
+        }
+      }, delay);
+    }
+
+    async function trySilentGdriveReconnect() {
+      const cfg = loadGdriveConfig();
+      if (!cfg.keepConnected || location.protocol === 'file:') return false;
+      if (gdriveSilentPromise) return gdriveSilentPromise;
+      gdriveSilentPromise = (async () => {
+        try {
+          if (!window.google || !google.accounts || !google.accounts.oauth2) {
+            return false;
+          }
+          await requestGdriveAccessToken('', { silent: true });
+          updateGdriveUI();
+          return true;
+        } catch (err) {
+          console.warn('Renovação silenciosa do Google adiada:', err && err.message ? err.message : err);
+          return false;
+        } finally {
+          gdriveSilentPromise = null;
+        }
+      })();
+      return gdriveSilentPromise;
     }
 
     function isGdriveConnected() {
@@ -12609,10 +12668,10 @@
 
       const connected = isGdriveConnected();
       if (!gdriveSyncing) {
-        setGdriveStatus(connected ? 'connected' : 'idle', connected ? 'Conectado' : 'Desconectado');
+        setGdriveStatus(connected ? 'connected' : 'idle', connected ? 'Conectado' : (cfg.keepConnected ? 'Reconectando...' : 'Desconectado'));
       }
       if (gdriveConnectBtn) gdriveConnectBtn.classList.toggle('hidden', connected);
-      if (gdriveDisconnectBtn) gdriveDisconnectBtn.classList.toggle('hidden', !connected);
+      if (gdriveDisconnectBtn) gdriveDisconnectBtn.classList.toggle('hidden', !connected && !cfg.keepConnected);
       if (gdrivePushBtn) gdrivePushBtn.classList.toggle('hidden', !connected);
       if (gdrivePullBtn) gdrivePullBtn.classList.toggle('hidden', !connected);
     }
@@ -12629,12 +12688,25 @@
       return gdriveTokenClient;
     }
 
-    function requestGdriveAccessToken(promptMode = 'consent') {
+    async function fetchAndSaveGdriveEmailHint(token) {
+      try {
+        const res = await fetch('https://www.googleapis.com/drive/v3/about?fields=user(emailAddress)', {
+          headers: { Authorization: `Bearer ${token}` }
+        });
+        if (!res.ok) return;
+        const data = await res.json();
+        const email = data && data.user && data.user.emailAddress ? String(data.user.emailAddress) : '';
+        if (email) saveGdriveConfig({ emailHint: email });
+      } catch (err) {}
+    }
+
+    function requestGdriveAccessToken(promptMode = 'consent', { silent = false } = {}) {
       return new Promise((resolve, reject) => {
         if (location.protocol === 'file:') {
           return reject(new Error('Google OAuth exige https:// ou http://localhost.'));
         }
-        const rawId = gdriveClientIdInput ? gdriveClientIdInput.value.trim() : loadGdriveConfig().clientId;
+        const cfg = loadGdriveConfig();
+        const rawId = gdriveClientIdInput ? gdriveClientIdInput.value.trim() : cfg.clientId;
         if (!rawId) {
           return reject(new Error('Informe o Google OAuth Client ID antes de conectar.'));
         }
@@ -12655,25 +12727,44 @@
           gdriveAccessToken = resp.access_token;
           const ttlSec = Number(resp.expires_in) || 3500;
           gdriveTokenExpiresAt = Date.now() + ttlSec * 1000;
+          saveGdriveConfig({
+            keepConnected: true,
+            accessToken: gdriveAccessToken,
+            tokenExpiresAt: gdriveTokenExpiresAt
+          });
+          scheduleGdriveSilentRefresh();
+          if (!silent || !cfg.emailHint) {
+            fetchAndSaveGdriveEmailHint(gdriveAccessToken);
+          }
           resolve(gdriveAccessToken);
         };
         client.error_callback = (err) => {
           reject(new Error((err && err.message) || 'Janela de login fechada ou bloqueada.'));
         };
-        client.requestAccessToken({ prompt: promptMode });
+        const reqOpts = { prompt: promptMode };
+        if (cfg.emailHint) reqOpts.hint = cfg.emailHint;
+        client.requestAccessToken(reqOpts);
       });
     }
 
-    async function gdriveFetch(url, options = {}) {
+    async function gdriveFetch(url, options = {}, retried = false) {
       if (!isGdriveConnected()) {
-        throw new Error('Sessão Google expirada. Clique em Conectar com Google.');
+        const renewed = await trySilentGdriveReconnect();
+        if (!renewed) {
+          throw new Error('Sessão Google expirada. Clique em Conectar com Google.');
+        }
       }
       const headers = new Headers(options.headers || {});
       headers.set('Authorization', `Bearer ${gdriveAccessToken}`);
       const res = await fetch(url, { ...options, headers });
-      if (res.status === 401) {
+      if (res.status === 401 && !retried) {
         gdriveAccessToken = null;
         gdriveTokenExpiresAt = 0;
+        saveGdriveConfig({ accessToken: '', tokenExpiresAt: 0 });
+        const renewed = await trySilentGdriveReconnect();
+        if (renewed) {
+          return gdriveFetch(url, options, true);
+        }
         updateGdriveUI();
         throw new Error('Sessão Google expirada. Reconecte para continuar.');
       }
@@ -12825,7 +12916,8 @@
       gdriveConnectBtn.addEventListener('click', async () => {
         try {
           setGdriveStatus('syncing', 'Conectando...');
-          await requestGdriveAccessToken('consent');
+          const promptMode = loadGdriveConfig().keepConnected ? '' : 'consent';
+          await requestGdriveAccessToken(promptMode);
           updateGdriveUI();
           showToast('Conectado ao Google Drive!');
         } catch (err) {
@@ -12841,6 +12933,13 @@
         gdriveAccessToken = null;
         gdriveTokenExpiresAt = 0;
         clearTimeout(gdriveAutoSyncTimer);
+        clearTimeout(gdriveRefreshTimer);
+        saveGdriveConfig({
+          keepConnected: false,
+          accessToken: '',
+          tokenExpiresAt: 0,
+          emailHint: ''
+        });
         if (token && window.google && google.accounts && google.accounts.oauth2) {
           try {
             google.accounts.oauth2.revoke(token, () => {});
@@ -12857,6 +12956,28 @@
       gdrivePullBtn.addEventListener('click', () => pullFromGoogleDrive({ silent: false }));
     }
     updateGdriveUI();
+
+    // Mantém sessão ativa: agenda renovação ou tenta reconectar silenciosamente assim que a biblioteca Google carregar
+    (function bootstrapGdrivePersistence() {
+      const cfg = loadGdriveConfig();
+      if (!cfg.keepConnected || location.protocol === 'file:') return;
+      if (isGdriveConnected()) {
+        scheduleGdriveSilentRefresh();
+        return;
+      }
+      let attempts = 0;
+      const tryWhenReady = () => {
+        if (!loadGdriveConfig().keepConnected || isGdriveConnected()) return;
+        if (window.google && google.accounts && google.accounts.oauth2) {
+          trySilentGdriveReconnect();
+          return;
+        }
+        if (attempts++ < 20) {
+          setTimeout(tryWhenReady, 1000);
+        }
+      };
+      setTimeout(tryWhenReady, 400);
+    })();
 
     // ==========================================
     // Configurações & Alinhamento Magnético
