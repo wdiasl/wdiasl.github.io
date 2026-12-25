@@ -4011,6 +4011,9 @@
     function toggleTheme() {
       const next = currentTheme === 'dark' ? 'light' : 'dark';
       applyTheme(next);
+      if (typeof renderShapes === 'function' && workspaceCanvas) {
+        renderShapes();
+      }
       try {
         localStorage.setItem(THEME_STORAGE_KEY, next);
       } catch (err) {
@@ -7470,6 +7473,13 @@
       } catch (err) {}
     }
 
+    function resolveShapeColor(val) {
+      if (val === 'adaptive') {
+        return document.documentElement.classList.contains('dark') ? '#ffffff' : '#111827';
+      }
+      return val;
+    }
+
     function normalizeShapeProps(shape) {
       const baseColor = shape.color || '#3b82f6';
       const fallbackHtml = (typeof shape.text === 'string' && shape.text) ? escapePlainTextToHtml(shape.text) : '';
@@ -7477,7 +7487,7 @@
         bgColor: shape.bgColor !== undefined ? shape.bgColor : baseColor,
         borderColor: shape.borderColor !== undefined ? shape.borderColor : baseColor,
         borderStyle: shape.borderStyle || 'solid',
-        fillOpacity: Number.isFinite(Number(shape.fillOpacity)) ? Number(shape.fillOpacity) : 100,
+        fillOpacity: Number.isFinite(Number(shape.fillOpacity)) ? Number(shape.fillOpacity) : 85,
         borderWidth: Number.isFinite(Number(shape.borderWidth)) ? Number(shape.borderWidth) : 3,
         cornerRadius: Number.isFinite(Number(shape.cornerRadius))
           ? Number(shape.cornerRadius)
@@ -7575,9 +7585,9 @@
         h: defaultH,
         color: '#3b82f6',
         bgColor: '#3b82f6',
-        borderColor: '#3b82f6',
+        borderColor: 'adaptive',
         borderStyle: 'solid',
-        fillOpacity: 100,
+        fillOpacity: 85,
         borderWidth: 3,
         cornerRadius: type === 'rounded-rect' ? 16 : 2,
         ovalRatio: 0,
@@ -7669,6 +7679,22 @@
       });
       shapeBgColorPalette.appendChild(transparentBtn);
 
+      const adaptiveBgBtn = document.createElement('button');
+      adaptiveBgBtn.type = 'button';
+      adaptiveBgBtn.title = 'Preto/Branco (adaptativo ao tema)';
+      adaptiveBgBtn.setAttribute('aria-label', 'Fundo preto/branco adaptativo');
+      adaptiveBgBtn.className = `w-5 h-5 rounded-full border border-gray-300 dark:border-gray-600 cursor-pointer transition-transform ${props.bgColor === 'adaptive' ? 'ring-2 ring-blue-500 ring-offset-1 dark:ring-offset-[#363840] scale-110' : 'hover:scale-105'}`;
+      adaptiveBgBtn.style.background = 'linear-gradient(135deg, #111827 50%, #ffffff 50%)';
+      adaptiveBgBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        shape.bgColor = 'adaptive';
+        shape.color = 'adaptive';
+        saveShapes();
+        renderShapes();
+        renderShapeStylePopover(shape);
+      });
+      shapeBgColorPalette.appendChild(adaptiveBgBtn);
+
       SHAPE_COLOR_PRESETS.forEach((hex) => {
         const isSel = props.bgColor.toLowerCase() === hex.toLowerCase();
         const btn = document.createElement('button');
@@ -7694,7 +7720,8 @@
       customBgTrigger.innerHTML = '<span class="w-full h-full rounded-full bg-white dark:bg-[#363840] flex items-center justify-center text-gray-700 dark:text-gray-200 text-[10px] font-bold leading-none">+</span>';
       customBgTrigger.addEventListener('click', (e) => {
         e.stopPropagation();
-        shapeCustomBgInput.value = props.bgColor !== 'transparent' ? props.bgColor : '#3b82f6';
+        const curBg = resolveShapeColor(props.bgColor);
+        shapeCustomBgInput.value = curBg && curBg !== 'transparent' ? curBg : '#3b82f6';
         shapeCustomBgInput.click();
       });
       shapeBgColorPalette.appendChild(customBgTrigger);
@@ -7705,6 +7732,23 @@
 
       // Cor da borda / seta
       shapeBorderColorPalette.innerHTML = '';
+
+      const adaptiveBorderBtn = document.createElement('button');
+      adaptiveBorderBtn.type = 'button';
+      adaptiveBorderBtn.title = 'Preto/Branco (adaptativo ao tema)';
+      adaptiveBorderBtn.setAttribute('aria-label', 'Borda preto/branco adaptativa');
+      adaptiveBorderBtn.className = `w-5 h-5 rounded-full border border-gray-300 dark:border-gray-600 cursor-pointer transition-transform ${props.borderColor === 'adaptive' ? 'ring-2 ring-blue-500 ring-offset-1 dark:ring-offset-[#363840] scale-110' : 'hover:scale-105'}`;
+      adaptiveBorderBtn.style.background = 'linear-gradient(135deg, #111827 50%, #ffffff 50%)';
+      adaptiveBorderBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        shape.borderColor = 'adaptive';
+        if (shape.borderStyle === 'none') shape.borderStyle = 'solid';
+        saveShapes();
+        renderShapes();
+        renderShapeStylePopover(shape);
+      });
+      shapeBorderColorPalette.appendChild(adaptiveBorderBtn);
+
       SHAPE_COLOR_PRESETS.forEach((hex) => {
         const isSel = props.borderColor.toLowerCase() === hex.toLowerCase();
         const btn = document.createElement('button');
@@ -7730,7 +7774,8 @@
       customBorderTrigger.innerHTML = '<span class="w-full h-full rounded-full bg-white dark:bg-[#363840] flex items-center justify-center text-gray-700 dark:text-gray-200 text-[10px] font-bold leading-none">+</span>';
       customBorderTrigger.addEventListener('click', (e) => {
         e.stopPropagation();
-        shapeCustomBorderInput.value = props.borderColor || '#3b82f6';
+        const curBorder = resolveShapeColor(props.borderColor);
+        shapeCustomBorderInput.value = curBorder || '#3b82f6';
         shapeCustomBorderInput.click();
       });
       shapeBorderColorPalette.appendChild(customBorderTrigger);
@@ -7823,9 +7868,11 @@
 
     function renderShapeSvg(shape) {
       const p = normalizeShapeProps(shape);
-      const fill = p.bgColor === 'transparent' ? 'none' : p.bgColor;
-      const fillOpacity = p.bgColor === 'transparent' ? 0 : Math.max(0, Math.min(1, p.fillOpacity / 100));
-      const stroke = (p.borderStyle === 'none' || p.borderWidth <= 0) ? 'none' : p.borderColor;
+      const resolvedBg = resolveShapeColor(p.bgColor);
+      const resolvedBorder = resolveShapeColor(p.borderColor);
+      const fill = resolvedBg === 'transparent' ? 'none' : resolvedBg;
+      const fillOpacity = resolvedBg === 'transparent' ? 0 : Math.max(0, Math.min(1, p.fillOpacity / 100));
+      const stroke = (p.borderStyle === 'none' || p.borderWidth <= 0) ? 'none' : resolvedBorder;
       const strokeWidth = (p.borderStyle === 'none' || p.borderWidth <= 0) ? 0 : p.borderWidth;
       const dashAttr = p.borderStyle === 'dashed'
         ? 'stroke-dasharray="8 5"'
@@ -7835,7 +7882,7 @@
         const w = Math.max(40, shape.w || 200);
         const h = Math.max(30, shape.h || 64);
         const sw = Math.max(1, strokeWidth || 3);
-        const arrowColor = stroke === 'none' ? p.borderColor : stroke;
+        const arrowColor = stroke === 'none' ? resolvedBorder : stroke;
         const headSize = Math.max(12, sw * 2.8);
         const pullback = headSize * 0.72;
         const pad = Math.max(6, Math.min(w * 0.12, sw * 0.5 + 4));
@@ -8942,8 +8989,9 @@
 
       const p = normalizeShapeProps(shape);
       const sw = Math.max(1, p.borderStyle === 'none' ? 0 : p.borderWidth);
-      const stroke = p.borderStyle === 'none' ? 'none' : p.borderColor;
-      const lineColor = stroke === 'none' ? p.borderColor : stroke;
+      const resolvedBorder = resolveShapeColor(p.borderColor);
+      const stroke = p.borderStyle === 'none' ? 'none' : resolvedBorder;
+      const lineColor = stroke === 'none' ? resolvedBorder : stroke;
       const headSize = Math.max(12, (sw || 3) * 2.8);
       const pullback = headSize * 0.72;
       const dashAttr = p.borderStyle === 'dashed'
