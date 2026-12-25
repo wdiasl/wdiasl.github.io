@@ -3666,7 +3666,7 @@
     const LIST_STYLE_DEFAULTS = {
       bullet: { format: 'circle', color: 'blue' },
       numbered: { format: 'circle', color: 'violet' },
-      toggle: { format: 'callout', color: 'emerald' },
+      toggle: { format: 'callout', color: 'indigo' },
       todo: { format: 'square', color: 'indigo' }
     };
 
@@ -6774,9 +6774,11 @@
       closeAddMenus();
       closeFormatPopover();
 
-      // Garante que blocos legados já estejam normalizados ao abrir
-      const { format, color } = resolveStylishState(targetEl, category);
-      applyStylishAttributes(targetEl, category, format, color);
+      // Garante que blocos legados já estejam normalizados ao abrir (sem alterar a cor do toggle antes do usuário escolher)
+      if (category !== 'toggle' || targetEl.getAttribute('data-stylish') === 'true') {
+        const { format, color } = resolveStylishState(targetEl, category);
+        applyStylishAttributes(targetEl, category, format, color);
+      }
 
       activeListStyleTarget = { el: targetEl, category };
       renderListStylePopoverContent();
@@ -12436,15 +12438,6 @@
         e.stopPropagation();
         const toggleItem = toggleArrow.closest('.smart-toggle-item');
         if (toggleItem) {
-          if (toggleItem.getAttribute('data-stylish') !== 'true') {
-            toggleItem.setAttribute('data-stylish', 'true');
-            if (!toggleItem.getAttribute('data-style-format')) {
-              toggleItem.setAttribute('data-style-format', LIST_STYLE_DEFAULTS.toggle.format);
-            }
-            if (!toggleItem.getAttribute('data-style-color')) {
-              toggleItem.setAttribute('data-style-color', LIST_STYLE_DEFAULTS.toggle.color);
-            }
-          }
           openListStylePopover(toggleArrow, toggleItem, 'toggle');
         }
         return;
