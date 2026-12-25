@@ -7891,8 +7891,29 @@
     }
 
     // ==========================================
-    // Conexões dinâmicas entre elementos
+    // Conexões dinâmicas entre elementos (Perímetro real + Splines C1 suaves + Transição 60fps sem jumps)
     // ==========================================
+
+    const SHAPE_UV_POLYGONS = {
+      triangle: { uv: [[50, 4], [96, 96], [4, 96]], origin: [50, 65] },
+      diamond: { uv: [[50, 4], [96, 50], [50, 96], [4, 50]], origin: [50, 50] },
+      pentagon: { uv: [[50, 4], [96, 38], [78, 94], [22, 94], [4, 38]], origin: [50, 54] },
+      'hexagon-v': { uv: [[50, 4], [92, 27], [92, 73], [50, 96], [8, 73], [8, 27]], origin: [50, 50] },
+      'hexagon-h': { uv: [[27, 8], [73, 8], [96, 50], [73, 92], [27, 92], [4, 50]], origin: [50, 50] },
+      octagon: { uv: [[31, 4], [69, 4], [96, 31], [96, 69], [69, 96], [31, 96], [4, 69], [4, 31]], origin: [50, 50] },
+      'chamfered-rect': { uv: [[20, 4], [80, 4], [96, 20], [96, 80], [80, 96], [20, 96], [4, 80], [4, 20]], origin: [50, 50] },
+      'block-arrow': { uv: [[4, 26], [56, 26], [56, 6], [96, 50], [56, 94], [56, 74], [4, 74]], origin: [42, 50] }
+    };
+
+    const SPLINE10_S = [0, 1 / 9, 2 / 9, 1 / 3, 4 / 9, 5 / 9, 2 / 3, 7 / 9, 8 / 9, 1];
+    // Pesos que preservam colinearidade C1 exata em P1 (w[3]=(w[2]+w[4])/2) e P2 (w[6]=(w[5]+w[7])/2)
+    const SPLINE10_BOW_WEIGHTS = [0, 0.14, 0.56, 0.78, 1.0, 1.0, 0.78, 0.56, 0.14, 0];
+    const connectorAnimState = new Map();
+    let connectorAnimRafId = null;
+
+    function cloneSplinePts(pts) {
+      return pts.map((pt) => ({ x: pt.x, y: pt.y }));
+    }
 
     function ensureDomConnId(el) {
       if (!el) return null;
@@ -7928,6 +7949,79 @@
       return null;
     }
 
+    function buildRoundedRectUvPolygon(cr) {
+      const r = Math.max(0, Math.min(46, Number(cr) || 0));
+      if (r < 6) {
+        return [[2, 2], [98, 2], [98, 98], [2, 98]];
+      }
+      const k = r * 0.293; // r * (1 - cos(45°))
+      return [
+        [2 + r, 2], [98 - r, 2],
+        [98 - k, 2 + k], [98, 2 + r],
+        [98, 98 - r], [98 - k, 98 - k],
+        [98 - r, 98], [2 + r, 98],
+        [2 + k, 98 - k], [2, 98 - r],
+        [2, 2 + r], [2 + k, 2 + k]
+      ];
+    }
+
+    function getShapeSilhouette(shape) {
+      if (!shape || shape.type === 'connector') return null;
+      const p = normalizeShapeProps(shape);
+      const w = Math.max(4, Number(shape.w) || 100);
+      const h = Math.max(4, Number(shape.h) || 60);
+      const cx = (Number(shape.x) || 0) + w / 2;
+      const cy = (Number(shape.y) || 0) + h / 2;
+      const rotRad = ((Number(p.rotation) || 0) * Math.PI) / 180;
+      const cosR = Math.cos(rotRad);
+      const sinR = Math.sin(rotRad);
+
+      if (shape.type === 'circle') {
+        let rxPct = 48;
+        let ryPct = 48;
+        if (p.ovalRatio > 0) {
+          ryPct = Math.max(14, Math.round(48 * (1 - (p.ovalRatio / 50) * 0.65)));
+        } else if (p.ovalRatio < 0) {
+          rxPct = Math.max(14, Math.round(48 * (1 - (Math.abs(p.ovalRatio) / 50) * 0.65)));
+        }
+        const a = Math.max(4, (rxPct / 100) * w);
+        const b = Math.max(4, (ryPct / 100) * h);
+        const halfW = Math.hypot(a * cosR, b * sinR);
+        const halfH = Math.hypot(a * sinR, b * cosR);
+        return {
+          kind: 'ellipse',
+          cx, cy, w, h, a, b, rotRad, cosR, sinR,
+          originUV: [50, 50],
+          aabb: { left: cx - halfW, top: cy - halfH, right: cx + halfW, bottom: cy + halfH }
+        };
+      }
+
+      const spec = SHAPE_UV_POLYGONS[shape.type];
+      const uv = spec
+        ? spec.uv
+        : buildRoundedRectUvPolygon((shape.type === 'rect' || shape.type === 'rounded-rect') ? p.cornerRadius : 4);
+      const originUV = spec ? spec.origin : [50, 50];
+      const verts = [];
+      let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+      for (let i = 0; i < uv.length; i++) {
+        const lx = (uv[i][0] / 100 - 0.5) * w;
+        const ly = (uv[i][1] / 100 - 0.5) * h;
+        const wx = cx + lx * cosR - ly * sinR;
+        const wy = cy + lx * sinR + ly * cosR;
+        verts.push({ x: wx, y: wy });
+        if (wx < minX) minX = wx;
+        if (wy < minY) minY = wy;
+        if (wx > maxX) maxX = wx;
+        if (wy > maxY) maxY = wy;
+      }
+      return {
+        kind: 'polygon',
+        cx, cy, w, h, rotRad, cosR, sinR,
+        uv, originUV, verts,
+        aabb: { left: minX, top: minY, right: maxX, bottom: maxY }
+      };
+    }
+
     function getSideAnchor(rect, side, offset = 0.5) {
       const clamped = Number.isFinite(Number(offset)) ? Math.max(0.08, Math.min(0.92, Number(offset))) : 0.5;
       if (side === 'top') return { x: rect.x + rect.w * clamped, y: rect.y, nx: 0, ny: -1 };
@@ -7936,7 +8030,148 @@
       return { x: rect.x + rect.w, y: rect.y + rect.h * clamped, nx: 1, ny: 0 };
     }
 
-    function projectPointToElementEdge(mx, my, rect) {
+    function getConnectableAnchor(ref, rect, side, offset = 0.5) {
+      const clamped = Number.isFinite(Number(offset)) ? Math.max(0.08, Math.min(0.92, Number(offset))) : 0.5;
+      if (!ref || ref.kind !== 'shape') {
+        return getSideAnchor(rect, side, clamped);
+      }
+      const shape = getCurrentShapes().find((it) => it.id === ref.id);
+      const sil = shape ? getShapeSilhouette(shape) : null;
+      if (!sil) {
+        return getSideAnchor(rect, side, clamped);
+      }
+
+      let tu = 100, tv = clamped * 100, snx = 1, sny = 0;
+      if (side === 'top') { tu = clamped * 100; tv = 0; snx = 0; sny = -1; }
+      else if (side === 'bottom') { tu = clamped * 100; tv = 100; snx = 0; sny = 1; }
+      else if (side === 'left') { tu = 0; tv = clamped * 100; snx = -1; sny = 0; }
+
+      if (sil.kind === 'ellipse') {
+        const bx = (tu / 100 - 0.5) * sil.w;
+        const by = (tv / 100 - 0.5) * sil.h;
+        const k = 1 / Math.max(1e-6, Math.hypot(bx / sil.a, by / sil.b));
+        const lx = bx * k;
+        const ly = by * k;
+        let lnx = lx / (sil.a * sil.a);
+        let lny = ly / (sil.b * sil.b);
+        const nLen = Math.hypot(lnx, lny) || 1;
+        lnx /= nLen;
+        lny /= nLen;
+        return {
+          x: sil.cx + lx * sil.cosR - ly * sil.sinR,
+          y: sil.cy + lx * sil.sinR + ly * sil.cosR,
+          nx: lnx * sil.cosR - lny * sil.sinR,
+          ny: lnx * sil.sinR + lny * sil.cosR
+        };
+      }
+
+      const [ou, ov] = sil.originUV;
+      const du = tu - ou;
+      const dv = tv - ov;
+      let bestT = -1;
+      let hitU = tu;
+      let hitV = tv;
+      let hitA = null;
+      let hitB = null;
+      const uv = sil.uv;
+      for (let i = 0; i < uv.length; i++) {
+        const A = uv[i];
+        const B = uv[(i + 1) % uv.length];
+        const eu = B[0] - A[0];
+        const ev = B[1] - A[1];
+        const denom = du * ev - dv * eu;
+        if (Math.abs(denom) < 1e-6) continue;
+        const au = A[0] - ou;
+        const av = A[1] - ov;
+        const t = (au * ev - av * eu) / denom;
+        const s = (au * dv - av * du) / denom;
+        if (t > 0 && s >= -1e-4 && s <= 1 + 1e-4 && t > bestT) {
+          bestT = t;
+          hitU = ou + t * du;
+          hitV = ov + t * dv;
+          hitA = A;
+          hitB = B;
+        }
+      }
+
+      const lx = (hitU / 100 - 0.5) * sil.w;
+      const ly = (hitV / 100 - 0.5) * sil.h;
+      let lnx = snx;
+      let lny = sny;
+      if (hitA && hitB) {
+        const ex = ((hitB[0] - hitA[0]) / 100) * sil.w;
+        const ey = ((hitB[1] - hitA[1]) / 100) * sil.h;
+        let enx = ey;
+        let eny = -ex;
+        const ox = (ou / 100 - 0.5) * sil.w;
+        const oy = (ov / 100 - 0.5) * sil.h;
+        if (enx * (lx - ox) + eny * (ly - oy) < 0) {
+          enx = -enx;
+          eny = -eny;
+        }
+        const eLen = Math.hypot(enx, eny) || 1;
+        enx /= eLen;
+        eny /= eLen;
+        // Combina normal real da face inclinada com a orientação do lado para saída orgânica
+        lnx = enx * 0.76 + snx * 0.24;
+        lny = eny * 0.76 + sny * 0.24;
+        const bLen = Math.hypot(lnx, lny) || 1;
+        lnx /= bLen;
+        lny /= bLen;
+      }
+
+      return {
+        x: sil.cx + lx * sil.cosR - ly * sil.sinR,
+        y: sil.cy + lx * sil.sinR + ly * sil.cosR,
+        nx: lnx * sil.cosR - lny * sil.sinR,
+        ny: lnx * sil.sinR + lny * sil.cosR
+      };
+    }
+
+    function projectPointToElementEdge(mx, my, rect, ref = null) {
+      if (ref && ref.kind === 'shape') {
+        const shape = getCurrentShapes().find((it) => it.id === ref.id);
+        const sil = shape ? getShapeSilhouette(shape) : null;
+        if (sil) {
+          const dx = mx - sil.cx;
+          const dy = my - sil.cy;
+          const lx = dx * sil.cosR + dy * sil.sinR;
+          const ly = -dx * sil.sinR + dy * sil.cosR;
+          const mu = (lx / sil.w + 0.5) * 100;
+          const mv = (ly / sil.h + 0.5) * 100;
+          const [ou, ov] = sil.originUV;
+          const du = mu - ou;
+          const dv = mv - ov;
+          if (Math.hypot(du, dv) > 1e-3) {
+            const hits = [];
+            if (du > 1e-5) {
+              const t = (100 - ou) / du;
+              const v = ov + t * dv;
+              if (v >= -0.01 && v <= 100.01) hits.push({ t, side: 'right', offset: v / 100 });
+            } else if (du < -1e-5) {
+              const t = (0 - ou) / du;
+              const v = ov + t * dv;
+              if (v >= -0.01 && v <= 100.01) hits.push({ t, side: 'left', offset: v / 100 });
+            }
+            if (dv > 1e-5) {
+              const t = (100 - ov) / dv;
+              const u = ou + t * du;
+              if (u >= -0.01 && u <= 100.01) hits.push({ t, side: 'bottom', offset: u / 100 });
+            } else if (dv < -1e-5) {
+              const t = (0 - ov) / dv;
+              const u = ou + t * du;
+              if (u >= -0.01 && u <= 100.01) hits.push({ t, side: 'top', offset: u / 100 });
+            }
+            if (hits.length > 0) {
+              hits.sort((a, b) => a.t - b.t);
+              return {
+                side: hits[0].side,
+                offset: Math.max(0.08, Math.min(0.92, Number(hits[0].offset.toFixed(3))))
+              };
+            }
+          }
+        }
+      }
       const clampX = Math.max(rect.x, Math.min(rect.x + rect.w, mx));
       const clampY = Math.max(rect.y, Math.min(rect.y + rect.h, my));
       const edges = [
@@ -7967,7 +8202,7 @@
         const cr = workspaceCanvas.getBoundingClientRect();
         const mx = (ev.clientX - cr.left) / z;
         const my = (ev.clientY - cr.top) / z;
-        const proj = projectPointToElementEdge(mx, my, rect);
+        const proj = projectPointToElementEdge(mx, my, rect, ref);
         ref.side = proj.side;
         ref.offset = proj.offset;
         renderShapes();
@@ -7983,24 +8218,38 @@
       window.addEventListener('pointerup', onUp);
     }
 
-    function pickAutoTargetSide(fromPt, toRect) {
+    function pickAutoTargetSide(fromPt, toRect, toRef = null, prevSide = null) {
       const sides = ['top', 'right', 'bottom', 'left'];
-      let best = 'left';
-      let bestDist = Infinity;
+      let best = prevSide && sides.includes(prevSide) ? prevSide : 'left';
+      let bestScore = Infinity;
       sides.forEach((side) => {
-        const a = getSideAnchor(toRect, side);
-        const d = Math.hypot(a.x - fromPt.x, a.y - fromPt.y);
-        if (d < bestDist) {
-          bestDist = d;
+        const a = getConnectableAnchor(toRef, toRect, side, 0.5);
+        // Histerese de 22px evita flickers/saltos em diagonais de 45°
+        const hysteresisBonus = (side === prevSide) ? -22 : 0;
+        const d = Math.hypot(a.x - fromPt.x, a.y - fromPt.y) + hysteresisBonus;
+        if (d < bestScore) {
+          bestScore = d;
           best = side;
         }
       });
       return best;
     }
 
+    function buildObstacleFromRef(ref, rect) {
+      if (!rect) return null;
+      if (ref && ref.kind === 'shape') {
+        const s = getCurrentShapes().find((it) => it.id === ref.id);
+        const sil = s ? getShapeSilhouette(s) : null;
+        if (sil) return sil;
+      }
+      return {
+        kind: 'box',
+        aabb: { left: rect.x, top: rect.y, right: rect.x + rect.w, bottom: rect.y + rect.h }
+      };
+    }
+
     function getConnectorObstacles(shape) {
-      const obstacles = [];
-      const pad = 16;
+      const external = [];
       const fromKind = shape.fromRef && shape.fromRef.kind;
       const fromId = shape.fromRef && shape.fromRef.id;
       const toKind = shape.toRef && shape.toRef.kind;
@@ -8010,17 +8259,12 @@
         if (!s || s.type === 'connector') return;
         if (fromKind === 'shape' && s.id === fromId) return;
         if (toKind === 'shape' && s.id === toId) return;
-        const w = s.w || 100;
-        const h = s.h || 60;
-        obstacles.push({
-          left: (s.x || 0) - pad,
-          top: (s.y || 0) - pad,
-          right: (s.x || 0) + w + pad,
-          bottom: (s.y || 0) + h + pad
-        });
+        const sil = getShapeSilhouette(s);
+        if (sil) external.push(sil);
       });
 
       if (workspaceCanvas && pageEditor) {
+        const z = typeof getPageZoom === 'function' ? getPageZoom() : 1;
         const canvasRect = workspaceCanvas.getBoundingClientRect();
         const doms = pageEditor.querySelectorAll(
           '.smart-toggle-item[data-free-pos="true"], .smart-table-block, .text-box-block, img[style*="position: absolute"]'
@@ -8030,289 +8274,570 @@
           if (cid && ((fromKind === 'dom' && cid === fromId) || (toKind === 'dom' && cid === toId))) return;
           const r = el.getBoundingClientRect();
           if (r.width < 4 || r.height < 4) return;
-          obstacles.push({
-            left: (r.left - canvasRect.left) - pad,
-            top: (r.top - canvasRect.top) - pad,
-            right: (r.right - canvasRect.left) + pad,
-            bottom: (r.bottom - canvasRect.top) + pad
+          const left = (r.left - canvasRect.left) / z;
+          const top = (r.top - canvasRect.top) / z;
+          const right = (r.right - canvasRect.left) / z;
+          const bottom = (r.bottom - canvasRect.top) / z;
+          external.push({
+            kind: 'box',
+            aabb: { left, top, right, bottom }
           });
         });
       }
-      return obstacles;
+      return external;
     }
 
-    function pointInsideRect(x, y, r) {
-      return x > r.left && x < r.right && y > r.top && y < r.bottom;
-    }
-
-    function segmentIntersectsRect(a, b, r) {
-      const steps = 16;
-      for (let i = 1; i < steps; i++) {
-        const t = i / steps;
-        const x = a.x + (b.x - a.x) * t;
-        const y = a.y + (b.y - a.y) * t;
-        if (pointInsideRect(x, y, r)) return true;
+    function signedDistToObstacle(px, py, obs, maxCheckDist = 40) {
+      if (!obs || !obs.aabb) return Infinity;
+      const b = obs.aabb;
+      if (px < b.left - maxCheckDist || px > b.right + maxCheckDist || py < b.top - maxCheckDist || py > b.bottom + maxCheckDist) {
+        return Infinity;
       }
-      return false;
+      if (obs.kind === 'box') {
+        const dx = Math.max(b.left - px, 0, px - b.right);
+        const dy = Math.max(b.top - py, 0, py - b.bottom);
+        if (dx > 0 || dy > 0) return Math.hypot(dx, dy);
+        return -Math.min(px - b.left, b.right - px, py - b.top, b.bottom - py);
+      }
+      if (obs.kind === 'ellipse') {
+        const wx = px - obs.cx;
+        const wy = py - obs.cy;
+        const lx = wx * obs.cosR + wy * obs.sinR;
+        const ly = -wx * obs.sinR + wy * obs.cosR;
+        const q = Math.hypot(lx / obs.a, ly / obs.b);
+        if (q < 1e-4) return -Math.min(obs.a, obs.b);
+        const rimDist = Math.hypot(lx / q, ly / q);
+        return (q - 1) * rimDist;
+      }
+      if (obs.kind === 'polygon' && obs.verts && obs.verts.length >= 3) {
+        const verts = obs.verts;
+        let inside = false;
+        let minEdgeDist = Infinity;
+        for (let i = 0, j = verts.length - 1; i < verts.length; j = i++) {
+          const vi = verts[i];
+          const vj = verts[j];
+          if (((vi.y > py) !== (vj.y > py)) && (px < ((vj.x - vi.x) * (py - vi.y)) / ((vj.y - vi.y) || 1e-9) + vi.x)) {
+            inside = !inside;
+          }
+          const vx = vi.x - vj.x;
+          const vy = vi.y - vj.y;
+          const lenSq = vx * vx + vy * vy;
+          const t = lenSq > 1e-6 ? Math.max(0, Math.min(1, ((px - vj.x) * vx + (py - vj.y) * vy) / lenSq)) : 0;
+          const d = Math.hypot(px - (vj.x + t * vx), py - (vj.y + t * vy));
+          if (d < minEdgeDist) minEdgeDist = d;
+        }
+        return inside ? -minEdgeDist : minEdgeDist;
+      }
+      return Infinity;
     }
 
-    function countPolylineHits(pts, obstacles) {
-      let hits = 0;
-      for (let i = 0; i < pts.length - 1; i++) {
-        for (const obs of obstacles) {
-          if (segmentIntersectsRect(pts[i], pts[i + 1], obs)) {
-            hits++;
+    function lerp2D(a, b, t) {
+      return { x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t };
+    }
+
+    function splitCubicBezier(p0, p1, p2, p3, t) {
+      const ab = lerp2D(p0, p1, t);
+      const bc = lerp2D(p1, p2, t);
+      const cd = lerp2D(p2, p3, t);
+      const abc = lerp2D(ab, bc, t);
+      const bcd = lerp2D(bc, cd, t);
+      const mid = lerp2D(abc, bcd, t);
+      return {
+        left: [p0, ab, abc, mid],
+        right: [mid, bcd, cd, p3]
+      };
+    }
+
+    function subdivideCubicToSpline10(p0, c1, c2, p3) {
+      const first = splitCubicBezier(p0, c1, c2, p3, 1 / 3);
+      const second = splitCubicBezier(first.right[0], first.right[1], first.right[2], first.right[3], 0.5);
+      return [
+        first.left[0], first.left[1], first.left[2], first.left[3],
+        second.left[1], second.left[2], second.left[3],
+        second.right[1], second.right[2], second.right[3]
+      ];
+    }
+
+    function buildBowedDirectSpline10(p1, p2, pull1, pull2, baseBow, extraBow) {
+      const dx = p2.x - p1.x;
+      const dy = p2.y - p1.y;
+      const dist = Math.hypot(dx, dy) || 1;
+      const perpX = -dy / dist;
+      const perpY = dx / dist;
+      const c1 = {
+        x: p1.x + p1.nx * pull1 + perpX * baseBow,
+        y: p1.y + p1.ny * pull1 + perpY * baseBow
+      };
+      const c2 = {
+        x: p2.x + p2.nx * pull2 + perpX * baseBow,
+        y: p2.y + p2.ny * pull2 + perpY * baseBow
+      };
+      const pts10 = subdivideCubicToSpline10(p1, c1, c2, p2);
+      if (Math.abs(extraBow) < 0.01) return pts10;
+      return pts10.map((pt, idx) => ({
+        x: pt.x + perpX * extraBow * SPLINE10_BOW_WEIGHTS[idx],
+        y: pt.y + perpY * extraBow * SPLINE10_BOW_WEIGHTS[idx]
+      }));
+    }
+
+    function buildDirectionalArchSpline10(p1, p2, hull, fromAabb, toAabb, dir, margin, userBow = 0) {
+      const horizArch = (dir === 'top' || dir === 'bottom');
+      const vSign = (dir === 'top' || dir === 'left') ? -1 : 1;
+
+      const toUV = (pt) => horizArch ? { u: pt.x, v: pt.y } : { u: pt.y, v: pt.x };
+      const toUVVec = (nx, ny) => horizArch ? { u: nx, v: ny } : { u: ny, v: nx };
+      const fromUV = (u, v) => horizArch ? { x: u, y: v } : { x: v, y: u };
+      const boxToUV = (b) => horizArch
+        ? { minU: b.left, maxU: b.right, minV: b.top, maxV: b.bottom }
+        : { minU: b.top, maxU: b.bottom, minV: b.left, maxV: b.right };
+
+      const q1 = toUV(p1);
+      const q2 = toUV(p2);
+      const n1 = toUVVec(p1.nx, p1.ny);
+      const n2 = toUVVec(p2.nx, p2.ny);
+      const hUV = boxToUV(hull);
+      const fUV = boxToUV(fromAabb);
+      const tUV = boxToUV(toAabb);
+
+      const rawDu = q2.u - q1.u;
+      const dirU = Math.abs(rawDu) >= 24 ? (rawDu >= 0 ? 1 : -1) : (n1.u !== 0 ? (n1.u < 0 ? 1 : -1) : 1);
+      const padV = Math.max(30, margin * 0.88);
+      const bowShiftV = userBow * 0.35;
+      const archV = vSign < 0
+        ? Math.max(12, Math.min(hUV.minV - margin, q1.v - padV, q2.v - padV) + bowShiftV)
+        : Math.max(hUV.maxV + margin, q1.v + padV, q2.v + padV) + bowShiftV;
+
+      const dv1 = Math.abs(q1.v - archV);
+      const stub1 = Math.max(30, Math.min(76, dv1 * 0.42 + 18));
+      const c0 = { u: q1.u + n1.u * stub1, v: q1.v + n1.v * stub1 };
+
+      // T1 inclina suavemente na direção do arco (+10% vSign), gerando cúpula orgânica e mantendo C1 exato
+      const t1Len = Math.hypot(1, 0.11) || 1;
+      const T1 = { u: dirU / t1Len, v: (0.11 * vSign) / t1Len };
+
+      let P1, C1;
+      const exitsBack1 = (n1.u * dirU) < -0.18;
+      const exitsOppositeV1 = (n1.v * vSign) < -0.45;
+      if (exitsBack1 || exitsOppositeV1) {
+        const refSideU = exitsOppositeV1
+          ? (dirU > 0 ? fUV.minU - margin * 0.75 : fUV.maxU + margin * 0.75)
+          : (dirU > 0 ? Math.min(q1.u - stub1 * 0.92, c0.u) : Math.max(q1.u + stub1 * 0.92, c0.u));
+        const turnSpan1 = Math.max(38, stub1 * 0.95);
+        P1 = { u: refSideU + dirU * turnSpan1, v: archV };
+        C1 = { u: P1.u - T1.u * turnSpan1, v: P1.v - T1.v * turnSpan1 };
+      } else {
+        const lead1 = Math.max(28, Math.min(95, Math.abs(rawDu) * 0.25 + 22));
+        const pullIn1 = Math.max(24, Math.min(64, stub1 * 0.72));
+        P1 = { u: q1.u + dirU * lead1, v: archV };
+        C1 = { u: P1.u - T1.u * pullIn1, v: P1.v - T1.v * pullIn1 };
+      }
+
+      const dv2 = Math.abs(q2.v - archV);
+      const stub2 = Math.max(30, Math.min(76, dv2 * 0.42 + 18));
+      const c5 = { u: q2.u + n2.u * stub2, v: q2.v + n2.v * stub2 };
+      const T2 = { u: dirU / t1Len, v: (-0.11 * vSign) / t1Len };
+
+      let P2, C4;
+      const facesBack2 = (n2.u * (-dirU)) < -0.18;
+      const facesOppositeV2 = (n2.v * vSign) < -0.45;
+      if (facesBack2 || facesOppositeV2) {
+        const refSideU2 = facesOppositeV2
+          ? (dirU > 0 ? tUV.maxU + margin * 0.75 : tUV.minU - margin * 0.75)
+          : (dirU > 0 ? Math.max(q2.u + stub2 * 0.92, c5.u) : Math.min(q2.u - stub2 * 0.92, c5.u));
+        const turnSpan2 = Math.max(38, stub2 * 0.95);
+        P2 = { u: refSideU2 - dirU * turnSpan2, v: archV };
+        if ((P2.u - P1.u) * dirU < 24) {
+          P2.u = P1.u + dirU * 24;
+        }
+        C4 = { u: P2.u + T2.u * turnSpan2, v: P2.v + T2.v * turnSpan2 };
+      } else {
+        const targetSpanU = Math.max(32, (q2.u - P1.u) * dirU);
+        P2 = { u: P1.u + dirU * Math.max(24, targetSpanU * 0.58), v: archV };
+        const distP2Q2 = Math.hypot(q2.u - P2.u, q2.v - P2.v);
+        const pullOut2 = Math.max(22, Math.min(82, distP2Q2 * 0.36));
+        C4 = { u: P2.u + T2.u * pullOut2, v: P2.v + T2.v * pullOut2 };
+      }
+
+      const midDist = Math.hypot(P2.u - P1.u, P2.v - P1.v);
+      const midPull = Math.max(16, midDist * 0.36);
+      const C2 = { u: P1.u + T1.u * midPull, v: P1.v + T1.v * midPull };
+      const C3 = { u: P2.u - T2.u * midPull, v: P2.v - T2.v * midPull };
+
+      return [
+        fromUV(q1.u, q1.v),
+        fromUV(c0.u, c0.v),
+        fromUV(C1.u, C1.v),
+        fromUV(P1.u, P1.v),
+        fromUV(C2.u, C2.v),
+        fromUV(C3.u, C3.v),
+        fromUV(P2.u, P2.v),
+        fromUV(C4.u, C4.v),
+        fromUV(c5.u, c5.v),
+        fromUV(q2.u, q2.v)
+      ];
+    }
+
+    function sampleSpline10(pts10, samplesPerSpan = 12) {
+      const samples = [];
+      for (let span = 0; span < 3; span++) {
+        const idx = span * 3;
+        const a = pts10[idx];
+        const b = pts10[idx + 1];
+        const c = pts10[idx + 2];
+        const d = pts10[idx + 3];
+        const startStep = span === 0 ? 0 : 1;
+        for (let i = startStep; i <= samplesPerSpan; i++) {
+          const t = i / samplesPerSpan;
+          const u = 1 - t;
+          samples.push({
+            x: u * u * u * a.x + 3 * u * u * t * b.x + 3 * u * t * t * c.x + t * t * t * d.x,
+            y: u * u * u * a.y + 3 * u * u * t * b.y + 3 * u * t * t * c.y + t * t * t * d.y
+          });
+        }
+      }
+      return samples;
+    }
+
+    function evaluateSpline10Candidate(pts10, fromObs, toObs, extObstacles, prevTarget10, isPureDirect) {
+      const samples = sampleSpline10(pts10, 12); // 37 amostras (0..36)
+      const n = samples.length - 1;
+      let hardHits = 0;
+      let penetrationCost = 0;
+      let softProximityCost = 0;
+      let arcLen = 0;
+      let curvatureCost = 0;
+
+      for (let i = 1; i <= n; i++) {
+        arcLen += Math.hypot(samples[i].x - samples[i - 1].x, samples[i].y - samples[i - 1].y);
+      }
+
+      for (let i = 1; i < n; i++) {
+        const pt = samples[i];
+        // Obstáculos externos: margem rígida 7px, zona de repulsão suave até 26px
+        for (let k = 0; k < extObstacles.length; k++) {
+          const d = signedDistToObstacle(pt.x, pt.y, extObstacles[k], 28);
+          if (d < 7) {
+            hardHits++;
+            penetrationCost += (7 - d) * 2200;
+          } else if (d < 26) {
+            const ratio = (26 - d) / 19;
+            softProximityCost += ratio * ratio * 38;
+          }
+        }
+        // Auto-desvio da forma de origem
+        if (fromObs) {
+          const dFrom = signedDistToObstacle(pt.x, pt.y, fromObs, 26);
+          if (i >= 2 && dFrom < -1.5) {
+            hardHits++;
+            penetrationCost += (-1.5 - dFrom) * 2500;
+          } else if (i >= 5) {
+            if (dFrom < 7) {
+              hardHits++;
+              penetrationCost += (7 - dFrom) * 2200;
+            } else if (dFrom < 24) {
+              const ratio = (24 - dFrom) / 17;
+              softProximityCost += ratio * ratio * 36;
+            }
+          }
+        }
+        // Auto-desvio da forma de destino
+        if (toObs) {
+          const dTo = signedDistToObstacle(pt.x, pt.y, toObs, 26);
+          if (i <= n - 2 && dTo < -1.5) {
+            hardHits++;
+            penetrationCost += (-1.5 - dTo) * 2500;
+          } else if (i <= n - 5) {
+            if (dTo < 7) {
+              hardHits++;
+              penetrationCost += (7 - dTo) * 2200;
+            } else if (dTo < 24) {
+              const ratio = (24 - dTo) / 17;
+              softProximityCost += ratio * ratio * 36;
+            }
+          }
+        }
+
+        // Penaliza dobras fechadas / grampos (hairpins) para garantir curvas sempre orgânicas
+        const v1x = pt.x - samples[i - 1].x;
+        const v1y = pt.y - samples[i - 1].y;
+        const v2x = samples[i + 1].x - pt.x;
+        const v2y = samples[i + 1].y - pt.y;
+        const l1 = Math.hypot(v1x, v1y);
+        const l2 = Math.hypot(v2x, v2y);
+        if (l1 > 0.4 && l2 > 0.4) {
+          const cosAng = Math.max(-1, Math.min(1, (v1x * v2x + v1y * v2y) / (l1 * l2)));
+          const turnRad = Math.acos(cosAng);
+          curvatureCost += turnRad * turnRad * 32;
+          if (turnRad > 0.78) { // > ~45° em um único passo
+            const degOver = (turnRad - 0.78) * (180 / Math.PI);
+            curvatureCost += degOver * degOver * 14;
           }
         }
       }
-      return hits;
-    }
 
-    function polylineLength(pts) {
-      let total = 0;
-      for (let i = 0; i < pts.length - 1; i++) {
-        total += Math.hypot(pts[i + 1].x - pts[i].x, pts[i + 1].y - pts[i].y);
-      }
-      return total;
-    }
-
-    function buildRoundedPathData(pts, radius = 56) {
-      if (!pts || pts.length < 2) return '';
-      // Remove pontos duplicados/quase coincidentes para evitar quinas desnecessárias
-      const clean = [pts[0]];
-      for (let i = 1; i < pts.length; i++) {
-        const prev = clean[clean.length - 1];
-        if (Math.hypot(pts[i].x - prev.x, pts[i].y - prev.y) >= 4) {
-          clean.push(pts[i]);
+      // Continuidade temporal (histerese): evita troca abrupta entre rotas equivalentes durante o arraste
+      let continuityCost = 0;
+      if (prevTarget10 && prevTarget10.length === 10) {
+        const d0x = pts10[0].x - prevTarget10[0].x;
+        const d0y = pts10[0].y - prevTarget10[0].y;
+        const d9x = pts10[9].x - prevTarget10[9].x;
+        const d9y = pts10[9].y - prevTarget10[9].y;
+        let sumDev = 0;
+        for (let i = 1; i <= 8; i++) {
+          const s = SPLINE10_S[i];
+          const expX = prevTarget10[i].x + (1 - s) * d0x + s * d9x;
+          const expY = prevTarget10[i].y + (1 - s) * d0y + s * d9y;
+          sumDev += Math.hypot(pts10[i].x - expX, pts10[i].y - expY);
         }
-      }
-      if (clean.length < 2) return '';
-      if (clean.length === 2) {
-        return `M ${clean[0].x.toFixed(2)} ${clean[0].y.toFixed(2)} L ${clean[1].x.toFixed(2)} ${clean[1].y.toFixed(2)}`;
+        continuityCost = (sumDev / 8) * 0.92;
       }
 
-      // Curvas Q com raio generoso estritamente limitado ao tamanho de cada segmento:
-      // garante curvas suaves em trechos longos e zero overshoot/laços em extremidades curtas.
-      let d = `M ${clean[0].x.toFixed(2)} ${clean[0].y.toFixed(2)}`;
-      for (let i = 1; i < clean.length - 1; i++) {
-        const prev = clean[i - 1];
-        const curr = clean[i];
-        const next = clean[i + 1];
-        const len1 = Math.hypot(curr.x - prev.x, curr.y - prev.y);
-        const len2 = Math.hypot(next.x - curr.x, next.y - curr.y);
-        const r = Math.min(radius, len1 * 0.45, len2 * 0.45);
-        if (r < 2) {
-          d += ` L ${curr.x.toFixed(2)} ${curr.y.toFixed(2)}`;
-          continue;
-        }
-        const ax = curr.x - ((curr.x - prev.x) / len1) * r;
-        const ay = curr.y - ((curr.y - prev.y) / len1) * r;
-        const bx = curr.x + ((next.x - curr.x) / len2) * r;
-        const by = curr.y + ((next.y - curr.y) / len2) * r;
-        d += ` L ${ax.toFixed(2)} ${ay.toFixed(2)} Q ${curr.x.toFixed(2)} ${curr.y.toFixed(2)} ${bx.toFixed(2)} ${by.toFixed(2)}`;
-      }
-      const last = clean[clean.length - 1];
-      d += ` L ${last.x.toFixed(2)} ${last.y.toFixed(2)}`;
-      return d;
+      const directBonus = (isPureDirect && hardHits === 0 && softProximityCost < 4) ? -22 : 0;
+      return hardHits * 120000 + penetrationCost + softProximityCost + arcLen + curvatureCost + continuityCost + directBonus;
     }
 
-    function findObstacleAvoidanceWaypoints(p1, p2, fromRect, toRect, obstacles) {
-      const stub = 26;
-      const s1 = { x: p1.x + p1.nx * stub, y: p1.y + p1.ny * stub };
-      const s2 = { x: p2.x + p2.nx * stub, y: p2.y + p2.ny * stub };
+    function scheduleConnectorAnimTick() {
+      if (connectorAnimRafId !== null) return;
+      connectorAnimRafId = requestAnimationFrame(tickConnectorAnimations);
+    }
 
-      const selfInset = 3;
-      const selfPad = 14;
-      const fromInner = {
-        left: fromRect.x + selfInset,
-        top: fromRect.y + selfInset,
-        right: fromRect.x + fromRect.w - selfInset,
-        bottom: fromRect.y + fromRect.h - selfInset
-      };
-      const toInner = {
-        left: toRect.x + selfInset,
-        top: toRect.y + selfInset,
-        right: toRect.x + toRect.w - selfInset,
-        bottom: toRect.y + toRect.h - selfInset
-      };
-      const fromOuter = {
-        left: fromRect.x - selfPad,
-        top: fromRect.y - selfPad,
-        right: fromRect.x + fromRect.w + selfPad,
-        bottom: fromRect.y + fromRect.h + selfPad
-      };
-      const toOuter = {
-        left: toRect.x - selfPad,
-        top: toRect.y - selfPad,
-        right: toRect.x + toRect.w + selfPad,
-        bottom: toRect.y + toRect.h + selfPad
-      };
+    function tickConnectorAnimations(now) {
+      connectorAnimRafId = null;
+      const shapes = getCurrentShapes();
+      let needNextFrame = false;
 
-      const blocking = obstacles.filter((obs) => {
-        if (segmentIntersectsRect(p1, p2, obs)) return true;
-        if (segmentIntersectsRect(s1, s2, obs)) return true;
-        return false;
+      shapes.forEach((shape) => {
+        if (!shape || shape.type !== 'connector') return;
+        const st = connectorAnimState.get(shape.id);
+        if (!st || !st.disp || !st.target) return;
+
+        const dt = Math.min(0.05, Math.max(0.002, (now - (st.lastTime || now)) / 1000));
+        const alpha = 1 - Math.exp(-dt / 0.072);
+        st.lastTime = now;
+
+        let maxErr = 0;
+        st.disp[0] = { x: st.target[0].x, y: st.target[0].y };
+        st.disp[9] = { x: st.target[9].x, y: st.target[9].y };
+        for (let i = 1; i <= 8; i++) {
+          st.disp[i].x += (st.target[i].x - st.disp[i].x) * alpha;
+          st.disp[i].y += (st.target[i].y - st.disp[i].y) * alpha;
+          const err = Math.hypot(st.target[i].x - st.disp[i].x, st.target[i].y - st.disp[i].y);
+          if (err > maxErr) maxErr = err;
+        }
+        if (maxErr <= 0.35) {
+          st.disp = cloneSplinePts(st.target);
+        } else {
+          needNextFrame = true;
+        }
+
+        // Atualiza SVG e controles do conector diretamente no DOM sem limpar guias magnéticas ou editores
+        if (shapesLayer) {
+          const existingEl = shapesLayer.querySelector(`[data-connector-id="${shape.id}"]`);
+          const rendered = renderConnectorElement(shape, true);
+          if (existingEl && rendered) {
+            existingEl.innerHTML = rendered.svgMarkup;
+            if (shape.id === selectedShapeId && shapesOverlay) {
+              const tb = shapesOverlay.querySelector(`[data-connector-toolbar="${shape.id}"]`);
+              if (tb) {
+                tb.style.left = `${Math.max(4, Math.round(rendered.geom.midX - 50))}px`;
+                tb.style.top = `${Math.max(4, Math.round(rendered.geom.midY - 36))}px`;
+              }
+            }
+          }
+        }
       });
-      if (segmentIntersectsRect(p1, p2, fromInner) || segmentIntersectsRect(s1, s2, fromInner)) {
-        blocking.push(fromOuter);
-      }
-      if (segmentIntersectsRect(p1, p2, toInner) || segmentIntersectsRect(s1, s2, toInner)) {
-        blocking.push(toOuter);
-      }
-      if (blocking.length === 0) return null;
 
-      let minLeft = Infinity, minTop = Infinity, maxRight = -Infinity, maxBottom = -Infinity;
-      blocking.forEach((b) => {
-        minLeft = Math.min(minLeft, b.left);
-        minTop = Math.min(minTop, b.top);
-        maxRight = Math.max(maxRight, b.right);
-        maxBottom = Math.max(maxBottom, b.bottom);
-      });
-      const clearance = 14;
-      const topY = Math.max(12, Math.min(minTop - clearance, s1.y - 24, s2.y - 24));
-      const botY = Math.max(maxBottom + clearance, s1.y + 24, s2.y + 24);
-      const leftX = Math.max(12, Math.min(minLeft - clearance, s1.x - 24, s2.x - 24));
-      const rightX = Math.max(maxRight + clearance, s1.x + 24, s2.x + 24);
-
-      const candidates = [
-        // Desvia por cima
-        [p1, s1, { x: s1.x, y: topY }, { x: s2.x, y: topY }, s2, p2],
-        // Desvia por baixo
-        [p1, s1, { x: s1.x, y: botY }, { x: s2.x, y: botY }, s2, p2],
-        // Desvia pela esquerda
-        [p1, s1, { x: leftX, y: s1.y }, { x: leftX, y: s2.y }, s2, p2],
-        // Desvia pela direita
-        [p1, s1, { x: rightX, y: s1.y }, { x: rightX, y: s2.y }, s2, p2],
-        // Caminhos em L alternativos com folga
-        [p1, s1, { x: s1.x, y: topY }, { x: rightX, y: topY }, { x: rightX, y: s2.y }, s2, p2],
-        [p1, s1, { x: s1.x, y: botY }, { x: rightX, y: botY }, { x: rightX, y: s2.y }, s2, p2],
-        [p1, s1, { x: s1.x, y: topY }, { x: leftX, y: topY }, { x: leftX, y: s2.y }, s2, p2],
-        [p1, s1, { x: s1.x, y: botY }, { x: leftX, y: botY }, { x: leftX, y: s2.y }, s2, p2],
-        // Contorna primeiro pela lateral do elemento de origem e depois pela faixa superior/inferior
-        [p1, s1, { x: s1.x, y: topY }, { x: s2.x, y: topY }, s2, p2],
-        [p1, s1, { x: rightX, y: s1.y }, { x: rightX, y: topY }, { x: s2.x, y: topY }, s2, p2],
-        [p1, s1, { x: leftX, y: s1.y }, { x: leftX, y: topY }, { x: s2.x, y: topY }, s2, p2],
-        [p1, s1, { x: rightX, y: s1.y }, { x: rightX, y: botY }, { x: s2.x, y: botY }, s2, p2],
-        [p1, s1, { x: leftX, y: s1.y }, { x: leftX, y: botY }, { x: s2.x, y: botY }, s2, p2]
-      ];
-
-      let best = candidates[0];
-      let bestScore = Infinity;
-      for (const pts of candidates) {
-        const extHits = countPolylineHits(pts, obstacles);
-        // Penaliza segmentos intermediários que atravessam a própria origem ou destino
-        const innerPts = pts.slice(1, pts.length - 1);
-        const selfHits = innerPts.length >= 2 ? countPolylineHits(innerPts, [fromInner, toInner]) : 0;
-        const len = polylineLength(pts);
-        const score = (extHits + selfHits) * 100000 + len;
-        if (score < bestScore) {
-          bestScore = score;
-          best = pts;
-        }
+      if (needNextFrame) {
+        scheduleConnectorAnimTick();
       }
-      return best;
     }
 
-    function computeConnectorGeometry(shape) {
+    function computeConnectorGeometry(shape, skipAnimAdvance = false) {
       const fromRect = getConnectableRect(shape.fromRef);
       const toRect = getConnectableRect(shape.toRef);
       if (!fromRect || !toRect) return null;
 
+      const prevState = connectorAnimState.get(shape.id);
       const fromSide = (shape.fromRef && shape.fromRef.side) || 'right';
       const fromOffset = shape.fromRef && shape.fromRef.offset !== undefined ? shape.fromRef.offset : 0.5;
-      const p1 = getSideAnchor(fromRect, fromSide, fromOffset);
+      const p1 = getConnectableAnchor(shape.fromRef, fromRect, fromSide, fromOffset);
+
       const toSide = (shape.toRef && shape.toRef.side && shape.toRef.side !== 'auto')
         ? shape.toRef.side
-        : pickAutoTargetSide(p1, toRect);
+        : pickAutoTargetSide(p1, toRect, shape.toRef, prevState ? prevState.autoSide : null);
       const toOffset = shape.toRef && shape.toRef.offset !== undefined ? shape.toRef.offset : 0.5;
-      const p2 = getSideAnchor(toRect, toSide, toOffset);
+      const p2 = getConnectableAnchor(shape.toRef, toRect, toSide, toOffset);
 
       const p = normalizeShapeProps(shape);
       const dx = p2.x - p1.x;
       const dy = p2.y - p1.y;
-      const dist = Math.hypot(dx, dy);
-      const pull = Math.max(40, Math.min(180, dist * 0.45));
+      const dist = Math.hypot(dx, dy) || 1;
+      const ux = dx / dist;
+      const uy = dy / dist;
+      const f1 = ux * p1.nx + uy * p1.ny;
+      const f2 = -ux * p2.nx - uy * p2.ny;
 
-      // Curvatura extra personalizável pelo slider (-100..100)
-      const curveOffset = (p.arrowCurve / 100) * 140;
-      const perpX = dist > 0.001 ? -dy / dist : 0;
-      const perpY = dist > 0.001 ? dx / dist : 0;
+      let pull1, pull2;
+      if (f1 > 0.25 && f2 > 0.25) {
+        const cleanPull = Math.max(14, Math.min(165, dist * 0.40));
+        pull1 = cleanPull;
+        pull2 = cleanPull;
+      } else {
+        pull1 = Math.max(34, Math.min(190, dist * 0.42 + Math.max(0, 0.5 - f1) * 46));
+        pull2 = Math.max(34, Math.min(190, dist * 0.42 + Math.max(0, 0.5 - f2) * 46));
+      }
 
-      const c1 = {
-        x: p1.x + p1.nx * pull + perpX * curveOffset,
-        y: p1.y + p1.ny * pull + perpY * curveOffset
-      };
-      const c2 = {
-        x: p2.x + p2.nx * pull + perpX * curveOffset,
-        y: p2.y + p2.ny * pull + perpY * curveOffset
-      };
+      const userBow = (p.arrowCurve / 100) * 140;
+      const fromObs = buildObstacleFromRef(shape.fromRef, fromRect);
+      const toObs = buildObstacleFromRef(shape.toRef, toRect);
+      const extObstacles = getConnectorObstacles(shape);
+      const prevTarget10 = prevState ? prevState.target : null;
 
-      // Verifica se algum obstáculo externo OU a própria origem/destino está no caminho da curva Bézier
-      const obstacles = getConnectorObstacles(shape);
-      const selfInset = 3;
-      const fromInner = {
-        left: fromRect.x + selfInset,
-        top: fromRect.y + selfInset,
-        right: fromRect.x + fromRect.w - selfInset,
-        bottom: fromRect.y + fromRect.h - selfInset
-      };
-      const toInner = {
-        left: toRect.x + selfInset,
-        top: toRect.y + selfInset,
-        right: toRect.x + toRect.w - selfInset,
-        bottom: toRect.y + toRect.h - selfInset
-      };
+      // Candidato 0: curva natural direta
+      const direct10 = buildBowedDirectSpline10(p1, p2, pull1, pull2, userBow, 0);
+      let best10 = direct10;
+      let bestScore = evaluateSpline10Candidate(direct10, fromObs, toObs, extObstacles, prevTarget10, true);
 
-      let bezierBlocked = false;
-      const samples = 24;
-      for (let i = 1; i < samples; i++) {
-        const t = i / samples;
-        const u = 1 - t;
-        const bx = u * u * u * p1.x + 3 * u * u * t * c1.x + 3 * u * t * t * c2.x + t * t * t * p2.x;
-        const by = u * u * u * p1.y + 3 * u * u * t * c1.y + 3 * u * t * t * c2.y + t * t * t * p2.y;
-        if (obstacles.length > 0 && obstacles.some((obs) => pointInsideRect(bx, by, obs))) {
-          bezierBlocked = true;
-          break;
+      // Se a curva direta enfrentar qualquer proximidade/obstáculo, dobras de auto-desvio ou histerese ativa, avalia deflexões suaves e arcos orgânicos
+      const needsRoutingSearch = bestScore > dist * 1.35 + 15 || f1 < 0.05 || f2 < 0.05 || Boolean(prevTarget10);
+      if (needsRoutingSearch) {
+        const bowSteps = [22, -22, 46, -46, 75, -75, 110, -110, 150, -150, 195, -195, 245, -245];
+        for (let i = 0; i < bowSteps.length; i++) {
+          const cand = buildBowedDirectSpline10(p1, p2, pull1, pull2, userBow, bowSteps[i]);
+          const sc = evaluateSpline10Candidate(cand, fromObs, toObs, extObstacles, prevTarget10, false);
+          if (sc < bestScore) {
+            bestScore = sc;
+            best10 = cand;
+          }
         }
-        if (t >= 0.08 && t <= 0.92 && (pointInsideRect(bx, by, fromInner) || pointInsideRect(bx, by, toInner))) {
-          bezierBlocked = true;
-          break;
+
+        // Calcula envoltória dos obstáculos relevantes no corredor entre p1 e p2 (incluindo origem/destino)
+        const fromAabb = fromObs ? fromObs.aabb : { left: fromRect.x, top: fromRect.y, right: fromRect.x + fromRect.w, bottom: fromRect.y + fromRect.h };
+        const toAabb = toObs ? toObs.aabb : { left: toRect.x, top: toRect.y, right: toRect.x + toRect.w, bottom: toRect.y + toRect.h };
+        const corridorMinX = Math.min(p1.x, p2.x) - 60;
+        const corridorMaxX = Math.max(p1.x, p2.x) + 60;
+        const corridorMinY = Math.min(p1.y, p2.y) - 60;
+        const corridorMaxY = Math.max(p1.y, p2.y) + 60;
+
+        let hullLeft = Math.min(p1.x, p2.x);
+        let hullTop = Math.min(p1.y, p2.y);
+        let hullRight = Math.max(p1.x, p2.x);
+        let hullBottom = Math.max(p1.y, p2.y);
+
+        const includeBox = (b) => {
+          if (!b) return;
+          if (b.left < hullLeft) hullLeft = b.left;
+          if (b.top < hullTop) hullTop = b.top;
+          if (b.right > hullRight) hullRight = b.right;
+          if (b.bottom > hullBottom) hullBottom = b.bottom;
+        };
+        if (f1 < 0.25 || signedDistToObstacle((p1.x + p2.x) / 2, (p1.y + p2.y) / 2, fromObs, 80) < 30) {
+          includeBox(fromAabb);
+        }
+        if (f2 < 0.25 || signedDistToObstacle((p1.x + p2.x) / 2, (p1.y + p2.y) / 2, toObs, 80) < 30) {
+          includeBox(toAabb);
+        }
+        extObstacles.forEach((obs) => {
+          const b = obs.aabb;
+          if (b.right >= corridorMinX && b.left <= corridorMaxX && b.bottom >= corridorMinY && b.top <= corridorMaxY) {
+            includeBox(b);
+          }
+        });
+        const hull = { left: hullLeft, top: hullTop, right: hullRight, bottom: hullBottom };
+        const dirs = ['top', 'bottom', 'left', 'right'];
+        const margins = [36, 62];
+        for (let m = 0; m < margins.length; m++) {
+          for (let d = 0; d < dirs.length; d++) {
+            const cand = buildDirectionalArchSpline10(p1, p2, hull, fromAabb, toAabb, dirs[d], margins[m], userBow);
+            const sc = evaluateSpline10Candidate(cand, fromObs, toObs, extObstacles, prevTarget10, false);
+            if (sc < bestScore) {
+              bestScore = sc;
+              best10 = cand;
+            }
+          }
         }
       }
 
-      if (bezierBlocked) {
-        const waypoints = findObstacleAvoidanceWaypoints(p1, p2, fromRect, toRect, obstacles);
-        if (waypoints && waypoints.length >= 2) {
-          const midIdx = Math.floor(waypoints.length / 2);
-          const midA = waypoints[Math.max(0, midIdx - 1)];
-          const midB = waypoints[midIdx];
-          return {
-            p1,
-            p2,
-            c1: waypoints[1],
-            c2: waypoints[waypoints.length - 2],
-            waypoints,
-            midX: (midA.x + midB.x) / 2,
-            midY: (midA.y + midB.y) / 2,
-            fromSide,
-            toSide
-          };
+      // Inertialização temporal 60fps: pontas presas em tempo real + transição suave sem "jumps"
+      const now = performance.now();
+      let disp10;
+      if (!prevState || !prevState.disp) {
+        disp10 = cloneSplinePts(best10);
+        connectorAnimState.set(shape.id, {
+          disp: disp10,
+          target: cloneSplinePts(best10),
+          lastTime: now,
+          autoSide: toSide
+        });
+      } else {
+        prevState.autoSide = toSide;
+        if (!skipAnimAdvance) {
+          const d0x = best10[0].x - prevState.disp[0].x;
+          const d0y = best10[0].y - prevState.disp[0].y;
+          const d9x = best10[9].x - prevState.disp[9].x;
+          const d9y = best10[9].y - prevState.disp[9].y;
+
+          if (Math.hypot(d0x, d0y) > 360 && Math.hypot(d9x, d9y) > 360) {
+            prevState.disp = cloneSplinePts(best10);
+          } else {
+            prevState.disp[0] = { x: best10[0].x, y: best10[0].y };
+            prevState.disp[9] = { x: best10[9].x, y: best10[9].y };
+            for (let i = 1; i <= 8; i++) {
+              const s = SPLINE10_S[i];
+              prevState.disp[i].x += (1 - s) * d0x + s * d9x;
+              prevState.disp[i].y += (1 - s) * d0y + s * d9y;
+            }
+          }
+          prevState.target = cloneSplinePts(best10);
+
+          const dt = Math.min(0.05, Math.max(0, (now - (prevState.lastTime || now)) / 1000));
+          if (dt >= 0.004) {
+            const alpha = 1 - Math.exp(-dt / 0.072);
+            prevState.lastTime = now;
+            for (let i = 1; i <= 8; i++) {
+              prevState.disp[i].x += (prevState.target[i].x - prevState.disp[i].x) * alpha;
+              prevState.disp[i].y += (prevState.target[i].y - prevState.disp[i].y) * alpha;
+            }
+          }
+
+          let maxErr = 0;
+          for (let i = 1; i <= 8; i++) {
+            const err = Math.hypot(prevState.target[i].x - prevState.disp[i].x, prevState.target[i].y - prevState.disp[i].y);
+            if (err > maxErr) maxErr = err;
+          }
+          if (maxErr > 0.35) {
+            scheduleConnectorAnimTick();
+          } else {
+            prevState.disp = cloneSplinePts(prevState.target);
+          }
         }
+        disp10 = prevState.disp;
       }
 
-      // Ponto médio da curva (t = 0.5) para posicionar barra flutuante
-      const midX = 0.125 * p1.x + 0.375 * c1.x + 0.375 * c2.x + 0.125 * p2.x;
-      const midY = 0.125 * p1.y + 0.375 * c1.y + 0.375 * c2.y + 0.125 * p2.y;
+      const midX = 0.125 * disp10[3].x + 0.375 * disp10[4].x + 0.375 * disp10[5].x + 0.125 * disp10[6].x;
+      const midY = 0.125 * disp10[3].y + 0.375 * disp10[4].y + 0.375 * disp10[5].y + 0.125 * disp10[6].y;
 
-      return { p1, p2, c1, c2, waypoints: null, midX, midY, fromSide, toSide };
+      return {
+        p1: disp10[0],
+        p2: disp10[9],
+        c1: disp10[1],
+        c2: disp10[8],
+        spline10: disp10,
+        waypoints: null,
+        midX,
+        midY,
+        fromSide,
+        toSide
+      };
     }
 
     function distToCubicBezier(px, py, geom) {
       let minD = Infinity;
-      if (geom && Array.isArray(geom.waypoints) && geom.waypoints.length >= 2) {
-        for (let i = 0; i < geom.waypoints.length - 1; i++) {
-          const a = geom.waypoints[i];
-          const b = geom.waypoints[i + 1];
+      if (geom && Array.isArray(geom.spline10) && geom.spline10.length === 10) {
+        const samples = sampleSpline10(geom.spline10, 12);
+        for (let i = 0; i < samples.length - 1; i++) {
+          const a = samples[i];
+          const b = samples[i + 1];
           const vx = b.x - a.x;
           const vy = b.y - a.y;
           const lenSq = vx * vx + vy * vy;
@@ -8375,7 +8900,7 @@
       if (clickPoint && Number.isFinite(clickPoint.x) && Number.isFinite(clickPoint.y)) {
         const toRect = getConnectableRect(toRef);
         if (toRect) {
-          const proj = projectPointToElementEdge(clickPoint.x, clickPoint.y, toRect);
+          const proj = projectPointToElementEdge(clickPoint.x, clickPoint.y, toRect, toRef);
           targetSide = proj.side;
           targetOffset = proj.offset;
         }
@@ -8409,8 +8934,8 @@
       showToast('Elementos conectados! Clique na linha para personalizar.');
     }
 
-    function renderConnectorElement(shape) {
-      const geom = computeConnectorGeometry(shape);
+    function renderConnectorElement(shape, skipAnimAdvance = false) {
+      const geom = computeConnectorGeometry(shape, skipAnimAdvance);
       if (!geom) return null;
 
       const p = normalizeShapeProps(shape);
@@ -8423,24 +8948,50 @@
         ? 'stroke-dasharray="8 5"'
         : (p.borderStyle === 'dotted' ? 'stroke-dasharray="2 5" stroke-linecap="round"' : '');
 
-      const dxStart = (Math.hypot(geom.p1.x - geom.c1.x, geom.p1.y - geom.c1.y) > 0.5)
-        ? (geom.p1.x - geom.c1.x) : (geom.p1.x - geom.p2.x);
-      const dyStart = (Math.hypot(geom.p1.x - geom.c1.x, geom.p1.y - geom.c1.y) > 0.5)
-        ? (geom.p1.y - geom.c1.y) : (geom.p1.y - geom.p2.y);
-      const angStart = Math.atan2(dyStart, dxStart);
+      const pts = geom.spline10 ? cloneSplinePts(geom.spline10) : [geom.p1, geom.c1, geom.c2, geom.p2];
+      const refStart = Math.hypot(geom.p1.x - pts[1].x, geom.p1.y - pts[1].y) > 0.5
+        ? pts[1]
+        : (pts.length === 10 ? pts[3] : geom.p2);
+      const angStart = Math.atan2(geom.p1.y - refStart.y, geom.p1.x - refStart.x);
 
-      const dxEnd = (Math.hypot(geom.p2.x - geom.c2.x, geom.p2.y - geom.c2.y) > 0.5)
-        ? (geom.p2.x - geom.c2.x) : (geom.p2.x - geom.p1.x);
-      const dyEnd = (Math.hypot(geom.p2.x - geom.c2.x, geom.p2.y - geom.c2.y) > 0.5)
-        ? (geom.p2.y - geom.c2.y) : (geom.p2.y - geom.p1.y);
-      const angEnd = Math.atan2(dyEnd, dxEnd);
+      const lastCtrl = pts[pts.length - 2];
+      const refEnd = Math.hypot(geom.p2.x - lastCtrl.x, geom.p2.y - lastCtrl.y) > 0.5
+        ? lastCtrl
+        : (pts.length === 10 ? pts[6] : geom.p1);
+      const angEnd = Math.atan2(geom.p2.y - refEnd.y, geom.p2.x - refEnd.x);
 
-      const lp1 = p.arrowStart
-        ? { x: geom.p1.x - Math.cos(angStart) * pullback, y: geom.p1.y - Math.sin(angStart) * pullback }
-        : geom.p1;
-      const lp2 = p.arrowEnd
-        ? { x: geom.p2.x - Math.cos(angEnd) * pullback, y: geom.p2.y - Math.sin(angEnd) * pullback }
-        : geom.p2;
+      if (p.arrowStart) {
+        const lp1 = {
+          x: geom.p1.x - Math.cos(angStart) * pullback,
+          y: geom.p1.y - Math.sin(angStart) * pullback
+        };
+        const ctrlDist = Math.hypot(pts[1].x - geom.p1.x, pts[1].y - geom.p1.y);
+        if (ctrlDist < pullback + 6) {
+          const push = (pullback + 6) - ctrlDist;
+          pts[1] = {
+            x: pts[1].x - Math.cos(angStart) * push,
+            y: pts[1].y - Math.sin(angStart) * push
+          };
+        }
+        pts[0] = lp1;
+      }
+      if (p.arrowEnd) {
+        const lp2 = {
+          x: geom.p2.x - Math.cos(angEnd) * pullback,
+          y: geom.p2.y - Math.sin(angEnd) * pullback
+        };
+        const endIdx = pts.length - 1;
+        const ctrlIdx = endIdx - 1;
+        const ctrlDist = Math.hypot(geom.p2.x - pts[ctrlIdx].x, geom.p2.y - pts[ctrlIdx].y);
+        if (ctrlDist < pullback + 6) {
+          const push = (pullback + 6) - ctrlDist;
+          pts[ctrlIdx] = {
+            x: pts[ctrlIdx].x - Math.cos(angEnd) * push,
+            y: pts[ctrlIdx].y - Math.sin(angEnd) * push
+          };
+        }
+        pts[endIdx] = lp2;
+      }
 
       let headsSvg = '';
       if (p.arrowStart) {
@@ -8451,21 +9002,24 @@
       }
 
       let d;
-      if (Array.isArray(geom.waypoints) && geom.waypoints.length >= 2) {
-        const routedPts = geom.waypoints.slice();
-        routedPts[0] = lp1;
-        routedPts[routedPts.length - 1] = lp2;
-        d = buildRoundedPathData(routedPts, 56);
+      if (pts.length === 10) {
+        d =
+          `M ${pts[0].x.toFixed(2)} ${pts[0].y.toFixed(2)} ` +
+          `C ${pts[1].x.toFixed(2)} ${pts[1].y.toFixed(2)}, ${pts[2].x.toFixed(2)} ${pts[2].y.toFixed(2)}, ${pts[3].x.toFixed(2)} ${pts[3].y.toFixed(2)} ` +
+          `C ${pts[4].x.toFixed(2)} ${pts[4].y.toFixed(2)}, ${pts[5].x.toFixed(2)} ${pts[5].y.toFixed(2)}, ${pts[6].x.toFixed(2)} ${pts[6].y.toFixed(2)} ` +
+          `C ${pts[7].x.toFixed(2)} ${pts[7].y.toFixed(2)}, ${pts[8].x.toFixed(2)} ${pts[8].y.toFixed(2)}, ${pts[9].x.toFixed(2)} ${pts[9].y.toFixed(2)}`;
       } else {
-        d = `M ${lp1.x.toFixed(2)} ${lp1.y.toFixed(2)} C ${geom.c1.x.toFixed(2)} ${geom.c1.y.toFixed(2)}, ${geom.c2.x.toFixed(2)} ${geom.c2.y.toFixed(2)}, ${lp2.x.toFixed(2)} ${lp2.y.toFixed(2)}`;
+        d = `M ${pts[0].x.toFixed(2)} ${pts[0].y.toFixed(2)} C ${pts[1].x.toFixed(2)} ${pts[1].y.toFixed(2)}, ${pts[2].x.toFixed(2)} ${pts[2].y.toFixed(2)}, ${pts[3].x.toFixed(2)} ${pts[3].y.toFixed(2)}`;
       }
       const isSelected = shape.id === selectedShapeId;
       const glow = isSelected ? `<path d="${d}" fill="none" stroke="rgba(59,130,246,0.28)" stroke-width="${(sw || 3) + 8}" stroke-linecap="butt" stroke-linejoin="round" />` : '';
+      const svgMarkup = `<svg class="w-full h-full overflow-visible">${glow}<path d="${d}" fill="none" stroke="${stroke}" stroke-width="${sw}" ${dashAttr} stroke-linecap="butt" stroke-linejoin="round" />${headsSvg}</svg>`;
 
       const wrap = document.createElement('div');
       wrap.className = 'absolute inset-0 pointer-events-none overflow-visible';
-      wrap.innerHTML = `<svg class="w-full h-full overflow-visible">${glow}<path d="${d}" fill="none" stroke="${stroke}" stroke-width="${sw}" ${dashAttr} stroke-linecap="butt" stroke-linejoin="round" />${headsSvg}</svg>`;
-      return { el: wrap, geom };
+      wrap.dataset.connectorId = shape.id;
+      wrap.innerHTML = svgMarkup;
+      return { el: wrap, svgMarkup, geom };
     }
 
     function startShapeDrag(e, shape) {
@@ -8654,6 +9208,14 @@
       shapesLayer.innerHTML = '';
       shapesOverlay.innerHTML = '';
 
+      const activeConnIds = new Set();
+      shapes.forEach((s) => {
+        if (s && s.type === 'connector') activeConnIds.add(s.id);
+      });
+      connectorAnimState.forEach((_, key) => {
+        if (!activeConnIds.has(key)) connectorAnimState.delete(key);
+      });
+
       // Primeiro renderiza conectores dinâmicos para ficarem atrás das formas
       shapes.forEach((shape) => {
         if (shape.type !== 'connector') return;
@@ -8664,6 +9226,7 @@
         if (shape.id === selectedShapeId) {
           const toolbar = document.createElement('div');
           toolbar.className = 'shape-floating-toolbar bg-white dark:bg-[#363840] border border-gray-200 dark:border-gray-700 rounded-lg px-1.5 py-1 shadow-md';
+          toolbar.dataset.connectorToolbar = shape.id;
           toolbar.style.left = `${Math.max(4, Math.round(rendered.geom.midX - 50))}px`;
           toolbar.style.top = `${Math.max(4, Math.round(rendered.geom.midY - 36))}px`;
 
@@ -11648,6 +12211,7 @@
             targetEl.style.minHeight = `${nextH}px`;
             targetEl.style.height = 'auto';
           }
+          if (getCurrentShapes().some((s) => s.type === 'connector')) renderShapes();
         };
 
         const onUp = () => {
@@ -11722,6 +12286,7 @@
           clickedToggleItem.style.left = `${snapped.x}px`;
           clickedToggleItem.style.top = `${snapped.y}px`;
           ensureHorizontalCanvasSpace(snapped.x + itemW, snapped.y + itemH);
+          if (getCurrentShapes().some((s) => s.type === 'connector')) renderShapes();
         };
         const unbindScroll = tracker.bindScroll(() => onMove(null));
 
