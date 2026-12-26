@@ -2959,9 +2959,9 @@
        MENU FLUTUANTE PARALELO: Formatação de texto
        ========================================== -->
   <div id="format-popover" role="dialog" aria-label="Opções de formatação de texto" class="fixed left-16 top-[116px] z-40 w-72 max-w-[calc(100vw-4.5rem)] max-h-[calc(100vh-8rem)] overflow-y-auto modal-animate bg-white dark:bg-[#363840] rounded-2xl shadow-xl border border-gray-200/90 dark:border-gray-700/80 p-4 space-y-4 hidden">
-    <div class="flex items-center justify-between gap-2 pb-2 border-b border-gray-100 dark:border-gray-700/80">
-      <span class="text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400">Formatação</span>
-      <span id="format-selection-status" class="text-[11px] font-medium text-blue-600 dark:text-blue-400">Digitação na página</span>
+    <div id="format-popover-header" class="-mx-4 -mt-4 px-4 pt-3.5 pb-2.5 rounded-t-2xl bg-[#fffaea] dark:bg-[#222b4f] flex items-center justify-between gap-2 border-b border-gray-200/70 dark:border-gray-700/80">
+      <span class="text-xs font-semibold uppercase tracking-wider text-gray-600 dark:text-gray-200">Formatação</span>
+      <span id="format-selection-status" class="text-[11px] font-medium text-blue-600 dark:text-blue-300">Digitação na página</span>
     </div>
 
     <!-- Estilo: Negrito, Itálico, Sublinhado, Riscado -->
@@ -3043,17 +3043,14 @@
         </button>
       </div>
       <div class="grid grid-cols-3 gap-1.5 mt-1.5">
-        <button type="button" data-valign-cmd="top" title="Alinhar ao topo" aria-label="Alinhar ao topo" class="fmt-btn h-8 rounded-lg border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-[#1a1c1f] hover:bg-gray-100 dark:hover:bg-[#2f3237] text-gray-700 dark:text-gray-200 flex items-center justify-center gap-1 text-[11px] font-medium transition-colors opacity-40 cursor-not-allowed" disabled="">
-          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="4" y1="4" x2="20" y2="4"></line><line x1="6" y1="9" x2="18" y2="9"></line><line x1="8" y1="13" x2="16" y2="13"></line></svg>
-          <span>Topo</span>
+        <button type="button" data-valign-cmd="top" title="Alinhar ao topo" aria-label="Alinhar ao topo" class="fmt-btn h-9 rounded-lg border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-[#1a1c1f] hover:bg-gray-100 dark:hover:bg-[#2f3237] text-gray-700 dark:text-gray-200 flex items-center justify-center transition-colors opacity-40 cursor-not-allowed" disabled="">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="4" y1="4" x2="20" y2="4"></line><line x1="6" y1="9" x2="18" y2="9"></line><line x1="8" y1="13" x2="16" y2="13"></line></svg>
         </button>
-        <button type="button" data-valign-cmd="middle" title="Centralizar vertical (Alt+E)" aria-label="Centralizar vertical" class="fmt-btn h-8 rounded-lg border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-[#1a1c1f] hover:bg-gray-100 dark:hover:bg-[#2f3237] text-gray-700 dark:text-gray-200 flex items-center justify-center gap-1 text-[11px] font-medium transition-colors opacity-40 cursor-not-allowed" disabled="">
-          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="4" y1="12" x2="20" y2="12"></line><line x1="6" y1="8" x2="18" y2="8"></line><line x1="6" y1="16" x2="18" y2="16"></line></svg>
-          <span>Meio</span>
+        <button type="button" data-valign-cmd="middle" title="Centralizar vertical (Alt+E)" aria-label="Centralizar vertical" class="fmt-btn h-9 rounded-lg border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-[#1a1c1f] hover:bg-gray-100 dark:hover:bg-[#2f3237] text-gray-700 dark:text-gray-200 flex items-center justify-center transition-colors opacity-40 cursor-not-allowed" disabled="">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="4" y1="12" x2="20" y2="12"></line><line x1="6" y1="8" x2="18" y2="8"></line><line x1="6" y1="16" x2="18" y2="16"></line></svg>
         </button>
-        <button type="button" data-valign-cmd="bottom" title="Alinhar à base" aria-label="Alinhar à base" class="fmt-btn h-8 rounded-lg border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-[#1a1c1f] hover:bg-gray-100 dark:hover:bg-[#2f3237] text-gray-700 dark:text-gray-200 flex items-center justify-center gap-1 text-[11px] font-medium transition-colors opacity-40 cursor-not-allowed" disabled="">
-          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="4" y1="20" x2="20" y2="20"></line><line x1="6" y1="15" x2="18" y2="15"></line><line x1="8" y1="11" x2="16" y2="11"></line></svg>
-          <span>Base</span>
+        <button type="button" data-valign-cmd="bottom" title="Alinhar à base" aria-label="Alinhar à base" class="fmt-btn h-9 rounded-lg border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-[#1a1c1f] hover:bg-gray-100 dark:hover:bg-[#2f3237] text-gray-700 dark:text-gray-200 flex items-center justify-center transition-colors opacity-40 cursor-not-allowed" disabled="">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="4" y1="20" x2="20" y2="20"></line><line x1="6" y1="15" x2="18" y2="15"></line><line x1="8" y1="11" x2="16" y2="11"></line></svg>
         </button>
       </div>
     </div>
@@ -3579,31 +3576,30 @@
     const PAGES_TABS_KEY = 'organizador_pessoal_guias_v1';
     const CUSTOM_COLORS_KEY = 'organizador_pessoal_cores_custom_v1';
 
-    // Paleta de cores para fonte
-    const TEXT_COLORS = [
-      { name: 'Padrão', value: 'default', preview: 'linear-gradient(135deg, #1f2937 50%, #f3f4f6 50%)' },
-      { name: 'Cinza', value: '#6b7280' },
-      { name: 'Vermelho', value: '#dc2626' },
-      { name: 'Laranja', value: '#ea580c' },
-      { name: 'Âmbar', value: '#d97706' },
-      { name: 'Verde', value: '#16a34a' },
-      { name: 'Azul', value: '#2563eb' },
-      { name: 'Roxo', value: '#9333ea' },
-      { name: 'Rosa', value: '#db2777' }
+    // Paleta fixa de cores básicas (Basic Colors Chart) — preto/branco adaptável ao modo
+    const BASIC_CHART_HEX_COLORS = [
+      { name: 'Vermelho', value: '#E63946' },
+      { name: 'Laranja', value: '#F28E2B' },
+      { name: 'Amarelo', value: '#F7D33F' },
+      { name: 'Verde', value: '#3FA65F' },
+      { name: 'Azul', value: '#407EC9' },
+      { name: 'Roxo', value: '#8655B4' },
+      { name: 'Rosa', value: '#E678AA' },
+      { name: 'Marrom', value: '#8B5E3C' },
+      { name: 'Cinza', value: '#878787' }
     ];
 
-    // Paleta de cores de fundo (mesmas cores de "Cor da fonte")
+    // Paleta fixa de cores para fonte
+    const TEXT_COLORS = [
+      { name: 'Preto / Branco (padrão)', value: 'default', preview: 'linear-gradient(135deg, #000000 50%, #FFFFFF 50%)' },
+      ...BASIC_CHART_HEX_COLORS
+    ];
+
+    // Paleta fixa de cores de fundo (mesmas cores da paleta básica)
     const BG_COLORS = [
       { name: 'Sem fundo', value: 'transparent' },
-      { name: 'Padrão (Preto/Branco)', value: 'adaptive' },
-      { name: 'Cinza', value: '#6b7280' },
-      { name: 'Vermelho', value: '#dc2626' },
-      { name: 'Laranja', value: '#ea580c' },
-      { name: 'Âmbar', value: '#d97706' },
-      { name: 'Verde', value: '#16a34a' },
-      { name: 'Azul', value: '#2563eb' },
-      { name: 'Roxo', value: '#9333ea' },
-      { name: 'Rosa', value: '#db2777' }
+      { name: 'Preto / Branco', value: 'adaptive' },
+      ...BASIC_CHART_HEX_COLORS
     ];
 
     // 10 opções de cores padrão para módulos (frente e tom secundário um pouco mais escuro)
@@ -3790,18 +3786,18 @@
       pp9: { bg: '#e9d5ff', text: '#581c87' }
     };
 
-    // 10 opções de cor independentes para listas e toggles estilosos
+    // 10 opções fixas de cor (Basic Colors Chart) para listas e toggles estilosos
     const LIST_STYLE_COLORS = [
-      { id: 'blue', label: 'Azul', primary: '#2563eb', light: '#3b82f6', dark: '#1d4ed8', soft: 'rgba(59, 130, 246, 0.16)', border: 'rgba(59, 130, 246, 0.5)', text: '#1d4ed8', fg: '#ffffff' },
-      { id: 'indigo', label: 'Índigo', primary: '#4f46e5', light: '#6366f1', dark: '#4338ca', soft: 'rgba(99, 102, 241, 0.16)', border: 'rgba(99, 102, 241, 0.5)', text: '#4338ca', fg: '#ffffff' },
-      { id: 'violet', label: 'Roxo', primary: '#9333ea', light: '#a855f7', dark: '#7e22ce', soft: 'rgba(168, 85, 247, 0.16)', border: 'rgba(168, 85, 247, 0.5)', text: '#7e22ce', fg: '#ffffff' },
-      { id: 'rose', label: 'Rosa', primary: '#e11d48', light: '#f43f5e', dark: '#be123c', soft: 'rgba(244, 63, 94, 0.16)', border: 'rgba(244, 63, 94, 0.5)', text: '#be123c', fg: '#ffffff' },
-      { id: 'red', label: 'Vermelho', primary: '#dc2626', light: '#ef4444', dark: '#b91c1c', soft: 'rgba(239, 68, 68, 0.16)', border: 'rgba(239, 68, 68, 0.5)', text: '#b91c1c', fg: '#ffffff' },
-      { id: 'orange', label: 'Laranja', primary: '#ea580c', light: '#f97316', dark: '#c2410c', soft: 'rgba(249, 115, 22, 0.16)', border: 'rgba(249, 115, 22, 0.5)', text: '#c2410c', fg: '#ffffff' },
-      { id: 'amber', label: 'Âmbar', primary: '#d97706', light: '#f59e0b', dark: '#b45309', soft: 'rgba(245, 158, 11, 0.18)', border: 'rgba(245, 158, 11, 0.52)', text: '#b45309', fg: '#ffffff' },
-      { id: 'emerald', label: 'Esmeralda', primary: '#059669', light: '#10b981', dark: '#047857', soft: 'rgba(16, 185, 129, 0.16)', border: 'rgba(16, 185, 129, 0.5)', text: '#047857', fg: '#ffffff' },
-      { id: 'teal', label: 'Turquesa', primary: '#0891b2', light: '#06b6d4', dark: '#0e7490', soft: 'rgba(6, 182, 212, 0.16)', border: 'rgba(6, 182, 212, 0.5)', text: '#0e7490', fg: '#ffffff' },
-      { id: 'slate', label: 'Grafite', primary: '#334155', light: '#475569', dark: '#0f172a', soft: 'rgba(71, 85, 105, 0.16)', border: 'rgba(71, 85, 105, 0.5)', text: '#334155', fg: '#ffffff' }
+      { id: 'red', label: 'Vermelho', primary: '#E63946', light: '#E63946', dark: '#c92a37', soft: 'rgba(230, 57, 70, 0.14)', border: 'rgba(230, 57, 70, 0.48)', text: '#c92a37', fg: '#ffffff' },
+      { id: 'orange', label: 'Laranja', primary: '#F28E2B', light: '#F28E2B', dark: '#d47417', soft: 'rgba(242, 142, 43, 0.15)', border: 'rgba(242, 142, 43, 0.5)', text: '#c06510', fg: '#ffffff' },
+      { id: 'amber', label: 'Amarelo', primary: '#F7D33F', light: '#F7D33F', dark: '#d8b41f', soft: 'rgba(247, 211, 63, 0.2)', border: 'rgba(216, 180, 31, 0.55)', text: '#856404', fg: '#111827' },
+      { id: 'emerald', label: 'Verde', primary: '#3FA65F', light: '#3FA65F', dark: '#2f854a', soft: 'rgba(63, 166, 95, 0.15)', border: 'rgba(63, 166, 95, 0.48)', text: '#2f854a', fg: '#ffffff' },
+      { id: 'blue', label: 'Azul', primary: '#407EC9', light: '#407EC9', dark: '#2f65a8', soft: 'rgba(64, 126, 201, 0.15)', border: 'rgba(64, 126, 201, 0.48)', text: '#2f65a8', fg: '#ffffff' },
+      { id: 'violet', label: 'Roxo', primary: '#8655B4', light: '#8655B4', dark: '#6d3f99', soft: 'rgba(134, 85, 180, 0.15)', border: 'rgba(134, 85, 180, 0.48)', text: '#6d3f99', fg: '#ffffff' },
+      { id: 'rose', label: 'Rosa', primary: '#E678AA', light: '#E678AA', dark: '#cc588d', soft: 'rgba(230, 120, 170, 0.16)', border: 'rgba(230, 120, 170, 0.5)', text: '#b04075', fg: '#ffffff' },
+      { id: 'brown', label: 'Marrom', primary: '#8B5E3C', light: '#8B5E3C', dark: '#6e472b', soft: 'rgba(139, 94, 60, 0.15)', border: 'rgba(139, 94, 60, 0.48)', text: '#6e472b', fg: '#ffffff' },
+      { id: 'adaptive', label: 'Preto / Branco', primary: '#000000', light: '#000000', dark: '#1f2937', soft: 'rgba(0, 0, 0, 0.08)', border: 'rgba(0, 0, 0, 0.35)', text: '#111827', fg: '#ffffff', isAdaptive: true },
+      { id: 'slate', label: 'Cinza', primary: '#878787', light: '#878787', dark: '#666666', soft: 'rgba(135, 135, 135, 0.16)', border: 'rgba(135, 135, 135, 0.48)', text: '#525252', fg: '#ffffff' }
     ];
 
     // 10 opções de formato independentes para cada categoria estilosa
@@ -4286,7 +4282,7 @@
      * Salva uma cor personalizada na categoria (text, bg ou module)
      */
     function rememberCustomColor(category, hex) {
-      if (!hex) return;
+      if (!hex || category === 'text' || category === 'bg') return;
       const list = customColors[category] || [];
       const normalized = hex.toLowerCase();
       customColors[category] = [normalized, ...list.filter((c) => c !== normalized)].slice(0, 6);
@@ -6162,7 +6158,7 @@
 
       if (formatSelectionStatus) {
         if (hasSelection) {
-          formatSelectionStatus.textContent = inTextBox ? 'Trecho na caixa' : 'Trecho selecionado';
+          formatSelectionStatus.textContent = 'Trecho selecionado';
         } else if (inTextBox) {
           formatSelectionStatus.textContent = 'Digitação na caixa';
         } else {
@@ -6249,18 +6245,6 @@
         textColorPalette.appendChild(btn);
       });
 
-      (customColors.text || []).forEach((hex) => {
-        const btn = document.createElement('button');
-        btn.type = 'button';
-        btn.title = hex;
-        btn.setAttribute('aria-label', `Cor personalizada da fonte: ${hex}`);
-        btn.className = 'color-swatch w-6 h-6 rounded-full ring-1 ring-black/15 dark:ring-white/20 cursor-pointer';
-        btn.style.backgroundColor = hex;
-        btn.addEventListener('mousedown', (e) => e.preventDefault());
-        btn.addEventListener('click', () => applyTextColor(hex));
-        textColorPalette.appendChild(btn);
-      });
-
       const addTextColorBtn = document.createElement('button');
       addTextColorBtn.type = 'button';
       addTextColorBtn.title = 'Mais cores de fonte';
@@ -6283,29 +6267,17 @@
           btn.classList.add('bg-white', 'dark:bg-[#1a1c1f]');
           btn.style.background = 'linear-gradient(135deg, transparent 45%, #ef4444 45%, #ef4444 55%, transparent 55%)';
         } else if (item.value === 'adaptive') {
-          btn.style.background = 'linear-gradient(135deg, #111827 50%, #f9fafb 50%)';
+          btn.style.background = 'linear-gradient(135deg, #000000 50%, #FFFFFF 50%)';
         } else {
           btn.style.backgroundColor = item.value;
         }
         btn.addEventListener('mousedown', (e) => e.preventDefault());
         btn.addEventListener('click', () => {
           const resolved = item.value === 'adaptive'
-            ? (document.documentElement.classList.contains('dark') ? '#ffffff' : '#111827')
+            ? (document.documentElement.classList.contains('dark') ? '#FFFFFF' : '#000000')
             : item.value;
           applyBackgroundColor(resolved);
         });
-        bgColorPalette.appendChild(btn);
-      });
-
-      (customColors.bg || []).forEach((hex) => {
-        const btn = document.createElement('button');
-        btn.type = 'button';
-        btn.title = hex;
-        btn.setAttribute('aria-label', `Cor personalizada de fundo: ${hex}`);
-        btn.className = 'color-swatch w-6 h-6 rounded-full ring-1 ring-black/15 dark:ring-white/20 cursor-pointer flex items-center justify-center';
-        btn.style.backgroundColor = hex;
-        btn.addEventListener('mousedown', (e) => e.preventDefault());
-        btn.addEventListener('click', () => applyBackgroundColor(hex));
         bgColorPalette.appendChild(btn);
       });
 
@@ -6911,38 +6883,22 @@
     }
 
     function loadListStylePalette() {
-      try {
-        const saved = JSON.parse(localStorage.getItem(TOGGLE_PALETTE_KEY) || 'null');
-        if (Array.isArray(saved) && saved.length === LIST_STYLE_COLORS.length) {
-          saved.forEach((item, idx) => {
-            if (item && item.id && item.light && item.dark) {
-              LIST_STYLE_COLORS[idx] = item;
-            }
-          });
-        }
-      } catch (err) {}
+      // Paleta básica fixa — não sobrescreve com cores personalizadas salvas
     }
 
     function registerListPaletteColor(hex) {
       if (!hex) return null;
       const norm = hex.toLowerCase();
-      const existing = LIST_STYLE_COLORS.find((c) => (c.customHex || c.light || '').toLowerCase() === norm);
+      const existing = LIST_STYLE_COLORS.find((c) => !c.isAdaptive && (c.customHex || c.light || '').toLowerCase() === norm);
       if (existing) return existing;
       const dark = darkenHex(norm, 0.78);
-      const id = `custom_${norm.slice(1)}`;
-      const entry = {
-        id,
+      return {
+        id: `custom_${norm.slice(1)}`,
         label: norm.toUpperCase(),
         light: norm,
         dark,
         customHex: norm
       };
-      LIST_STYLE_COLORS[listPaletteReplaceIdx] = entry;
-      listPaletteReplaceIdx = (listPaletteReplaceIdx - 1 + LIST_STYLE_COLORS.length) % LIST_STYLE_COLORS.length;
-      try {
-        localStorage.setItem(TOGGLE_PALETTE_KEY, JSON.stringify(LIST_STYLE_COLORS));
-      } catch (err) {}
-      return entry;
     }
 
     if (listStyleCustomColorInput) {
@@ -7893,36 +7849,16 @@
     }
 
     const SHAPE_PALETTE_KEY = 'organizador_pessoal_shape_palette_v1';
-    const DEFAULT_SHAPE_COLOR_PRESETS = [
-      '#3b82f6', '#6366f1', '#9333ea', '#ec4899',
-      '#ef4444', '#f97316', '#f59e0b', '#10b981',
-      '#06b6d4', '#1f2937', '#ffffff'
-    ];
-    let SHAPE_COLOR_PRESETS = (() => {
-      try {
-        const saved = JSON.parse(localStorage.getItem(SHAPE_PALETTE_KEY) || 'null');
-        if (Array.isArray(saved) && saved.length === DEFAULT_SHAPE_COLOR_PRESETS.length) {
-          return saved;
-        }
-      } catch (err) {}
-      return DEFAULT_SHAPE_COLOR_PRESETS.slice();
-    })();
-    let shapePaletteReplaceIdx = SHAPE_COLOR_PRESETS.length - 1;
+    const DEFAULT_SHAPE_COLOR_PRESETS = BASIC_CHART_HEX_COLORS.map((c) => c.value);
+    const SHAPE_COLOR_PRESETS = DEFAULT_SHAPE_COLOR_PRESETS.slice();
 
-    function registerShapePaletteColor(hex) {
-      if (!hex || typeof hex !== 'string') return;
-      const norm = hex.toLowerCase();
-      if (SHAPE_COLOR_PRESETS.some((c) => c.toLowerCase() === norm)) return;
-      SHAPE_COLOR_PRESETS[shapePaletteReplaceIdx] = norm;
-      shapePaletteReplaceIdx = (shapePaletteReplaceIdx - 1 + SHAPE_COLOR_PRESETS.length) % SHAPE_COLOR_PRESETS.length;
-      try {
-        localStorage.setItem(SHAPE_PALETTE_KEY, JSON.stringify(SHAPE_COLOR_PRESETS));
-      } catch (err) {}
+    function registerShapePaletteColor() {
+      // Paleta básica fixa — cores personalizadas via "+" não alteram a paleta
     }
 
     function resolveShapeColor(val) {
       if (val === 'adaptive') {
-        return document.documentElement.classList.contains('dark') ? '#ffffff' : '#111827';
+        return document.documentElement.classList.contains('dark') ? '#FFFFFF' : '#000000';
       }
       return val;
     }
@@ -14711,9 +14647,9 @@
         {
           key: 'adaptive',
           label: isDark ? 'Branco (adaptativo)' : 'Preto (adaptativo)',
-          bg: isDark ? '#ffffff' : '#111827',
-          text: isDark ? '#111827' : '#f9fafb',
-          preview: 'linear-gradient(135deg, #111827 50%, #f9fafb 50%)'
+          bg: isDark ? '#FFFFFF' : '#000000',
+          text: isDark ? '#000000' : '#FFFFFF',
+          preview: 'linear-gradient(135deg, #000000 50%, #FFFFFF 50%)'
         }
       ];
       TEXT_COLORS.forEach((tc) => {
@@ -14724,16 +14660,6 @@
           bg: tc.value,
           text: getReadableTextForBg(tc.value)
         });
-      });
-      (customColors.bg || []).forEach((hex) => {
-        if (!items.some((it) => it.bg.toLowerCase() === hex.toLowerCase())) {
-          items.push({
-            key: hex,
-            label: hex,
-            bg: hex,
-            text: getReadableTextForBg(hex)
-          });
-        }
       });
       return items;
     }
@@ -14828,15 +14754,7 @@
         colorInput.addEventListener('input', (e) => {
           const hex = e.target.value;
           const pal = { bg: hex, text: getReadableTextForBg(hex) };
-          if (!Array.isArray(customColors.bg)) customColors.bg = [];
-          if (!customColors.bg.includes(hex)) {
-            customColors.bg.push(hex);
-            if (customColors.bg.length > 8) customColors.bg.shift();
-            if (typeof saveCustomColors === 'function') saveCustomColors();
-          }
           onPick(hex, pal);
-          renderFormatColorPalettes();
-          renderHighlighterPalettes();
         });
         container.appendChild(addBtn);
       };
@@ -15602,14 +15520,23 @@
         if (elCtxTitle) elCtxTitle.textContent = 'Formatação da forma';
 
         addCtxColorRow(
-          ['#3b82f6', '#6366f1', '#9333ea', '#e11d48', '#dc2626', '#f59e0b', '#10b981', '#0891b2', '#334155'],
+          BASIC_CHART_HEX_COLORS.map((c) => c.value),
           (col) => {
             sh.bgColor = col;
             sh.borderColor = col;
             saveShapes();
             renderShapes();
           },
-          { includeAdaptive: true }
+          {
+            includeAdaptive: true,
+            defaultCustomHex: '#407EC9',
+            onCustom: (hex) => {
+              sh.bgColor = hex;
+              sh.borderColor = hex;
+              saveShapes();
+              renderShapes();
+            }
+          }
         );
         addCtxBtn('Estilo completo...', () => {
           openShapeStylePopover(null, sh);
@@ -15674,11 +15601,11 @@
             saveCurrentPageContent();
           };
           addCtxColorRow(
-            ['#dbeafe', '#e0e7ff', '#f3e8ff', '#fce7f3', '#fee2e2', '#fef3c7', '#d1fae5', '#cffafe', '#f1f5f9'],
+            BASIC_CHART_HEX_COLORS.map((c) => c.value),
             applyCellColor,
             {
               includeAdaptive: true,
-              defaultCustomHex: '#fef08a',
+              defaultCustomHex: '#F7D33F',
               onCustom: (hex) => applyCellColor(hex),
               resetTitle: 'Remover cor da célula',
               onReset: () => {
@@ -15770,7 +15697,7 @@
 
         addCtxSectionLabel('Cor do título (individual)');
         addCtxColorRow(
-          ['#2563eb', '#4f46e5', '#7c3aed', '#db2777', '#dc2626', '#d97706', '#059669', '#0891b2', '#334155'],
+          BASIC_CHART_HEX_COLORS.map((c) => c.value),
           (hex) => {
             tg.setAttribute('data-title-bg', hex);
             applyToggleCustomColors(tg);
@@ -15780,7 +15707,7 @@
           {
             includeAdaptive: true,
             activeValue: curTitleBg,
-            defaultCustomHex: (curTitleBg && curTitleBg.startsWith('#')) ? curTitleBg : '#2563eb',
+            defaultCustomHex: (curTitleBg && curTitleBg.startsWith('#')) ? curTitleBg : '#407EC9',
             onCustom: (hex) => {
               tg.setAttribute('data-title-bg', hex);
               applyToggleCustomColors(tg);
@@ -15798,7 +15725,7 @@
 
         addCtxSectionLabel('Cor do conteúdo (individual)');
         addCtxColorRow(
-          ['#eff6ff', '#eef2ff', '#f5f3ff', '#fdf2f8', '#fef2f2', '#fffbeb', '#ecfdf5', '#ecfeff', '#f1f5f9'],
+          BASIC_CHART_HEX_COLORS.map((c) => c.value),
           (hex) => {
             tg.setAttribute('data-body-bg', hex);
             applyToggleCustomColors(tg);
@@ -15808,7 +15735,7 @@
           {
             includeAdaptive: true,
             activeValue: curBodyBg,
-            defaultCustomHex: (curBodyBg && curBodyBg.startsWith('#')) ? curBodyBg : '#eff6ff',
+            defaultCustomHex: (curBodyBg && curBodyBg.startsWith('#')) ? curBodyBg : '#F7D33F',
             onCustom: (hex) => {
               tg.setAttribute('data-body-bg', hex);
               applyToggleCustomColors(tg);
