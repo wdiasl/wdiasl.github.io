@@ -197,6 +197,13 @@
       overflow-x: auto;
       overflow-y: hidden;
       flex: 1 0 auto;
+      padding-top: 40px;
+      margin-top: -40px;
+      pointer-events: none;
+    }
+
+    #workspace-canvas {
+      pointer-events: auto;
     }
 
     html.dark #page-editor img {
@@ -366,7 +373,7 @@
       opacity: 0;
       pointer-events: none;
       transition: opacity 0.15s ease;
-      z-index: 30;
+      z-index: 35;
     }
 
     .text-box-block:hover .text-box-actions,
@@ -2463,7 +2470,7 @@
          ========================================== -->
     <main id="page-view" class="flex-1 min-w-0 h-full overflow-y-auto overflow-x-hidden flex flex-col bg-white dark:bg-[#0a0a0a] transition-colors duration-200">
       <!-- Cabeçalho interno com Módulos e Guias: nunca rola para a direita/esquerda junto com o texto -->
-      <div class="px-6 sm:px-10 pt-3 sm:pt-5 shrink-0 w-full">
+      <div class="relative z-[5] px-6 sm:px-10 pt-3 sm:pt-5 shrink-0 w-full">
         <!-- Grade de módulos do nível atual (fica oculta se vazia para não deslocar o conteúdo) -->
         <div id="folders-container" class="flex-wrap gap-4 sm:gap-6 items-start mb-6 shrink-0 hidden"></div>
 
@@ -9905,10 +9912,11 @@
 
           shapesOverlay.appendChild(overlay);
 
-          // Barra flutuante NÃO rotacionada: se a forma estiver perto do topo, posiciona abaixo da alça
+          // Barra flutuante NÃO rotacionada: exibe sobre a margem acima da página ou desloca levemente para baixo se não houver espaço
           const toolbar = document.createElement('div');
           toolbar.className = 'shape-floating-toolbar bg-white dark:bg-[#363840] border border-gray-200 dark:border-gray-700 rounded-lg px-1.5 py-1 shadow-md';
-          const toolbarTop = shape.y >= 52 ? shape.y - 42 : shape.y + shape.h + 38;
+          const shapeMinTop = typeof getFloatingToolbarMinTop === 'function' ? getFloatingToolbarMinTop() : 4;
+          const toolbarTop = Math.max(shapeMinTop, shape.y - 40);
           toolbar.style.left = `${Math.max(4, shape.x)}px`;
           toolbar.style.top = `${toolbarTop}px`;
 
@@ -10250,6 +10258,61 @@
       saveCurrentPageContent();
     }
 
+    function getFloatingToolbarMinTop() {
+      const z = typeof getPageZoom === 'function' ? getPageZoom() : 1;
+      const canvasRect = workspaceCanvas.getBoundingClientRect();
+      const pageViewRect = pageView.getBoundingClientRect();
+      // Permite exibir o menu flutuante até 36px sobre a margem restante fora da página sem passar para trás do cabeçalho fixo
+      return Math.max(-36, (pageViewRect.top - canvasRect.top) / z + 4);
+    }
+
+    function syncTextBoxActionsPosition(tbEl) {
+      if (!tbEl || !tbEl.isConnected) return;
+      const actions = tbEl.querySelector('.text-box-actions');
+      if (!actions) return;
+      const tbTop = parseFloat(tbEl.style.top) || tbEl.offsetTop || 0;
+      const minCanvasTop = getFloatingToolbarMinTop();
+      const actionsH = actions.offsetHeight || 28;
+      const idealCanvasTop = tbTop - actionsH - 2;
+      if (idealCanvasTop < minCanvasTop) {
+        // Desloca levemente para baixo (sem fugir para o fundo da caixa)
+        actions.style.bottom = 'auto';
+        actions.style.paddingBottom = '0';
+        actions.style.top = `${Math.round(minCanvasTop - tbTop)}px`;
+      } else {
+        actions.style.bottom = '';
+        actions.style.paddingBottom = '';
+        actions.style.top = '';
+      }
+    }
+
+    function syncAllTextBoxActionsPositions() {
+      if (!pageEditor) return;
+      pageEditor.querySelectorAll('.text-box-block').forEach(syncTextBoxActionsPosition);
+    }
+
+    if (workspaceCanvas) {
+      workspaceCanvas.addEventListener('pointerenter', (ev) => {
+        const tb = ev.target && ev.target.closest ? ev.target.closest('.text-box-block') : null;
+        if (tb) syncTextBoxActionsPosition(tb);
+      }, true);
+      workspaceCanvas.addEventListener('focusin', (ev) => {
+        const tb = ev.target && ev.target.closest ? ev.target.closest('.text-box-block') : null;
+        if (tb) syncTextBoxActionsPosition(tb);
+      });
+    }
+    if (pageView) {
+      let _tbToolbarScrollRaf = null;
+      pageView.addEventListener('scroll', () => {
+        if (_tbToolbarScrollRaf) return;
+        _tbToolbarScrollRaf = requestAnimationFrame(() => {
+          _tbToolbarScrollRaf = null;
+          syncAllTextBoxActionsPositions();
+          if (selectedShapeId && typeof renderShapes === 'function') renderShapes();
+        });
+      }, { passive: true });
+    }
+
     function startTextBoxDrag(e, tbEl) {
       e.preventDefault();
       e.stopPropagation();
@@ -10273,6 +10336,7 @@
         );
         tbEl.style.left = `${snapped.x}px`;
         tbEl.style.top = `${snapped.y}px`;
+        syncTextBoxActionsPosition(tbEl);
         ensureHorizontalCanvasSpace(snapped.x + (tbEl.offsetWidth || 200));
         if (getCurrentShapes().some((s) => s.type === 'connector')) renderShapes();
       };
@@ -10284,6 +10348,7 @@
         window.removeEventListener('pointerup', onUp);
         unbindScroll();
         clearSnapGuides();
+        syncTextBoxActionsPosition(tbEl);
         saveCurrentPageContent();
       };
 
