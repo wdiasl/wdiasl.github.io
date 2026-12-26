@@ -148,6 +148,10 @@
       outline-offset: 2px;
     }
 
+    .smart-toggle-item.dom-block-selected {
+      outline: none !important;
+    }
+
     .free-text-actions {
       position: absolute;
       top: -22px;
@@ -1123,7 +1127,109 @@
       outline-offset: 1px;
     }
 
-    /* Toggle List (contraste forte no título / suave no conteúdo, redimensionável individualmente e arrastável) */
+    /* ==========================================
+       Motor de Animação (Motion Engine) — Curvas orgânicas e fluidas
+       ========================================== */
+    :root {
+      --motion-spring: cubic-bezier(0.22, 1, 0.36, 1);
+      --motion-bounce: cubic-bezier(0.34, 1.45, 0.64, 1);
+      --motion-smooth: cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    @keyframes motionPopIn {
+      0% {
+        opacity: 0;
+        transform: translateY(6px) scale(0.96);
+      }
+      100% {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+      }
+    }
+
+    @keyframes motionTabEnterRight {
+      0% {
+        opacity: 0;
+        transform: translateX(18px);
+      }
+      100% {
+        opacity: 1;
+        transform: translateX(0);
+      }
+    }
+
+    @keyframes motionTabEnterLeft {
+      0% {
+        opacity: 0;
+        transform: translateX(-18px);
+      }
+      100% {
+        opacity: 1;
+        transform: translateX(0);
+      }
+    }
+
+    @keyframes motionTabEnterFade {
+      0% {
+        opacity: 0;
+        transform: translateY(6px);
+      }
+      100% {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    @keyframes motionTabPillIn {
+      0% {
+        opacity: 0;
+        transform: scale(0.88) translateY(4px);
+      }
+      100% {
+        opacity: 1;
+        transform: scale(1) translateY(0);
+      }
+    }
+
+    .motion-pop-in {
+      animation: motionPopIn 0.26s var(--motion-spring) both;
+    }
+
+    .motion-tab-stage-right {
+      animation: motionTabEnterRight 0.28s var(--motion-spring) both;
+    }
+
+    .motion-tab-stage-left {
+      animation: motionTabEnterLeft 0.28s var(--motion-spring) both;
+    }
+
+    .motion-tab-stage-fade {
+      animation: motionTabEnterFade 0.24s var(--motion-spring) both;
+    }
+
+    .motion-tab-pill-in {
+      animation: motionTabPillIn 0.28s var(--motion-bounce) both;
+    }
+
+    .motion-shift-smooth {
+      transition: top 0.34s var(--motion-spring) !important;
+      will-change: top;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .motion-pop-in,
+      .motion-tab-stage-right,
+      .motion-tab-stage-left,
+      .motion-tab-stage-fade,
+      .motion-tab-pill-in {
+        animation: none !important;
+      }
+      .motion-shift-smooth {
+        transition: none !important;
+      }
+    }
+
+    /* Toggle (design moderno e elegante, sem contorno em volta, cores independentes para título/conteúdo) */
     .smart-toggle-item {
       margin: 10px 0;
       white-space: normal;
@@ -1135,10 +1241,19 @@
       min-width: 0;
       background: transparent !important;
       border: none !important;
+      outline: none !important;
       box-shadow: none !important;
       padding: 0 !important;
       z-index: 12;
-      transition: opacity 0.15s ease;
+      transition: opacity 0.18s var(--motion-smooth);
+    }
+
+    .smart-toggle-item:hover,
+    .smart-toggle-item:focus,
+    .smart-toggle-item:focus-within {
+      border: none !important;
+      outline: none !important;
+      box-shadow: none !important;
     }
 
     .smart-toggle-item[data-free-pos="true"] {
@@ -1148,16 +1263,17 @@
     }
 
     .smart-toggle-item.dragging {
-      opacity: 0.9;
+      opacity: 0.92;
     }
 
     .smart-toggle-header {
       display: inline-flex;
       align-items: center;
-      gap: 8px;
+      gap: 9px;
       padding: 0;
       cursor: grab;
       background: transparent !important;
+      outline: none !important;
     }
 
     .smart-toggle-header:active {
@@ -1174,78 +1290,74 @@
       flex-direction: column;
       justify-content: center;
       text-align: left;
-      min-width: 72px;
-      min-height: 36px;
+      min-width: 84px;
+      min-height: 38px;
       max-width: none;
-      padding: 6px 16px 6px 14px;
-      border-radius: 10px;
-      border: 2px solid #1e1b4b;
-      background: linear-gradient(135deg, #3730a3, #1e1b4b);
-      color: #ffffff;
-      outline: none;
+      padding: 7px 18px 7px 15px;
+      border-radius: 12px;
+      border: 1.5px solid var(--toggle-custom-title-border, var(--sc-dark, #312e81));
+      background: var(--toggle-custom-title-bg, linear-gradient(135deg, var(--sc-primary, #4f46e5), var(--sc-dark, #312e81)));
+      color: var(--toggle-custom-title-fg, var(--sc-fg, #ffffff));
+      outline: none !important;
       font-size: 14px;
       font-weight: 700;
-      letter-spacing: 0.03em;
-      line-height: 1.35;
+      letter-spacing: 0.015em;
+      line-height: 1.38;
       white-space: pre-wrap;
       word-break: break-word;
       overflow: hidden;
       box-sizing: border-box;
       cursor: grab;
       user-select: none;
-      box-shadow: 0 3px 10px rgba(30, 27, 75, 0.22);
-      transition: box-shadow 0.15s ease;
+      box-shadow: 0 4px 14px -4px var(--sc-glow, rgba(49, 46, 129, 0.34)), inset 0 1px 0 rgba(255, 255, 255, 0.16);
+      transition: transform 0.2s var(--motion-spring), box-shadow 0.2s var(--motion-smooth), filter 0.18s ease, background 0.22s ease;
     }
 
     html.dark .smart-toggle-title {
-      border-color: #818cf8;
-      background: linear-gradient(135deg, #4f46e5, #312e81);
-      color: #ffffff;
-      box-shadow: 0 3px 12px rgba(0, 0, 0, 0.4);
+      border-color: var(--toggle-custom-title-border, var(--sc-light, #818cf8));
+      background: var(--toggle-custom-title-bg, linear-gradient(135deg, var(--sc-primary, #4f46e5), var(--sc-dark, #312e81)));
+      color: var(--toggle-custom-title-fg, var(--sc-fg, #ffffff));
+      box-shadow: 0 5px 16px -4px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.14);
     }
 
     .smart-toggle-title:focus {
       cursor: text;
       user-select: text;
-      box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.35);
-    }
-
-    .smart-toggle-title:empty::before {
-      color: rgba(255, 255, 255, 0.72) !important;
+      outline: none !important;
     }
 
     .toggle-resize-handle {
       position: absolute;
-      right: 2px;
-      bottom: 2px;
-      width: 14px;
-      height: 14px;
+      right: 3px;
+      bottom: 3px;
+      width: 13px;
+      height: 13px;
       cursor: nwse-resize;
       opacity: 0;
-      transition: opacity 0.15s ease;
+      transition: opacity 0.18s ease, transform 0.16s var(--motion-spring);
       z-index: 20;
       user-select: none;
       touch-action: none;
       background:
-        linear-gradient(135deg, transparent 48%, currentColor 48%, currentColor 58%, transparent 58%),
-        linear-gradient(135deg, transparent 72%, currentColor 72%, currentColor 82%, transparent 82%);
-      color: rgba(255, 255, 255, 0.85);
-      border-bottom-right-radius: 8px;
+        linear-gradient(135deg, transparent 50%, currentColor 50%, currentColor 60%, transparent 60%),
+        linear-gradient(135deg, transparent 74%, currentColor 74%, currentColor 84%, transparent 84%);
+      color: rgba(255, 255, 255, 0.78);
+      border-bottom-right-radius: 9px;
     }
 
     .smart-toggle-body-wrap > .toggle-resize-handle {
-      color: rgba(55, 48, 163, 0.7);
+      color: rgba(79, 70, 229, 0.55);
     }
 
     html.dark .smart-toggle-body-wrap > .toggle-resize-handle {
-      color: rgba(165, 180, 252, 0.8);
+      color: rgba(165, 180, 252, 0.65);
     }
 
     .smart-toggle-title-wrap:hover > .toggle-resize-handle,
     .smart-toggle-title-wrap:focus-within > .toggle-resize-handle,
     .smart-toggle-body-wrap:hover > .toggle-resize-handle,
     .smart-toggle-body-wrap:focus-within > .toggle-resize-handle {
-      opacity: 1;
+      opacity: 0.9;
     }
 
     .smart-toggle-arrow {
@@ -1253,41 +1365,34 @@
       width: 28px;
       height: 28px;
       border-radius: 9999px;
-      border: none;
-      background: radial-gradient(circle at 35% 30%, #4338ca, #1e1b4b);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      background: var(--toggle-custom-title-bg, linear-gradient(135deg, var(--sc-light, #6366f1), var(--sc-dark, #312e81)));
       display: inline-flex;
       align-items: center;
       justify-content: center;
       cursor: pointer;
       user-select: none;
-      color: #ffffff;
-      box-shadow: 0 2px 7px rgba(15, 23, 42, 0.28);
-      transition: transform 0.16s ease, box-shadow 0.15s ease, filter 0.15s ease;
-    }
-
-    html.dark .smart-toggle-arrow {
-      background: radial-gradient(circle at 35% 30%, #818cf8, #4338ca);
+      outline: none !important;
+      color: var(--toggle-custom-title-fg, var(--sc-fg, #ffffff));
+      box-shadow: 0 3px 10px -2px var(--sc-glow, rgba(15, 23, 42, 0.3)), inset 0 1px 0 rgba(255, 255, 255, 0.22);
+      transition: transform 0.26s var(--motion-bounce), box-shadow 0.2s ease, filter 0.18s ease, background 0.22s ease;
     }
 
     .smart-toggle-arrow:hover {
-      filter: brightness(1.12);
-      transform: scale(1.07);
+      filter: brightness(1.09);
+      transform: scale(1.08);
+    }
+
+    .smart-toggle-arrow:active {
+      transform: scale(0.94);
+    }
+
+    .smart-toggle-arrow svg {
+      transition: transform 0.34s var(--motion-spring);
     }
 
     .smart-toggle-item[data-open="true"] .smart-toggle-arrow svg {
       transform: rotate(90deg);
-    }
-
-    .smart-toggle-arrow svg {
-      transition: transform 0.18s ease;
-    }
-
-    .smart-toggle-title:empty::before,
-    .smart-toggle-body:empty::before {
-      content: attr(data-placeholder);
-      color: #9ca3af;
-      font-weight: 500;
-      pointer-events: none;
     }
 
     .smart-toggle-style-btn {
@@ -1321,82 +1426,89 @@
     .smart-toggle-body-wrap {
       position: relative;
       display: inline-block;
-      margin-top: 8px;
+      margin-top: 9px;
       margin-left: 0px;
+      transform-origin: top left;
+      will-change: height, opacity, transform;
     }
 
-    .smart-toggle-item[data-open="false"] .smart-toggle-body-wrap {
+    .smart-toggle-item[data-open="false"]:not(.motion-toggle-animating) .smart-toggle-body-wrap {
       display: none;
     }
 
     .smart-toggle-body {
       margin: 0;
-      min-width: 180px;
-      min-height: 44px;
+      min-width: 190px;
+      min-height: 46px;
       max-width: none;
-      padding: 12px 18px 14px 16px;
-      border-radius: 12px;
-      border: 1.5px solid rgba(55, 48, 163, 0.35);
-      border-top-width: 3px;
-      background: #eef2ff;
-      color: #1e293b;
-      box-shadow: 0 8px 22px -8px rgba(30, 27, 75, 0.18), 0 2px 6px rgba(15, 23, 42, 0.05);
-      outline: none;
+      padding: 13px 18px 15px 16px;
+      border-radius: 14px;
+      border: 1px solid var(--toggle-custom-body-border, var(--sc-border, rgba(99, 102, 241, 0.34)));
+      border-top: 3px solid var(--toggle-custom-title-border, var(--sc-primary, #4f46e5));
+      background: var(--toggle-custom-body-bg, var(--sc-soft-bg, rgba(99, 102, 241, 0.11)));
+      color: var(--toggle-custom-body-fg, #1e293b);
+      box-shadow: 0 10px 26px -10px rgba(15, 23, 42, 0.16), 0 2px 6px rgba(15, 23, 42, 0.04);
+      backdrop-filter: blur(6px);
+      outline: none !important;
       font-size: 15px;
-      line-height: 1.6;
+      line-height: 1.62;
       white-space: pre-wrap;
       word-break: break-word;
       overflow: visible;
       box-sizing: border-box;
       cursor: grab;
       user-select: none;
+      transition: background 0.22s ease, border-color 0.22s ease, box-shadow 0.2s ease;
     }
 
     .smart-toggle-body:focus {
       cursor: text;
       user-select: text;
+      outline: none !important;
     }
 
     html.dark .smart-toggle-body {
-      border-color: rgba(129, 140, 248, 0.4);
-      background: rgba(67, 56, 202, 0.16);
-      color: #f1f5f9;
-      box-shadow: 0 10px 26px -6px rgba(0, 0, 0, 0.5);
+      border-color: var(--toggle-custom-body-border, var(--sc-border, rgba(129, 140, 248, 0.38)));
+      border-top-color: var(--toggle-custom-title-border, var(--sc-light, #818cf8));
+      background: var(--toggle-custom-body-bg, var(--sc-soft-bg, rgba(99, 102, 241, 0.18)));
+      color: var(--toggle-custom-body-fg, #f1f5f9);
+      box-shadow: 0 12px 28px -8px rgba(0, 0, 0, 0.52);
     }
 
-    .smart-toggle-item[data-open="false"] .smart-toggle-body {
+    .smart-toggle-item[data-open="false"]:not(.motion-toggle-animating) .smart-toggle-body {
       display: none;
     }
 
     /* ==========================================
-       Toggle com paleta de 10 cores — título forte, conteúdo suave
+       Toggle com paleta de cores — título forte, conteúdo suave (respeita overrides individuais)
        ========================================== */
     .smart-toggle-item[data-stylish="true"] .smart-toggle-title {
-      border: 2px solid var(--sc-dark);
-      background: linear-gradient(135deg, var(--sc-primary), var(--sc-dark));
-      color: var(--sc-fg);
-      box-shadow: 0 3px 12px var(--sc-glow);
+      border-color: var(--toggle-custom-title-border, var(--sc-dark));
+      background: var(--toggle-custom-title-bg, linear-gradient(135deg, var(--sc-primary), var(--sc-dark)));
+      color: var(--toggle-custom-title-fg, var(--sc-fg));
+      box-shadow: 0 4px 14px -4px var(--sc-glow), inset 0 1px 0 rgba(255, 255, 255, 0.16);
     }
 
     .smart-toggle-item[data-stylish="true"] .smart-toggle-arrow {
-      background: linear-gradient(135deg, var(--sc-light), var(--sc-dark));
-      color: var(--sc-fg);
+      background: var(--toggle-custom-title-bg, linear-gradient(135deg, var(--sc-light), var(--sc-dark)));
+      color: var(--toggle-custom-title-fg, var(--sc-fg));
     }
 
     .smart-toggle-item[data-stylish="true"] .smart-toggle-body {
-      border-color: var(--sc-border);
-      background: var(--sc-soft-bg);
-      color: #1e293b;
+      border-color: var(--toggle-custom-body-border, var(--sc-border));
+      border-top-color: var(--toggle-custom-title-border, var(--sc-primary));
+      background: var(--toggle-custom-body-bg, var(--sc-soft-bg));
+      color: var(--toggle-custom-body-fg, #1e293b);
     }
 
     html.dark .smart-toggle-item[data-stylish="true"] .smart-toggle-body {
-      background: var(--sc-soft-bg);
-      color: #f1f5f9;
+      background: var(--toggle-custom-body-bg, var(--sc-soft-bg));
+      color: var(--toggle-custom-body-fg, #f1f5f9);
     }
 
-    /* 1. Destaque (Callout com barra lateral grossa) */
+    /* 1. Destaque (Callout sem borda externa no wrapper) */
     .smart-toggle-item[data-stylish="true"][data-style-format="callout"] {
-      border-left: 5px solid var(--sc-primary);
+      border-left: none !important;
     }
 
     /* 2. Cabeçalho sólido */
@@ -1819,8 +1931,32 @@
       box-shadow: 0 8px 24px -8px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.06);
     }
 
+    #tabs-list {
+      position: relative;
+    }
+
+    #tabs-active-indicator {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      left: 0;
+      border-radius: 11px;
+      background: linear-gradient(135deg, #2563eb, #4f46e5);
+      box-shadow: 0 4px 14px -2px rgba(37, 99, 235, 0.42), 0 1px 3px rgba(15, 23, 42, 0.12);
+      pointer-events: none;
+      z-index: 0;
+      transition: transform 0.3s var(--motion-spring), width 0.3s var(--motion-spring), opacity 0.2s ease;
+      will-change: transform, width;
+    }
+
+    html.dark #tabs-active-indicator {
+      background: linear-gradient(135deg, #3b82f6, #6366f1);
+      box-shadow: 0 4px 16px -2px rgba(59, 130, 246, 0.48), 0 2px 6px rgba(0, 0, 0, 0.45);
+    }
+
     .page-tab {
       position: relative;
+      z-index: 1;
       display: inline-flex;
       align-items: center;
       gap: 7px;
@@ -1834,7 +1970,11 @@
       cursor: pointer;
       flex-shrink: 0;
       user-select: none;
-      transition: background-color 0.16s ease, color 0.16s ease, border-color 0.16s ease, box-shadow 0.18s ease, transform 0.12s ease;
+      transition: background-color 0.22s var(--motion-smooth), color 0.22s var(--motion-smooth), border-color 0.22s var(--motion-smooth), box-shadow 0.22s var(--motion-smooth), transform 0.18s var(--motion-spring);
+    }
+
+    .page-tab:active {
+      transform: scale(0.97);
     }
 
     html.dark .page-tab {
@@ -1846,6 +1986,7 @@
     .page-tab:not(.is-active):hover {
       background: rgba(255, 255, 255, 0.94);
       border-color: rgba(148, 163, 184, 0.85);
+      transform: translateY(-1px);
     }
 
     html.dark .page-tab:not(.is-active):hover {
@@ -1859,6 +2000,12 @@
       font-weight: 600;
       border-color: rgba(37, 99, 235, 0.5);
       box-shadow: 0 4px 14px -2px rgba(37, 99, 235, 0.42), 0 1px 3px rgba(15, 23, 42, 0.12);
+    }
+
+    #tabs-list.has-sliding-indicator .page-tab.is-active {
+      background: transparent !important;
+      border-color: rgba(255, 255, 255, 0.22);
+      box-shadow: none !important;
     }
 
     html.dark .page-tab.is-active {
@@ -1960,47 +2107,38 @@
     }
 
     /* ==========================================
-       Tabela Excel-like movível (Alt+C)
+       Tabela Excel-like movível e redimensionável (Alt+C)
        ========================================== */
     .smart-table-block {
       position: absolute;
       z-index: 6;
       box-sizing: border-box;
       user-select: none;
-      padding: 4px;
-      border-radius: 4px;
+      padding: 6px;
+      border-radius: 6px;
       border: 1.5px solid transparent;
-      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+      cursor: grab;
+      transition: border-color 0.16s ease, box-shadow 0.16s ease;
+    }
+
+    .smart-table-block:active {
+      cursor: grabbing;
     }
 
     .smart-table-block:hover,
     .smart-table-block:focus-within {
-      border-color: rgba(59, 130, 246, 0.45);
+      border-color: rgba(59, 130, 246, 0.35);
     }
 
     .smart-table-block.dragging {
       opacity: 0.92;
-      border-color: rgba(59, 130, 246, 0.75);
-      box-shadow: 0 10px 26px rgba(15, 23, 42, 0.16);
+      border-color: rgba(59, 130, 246, 0.72);
+      box-shadow: 0 12px 28px rgba(15, 23, 42, 0.16);
     }
 
+    /* Menu superior removido — todas as opções ficam no menu de botão direito */
     .smart-table-actions {
-      position: absolute;
-      top: -30px;
-      right: 4px;
-      display: inline-flex;
-      align-items: center;
-      gap: 4px;
-      opacity: 0;
-      pointer-events: none;
-      transition: opacity 0.15s ease;
-      z-index: 25;
-    }
-
-    .smart-table-block:hover .smart-table-actions,
-    .smart-table-block:focus-within .smart-table-actions {
-      opacity: 1;
-      pointer-events: auto;
+      display: none !important;
     }
 
     .smart-table-add-col-btn,
@@ -2009,57 +2147,110 @@
       display: inline-flex;
       align-items: center;
       justify-content: center;
+      width: 17px;
+      height: 17px;
       font-size: 11px;
+      line-height: 1;
       font-weight: 600;
-      border-radius: 6px;
-      background: rgba(255, 255, 255, 0.95);
-      color: #2563eb;
-      border: 1px dashed rgba(37, 99, 235, 0.45);
-      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.08);
+      border-radius: 9999px;
+      background: rgba(255, 255, 255, 0.88);
+      color: rgba(37, 99, 235, 0.82);
+      border: 1px solid rgba(148, 163, 184, 0.55);
+      box-shadow: 0 1px 4px rgba(15, 23, 42, 0.08);
       opacity: 0;
       pointer-events: none;
       cursor: pointer;
       user-select: none;
-      transition: opacity 0.15s ease, background-color 0.14s ease, color 0.14s ease;
+      transition: opacity 0.18s ease, background-color 0.15s ease, color 0.15s ease, transform 0.16s var(--motion-spring);
       z-index: 24;
     }
 
     html.dark .smart-table-add-col-btn,
     html.dark .smart-table-add-row-btn {
-      background: rgba(43, 45, 49, 0.95);
-      color: #93c5fd;
-      border-color: rgba(96, 165, 250, 0.45);
+      background: rgba(36, 38, 44, 0.9);
+      color: rgba(147, 197, 253, 0.85);
+      border-color: rgba(148, 163, 184, 0.32);
     }
 
     .smart-table-add-col-btn {
-      top: 4px;
-      bottom: 4px;
-      right: -30px;
-      width: 24px;
-      writing-mode: vertical-rl;
+      top: 50%;
+      right: -13px;
+      transform: translateY(-50%);
     }
 
     .smart-table-add-row-btn {
-      left: 4px;
-      right: 4px;
-      bottom: -28px;
-      height: 22px;
+      left: 50%;
+      bottom: -13px;
+      transform: translateX(-50%);
     }
 
     .smart-table-block:hover .smart-table-add-col-btn,
     .smart-table-block:focus-within .smart-table-add-col-btn,
     .smart-table-block:hover .smart-table-add-row-btn,
     .smart-table-block:focus-within .smart-table-add-row-btn {
-      opacity: 1;
+      opacity: 0.72;
       pointer-events: auto;
     }
 
-    .smart-table-add-col-btn:hover,
-    .smart-table-add-row-btn:hover {
+    .smart-table-add-col-btn:hover {
+      opacity: 1 !important;
       background: #2563eb;
       color: #ffffff;
-      border-style: solid;
       border-color: #2563eb;
+      transform: translateY(-50%) scale(1.12);
+    }
+
+    .smart-table-add-row-btn:hover {
+      opacity: 1 !important;
+      background: #2563eb;
+      color: #ffffff;
+      border-color: #2563eb;
+      transform: translateX(-50%) scale(1.12);
+    }
+
+    /* Alças discretas de redimensionamento da tabela */
+    .smart-table-resize-e {
+      position: absolute;
+      top: 8px;
+      bottom: 14px;
+      right: 0;
+      width: 6px;
+      cursor: ew-resize;
+      z-index: 22;
+      touch-action: none;
+    }
+
+    .smart-table-resize-s {
+      position: absolute;
+      left: 8px;
+      right: 14px;
+      bottom: 0;
+      height: 6px;
+      cursor: ns-resize;
+      z-index: 22;
+      touch-action: none;
+    }
+
+    .smart-table-resize-se {
+      position: absolute;
+      right: 1px;
+      bottom: 1px;
+      width: 13px;
+      height: 13px;
+      cursor: nwse-resize;
+      z-index: 23;
+      opacity: 0;
+      touch-action: none;
+      transition: opacity 0.16s ease;
+      background:
+        linear-gradient(135deg, transparent 50%, rgba(59, 130, 246, 0.75) 50%, rgba(59, 130, 246, 0.75) 62%, transparent 62%),
+        linear-gradient(135deg, transparent 74%, rgba(59, 130, 246, 0.75) 74%, rgba(59, 130, 246, 0.75) 86%, transparent 86%);
+      border-bottom-right-radius: 4px;
+    }
+
+    .smart-table-block:hover .smart-table-resize-se,
+    .smart-table-block:focus-within .smart-table-resize-se {
+      opacity: 0.9;
     }
 
     .smart-table-grid {
@@ -2431,13 +2622,8 @@
       </button>
 
       <button type="button" data-list-insert="toggle" class="w-full flex items-center justify-between gap-2 px-3 py-2 rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-[#1a1c1f] hover:bg-blue-50 dark:hover:bg-[#2f3237] hover:border-blue-300 dark:hover:border-blue-500/50 text-xs font-medium text-gray-700 dark:text-gray-200 transition-colors cursor-pointer">
-        <span class="flex items-center gap-2"><span class="w-5 text-center text-gray-500">▸</span> Lista recolhível (Toggle)</span>
+        <span class="flex items-center gap-2"><span class="w-5 h-5 rounded-md bg-indigo-600 text-white text-[10px] flex items-center justify-center">▸</span> Toggle</span>
         <span class="text-[11px] text-gray-400 font-normal">&gt; + espaço</span>
-      </button>
-
-      <button type="button" data-list-insert="toggle-stylish" class="w-full flex items-center justify-between gap-2 px-3 py-2 rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-[#1a1c1f] hover:bg-blue-50 dark:hover:bg-[#2f3237] hover:border-blue-300 dark:hover:border-blue-500/50 text-xs font-medium text-gray-700 dark:text-gray-200 transition-colors cursor-pointer">
-        <span class="flex items-center gap-2"><span class="w-5 h-5 rounded-md bg-emerald-600 text-white text-[10px] flex items-center justify-center">▸</span> Toggle estiloso</span>
-        <span class="text-[11px] text-gray-400 font-normal">&gt;* + espaço</span>
       </button>
 
       <button type="button" data-list-insert="todo" class="w-full flex items-center justify-between gap-2 px-3 py-2 rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-[#1a1c1f] hover:bg-blue-50 dark:hover:bg-[#2f3237] hover:border-blue-300 dark:hover:border-blue-500/50 text-xs font-medium text-gray-700 dark:text-gray-200 transition-colors cursor-pointer">
@@ -2906,7 +3092,7 @@
   </div>
 
   <!-- Menu flutuante de clique direito para formatação rápida de elementos -->
-  <div id="element-context-menu" role="menu" aria-label="Formatação rápida" class="hidden fixed z-[70] bg-white dark:bg-[#2b2d31] rounded-2xl shadow-2xl border border-gray-200 dark:border-gray-700 p-2.5 space-y-1.5 w-60">
+  <div id="element-context-menu" role="menu" aria-label="Formatação rápida" class="hidden fixed z-[70] bg-white dark:bg-[#2b2d31] rounded-2xl shadow-2xl border border-gray-200 dark:border-gray-700 p-2.5 space-y-1.5 w-64 max-h-[82vh] overflow-y-auto">
     <div class="flex items-center justify-between px-1 pb-1 border-b border-gray-100 dark:border-gray-700/80 text-[11px] font-semibold text-gray-500 dark:text-gray-400">
       <span id="el-ctx-title">Formatação rápida</span>
       <button id="el-ctx-close" type="button" class="text-gray-400 hover:text-gray-700 dark:hover:text-gray-200 cursor-pointer">✕</button>
@@ -4013,6 +4199,9 @@
       applyTheme(next);
       if (typeof renderShapes === 'function' && workspaceCanvas) {
         renderShapes();
+      }
+      if (typeof applyToggleCustomColors === 'function' && pageEditor) {
+        pageEditor.querySelectorAll('.smart-toggle-item').forEach((tg) => applyToggleCustomColors(tg));
       }
       try {
         localStorage.setItem(THEME_STORAGE_KEY, next);
@@ -6980,6 +7169,245 @@
       showToast('Guias ativadas nesta página.');
     }
 
+    // ==========================================
+    // Motor de Animação (MotionEngine) — Guias, Toggles, Menus e Deslocamentos
+    // ==========================================
+    const MotionEngine = (() => {
+      const SPRING = 'cubic-bezier(0.22, 1, 0.36, 1)';
+      const prefersReduced = () => Boolean(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+      let lastTabIndicator = null; // { left, width, pageKey }
+      let pendingNewTabId = null;
+      let pendingTabDir = 0; // 1 = direita, -1 = esquerda, 0 = fade
+      const activeToggleAnims = new WeakMap();
+      let shapeShiftRafId = null;
+
+      function popIn(el) {
+        if (!el || prefersReduced()) return;
+        el.classList.remove('motion-pop-in');
+        void el.offsetWidth;
+        el.classList.add('motion-pop-in');
+        const cleanup = () => {
+          el.classList.remove('motion-pop-in');
+          el.removeEventListener('animationend', cleanup);
+        };
+        el.addEventListener('animationend', cleanup);
+      }
+
+      function markNewTab(tabId) {
+        pendingNewTabId = tabId;
+        pendingTabDir = 1;
+      }
+
+      function markTabSwitch(fromIdx, toIdx) {
+        if (fromIdx === -1 || toIdx === -1 || fromIdx === toIdx) {
+          pendingTabDir = 0;
+        } else {
+          pendingTabDir = toIdx > fromIdx ? 1 : -1;
+        }
+      }
+
+      function animateWorkspaceStage() {
+        if (!workspaceCanvas || prefersReduced()) return;
+        const dir = pendingTabDir;
+        pendingTabDir = 0;
+        if (dir === 0 && !pendingNewTabId) return;
+        const cls = dir > 0 ? 'motion-tab-stage-right' : (dir < 0 ? 'motion-tab-stage-left' : 'motion-tab-stage-fade');
+        workspaceCanvas.classList.remove('motion-tab-stage-right', 'motion-tab-stage-left', 'motion-tab-stage-fade');
+        void workspaceCanvas.offsetWidth;
+        workspaceCanvas.classList.add(cls);
+        const onEnd = () => {
+          workspaceCanvas.classList.remove(cls);
+          workspaceCanvas.removeEventListener('animationend', onEnd);
+        };
+        workspaceCanvas.addEventListener('animationend', onEnd);
+      }
+
+      function syncTabIndicator(listEl, pageKey) {
+        if (!listEl) return;
+        const activeTab = listEl.querySelector('.page-tab.is-active');
+        let indicator = listEl.querySelector('#tabs-active-indicator');
+        if (!activeTab) {
+          if (indicator) indicator.remove();
+          listEl.classList.remove('has-sliding-indicator');
+          return;
+        }
+        if (!indicator) {
+          indicator = document.createElement('div');
+          indicator.id = 'tabs-active-indicator';
+          indicator.setAttribute('aria-hidden', 'true');
+          listEl.insertBefore(indicator, listEl.firstChild);
+        }
+        listEl.classList.add('has-sliding-indicator');
+
+        const targetLeft = activeTab.offsetLeft;
+        const targetWidth = activeTab.offsetWidth;
+        if (targetWidth <= 0) {
+          listEl.classList.remove('has-sliding-indicator');
+          indicator.remove();
+          return;
+        }
+
+        const shouldSlide = !prefersReduced() && lastTabIndicator && lastTabIndicator.pageKey === pageKey;
+        if (shouldSlide) {
+          indicator.style.transition = 'none';
+          indicator.style.width = `${lastTabIndicator.width}px`;
+          indicator.style.transform = `translateX(${lastTabIndicator.left}px)`;
+          void indicator.offsetWidth;
+          indicator.style.transition = '';
+          requestAnimationFrame(() => {
+            indicator.style.width = `${targetWidth}px`;
+            indicator.style.transform = `translateX(${targetLeft}px)`;
+          });
+        } else {
+          indicator.style.transition = 'none';
+          indicator.style.width = `${targetWidth}px`;
+          indicator.style.transform = `translateX(${targetLeft}px)`;
+          void indicator.offsetWidth;
+          indicator.style.transition = '';
+        }
+        lastTabIndicator = { left: targetLeft, width: targetWidth, pageKey };
+      }
+
+      function consumeNewTabId() {
+        const id = pendingNewTabId;
+        pendingNewTabId = null;
+        return id;
+      }
+
+      function animateDomTop(el, nextTopPx) {
+        if (!el) return;
+        if (prefersReduced()) {
+          el.style.top = `${nextTopPx}px`;
+          return;
+        }
+        clearTimeout(el._motionShiftTimer);
+        el.classList.add('motion-shift-smooth');
+        el.style.top = `${nextTopPx}px`;
+        el._motionShiftTimer = setTimeout(() => {
+          el.classList.remove('motion-shift-smooth');
+        }, 380);
+      }
+
+      function animateShapesY(entries, onDone) {
+        if (!entries || entries.length === 0) {
+          if (onDone) onDone();
+          return;
+        }
+        if (shapeShiftRafId !== null) {
+          cancelAnimationFrame(shapeShiftRafId);
+          shapeShiftRafId = null;
+        }
+        if (prefersReduced()) {
+          entries.forEach(({ shape, toY }) => { shape.y = toY; });
+          renderShapes();
+          if (onDone) onDone();
+          return;
+        }
+        const duration = 320;
+        const startTime = performance.now();
+        const easeOutQuint = (t) => 1 - Math.pow(1 - t, 4);
+        const step = (now) => {
+          const raw = Math.min(1, (now - startTime) / duration);
+          const k = easeOutQuint(raw);
+          entries.forEach(({ shape, fromY, toY }) => {
+            shape.y = Math.round(fromY + (toY - fromY) * k);
+          });
+          renderShapes();
+          if (raw < 1) {
+            shapeShiftRafId = requestAnimationFrame(step);
+          } else {
+            shapeShiftRafId = null;
+            entries.forEach(({ shape, toY }) => { shape.y = toY; });
+            renderShapes();
+            if (onDone) onDone();
+          }
+        };
+        shapeShiftRafId = requestAnimationFrame(step);
+      }
+
+      function animateToggle(toggleItem, open, onLayoutSync) {
+        if (!toggleItem) return;
+        const bodyWrap = toggleItem.querySelector('.smart-toggle-body-wrap');
+        const prevAnim = bodyWrap ? activeToggleAnims.get(bodyWrap) : null;
+        if (prevAnim) {
+          try { prevAnim.cancel(); } catch (err) {}
+          activeToggleAnims.delete(bodyWrap);
+        }
+        if (!bodyWrap || prefersReduced() || typeof bodyWrap.animate !== 'function') {
+          toggleItem.classList.remove('motion-toggle-animating');
+          toggleItem.setAttribute('data-open', open ? 'true' : 'false');
+          if (bodyWrap) {
+            bodyWrap.style.overflow = '';
+            bodyWrap.style.height = '';
+          }
+          if (onLayoutSync) onLayoutSync(false);
+          return;
+        }
+
+        if (open) {
+          toggleItem.setAttribute('data-open', 'true');
+          toggleItem.classList.add('motion-toggle-animating');
+          bodyWrap.style.height = 'auto';
+          bodyWrap.style.overflow = 'hidden';
+          const targetH = Math.max(46, bodyWrap.scrollHeight || bodyWrap.offsetHeight || 46);
+          if (onLayoutSync) onLayoutSync(true);
+
+          const anim = bodyWrap.animate(
+            [
+              { height: '0px', opacity: 0, transform: 'translateY(-8px) scale(0.985)' },
+              { height: `${targetH}px`, opacity: 1, transform: 'translateY(0) scale(1)' }
+            ],
+            { duration: 320, easing: SPRING }
+          );
+          activeToggleAnims.set(bodyWrap, anim);
+          const finalize = () => {
+            if (activeToggleAnims.get(bodyWrap) === anim) activeToggleAnims.delete(bodyWrap);
+            toggleItem.classList.remove('motion-toggle-animating');
+            bodyWrap.style.overflow = '';
+            bodyWrap.style.height = '';
+          };
+          anim.onfinish = finalize;
+          anim.oncancel = finalize;
+        } else {
+          const startH = Math.max(0, bodyWrap.offsetHeight || bodyWrap.scrollHeight || 0);
+          toggleItem.classList.add('motion-toggle-animating');
+          toggleItem.setAttribute('data-open', 'false');
+          bodyWrap.style.overflow = 'hidden';
+          if (onLayoutSync) onLayoutSync(true);
+
+          const anim = bodyWrap.animate(
+            [
+              { height: `${startH}px`, opacity: 1, transform: 'translateY(0) scale(1)' },
+              { height: '0px', opacity: 0, transform: 'translateY(-6px) scale(0.985)' }
+            ],
+            { duration: 260, easing: SPRING }
+          );
+          activeToggleAnims.set(bodyWrap, anim);
+          const finalize = () => {
+            if (activeToggleAnims.get(bodyWrap) === anim) activeToggleAnims.delete(bodyWrap);
+            toggleItem.classList.remove('motion-toggle-animating');
+            bodyWrap.style.overflow = '';
+            bodyWrap.style.height = '';
+          };
+          anim.onfinish = finalize;
+          anim.oncancel = finalize;
+        }
+      }
+
+      return {
+        SPRING,
+        popIn,
+        markNewTab,
+        markTabSwitch,
+        animateWorkspaceStage,
+        syncTabIndicator,
+        consumeNewTabId,
+        animateDomTop,
+        animateShapesY,
+        animateToggle
+      };
+    })();
+
     function addNewTabToCurrentPage() {
       const pageKey = getCurrentPageKey();
       const tabState = pageTabs[pageKey];
@@ -6995,18 +7423,24 @@
       tabState.activeTabId = newTabId;
       saveTabs();
       selectedShapeId = null;
+      MotionEngine.markNewTab(newTabId);
       renderCurrentPage();
+      MotionEngine.animateWorkspaceStage();
     }
 
     function switchTab(tabId) {
       const pageKey = getCurrentPageKey();
       const tabState = pageTabs[pageKey];
       if (!tabState || tabState.activeTabId === tabId) return;
+      const fromIdx = tabState.tabs.findIndex((t) => t.id === tabState.activeTabId);
+      const toIdx = tabState.tabs.findIndex((t) => t.id === tabId);
       saveCurrentPageContent();
       tabState.activeTabId = tabId;
       saveTabs();
       selectedShapeId = null;
+      MotionEngine.markTabSwitch(fromIdx, toIdx);
       renderCurrentPage();
+      MotionEngine.animateWorkspaceStage();
     }
 
     function deleteTab(tabId) {
@@ -7033,6 +7467,7 @@
           } else if (tabState.activeTabId === tabId) {
             const fallback = tabState.tabs[Math.max(0, idx - 1)] || tabState.tabs[0];
             tabState.activeTabId = fallback.id;
+            MotionEngine.markTabSwitch(idx, Math.max(0, idx - 1));
           }
 
           saveTabs();
@@ -7042,6 +7477,7 @@
           } catch (err) {}
           selectedShapeId = null;
           renderCurrentPage();
+          MotionEngine.animateWorkspaceStage();
         }
       );
     }
@@ -7059,13 +7495,14 @@
 
       tabsBar.classList.remove('hidden');
       tabsBar.classList.add('flex');
+      const newlyCreatedId = MotionEngine.consumeNewTabId();
 
       tabState.tabs.forEach((tab) => {
         const isActive = tab.id === tabState.activeTabId;
         const tabEl = document.createElement('div');
         tabEl.setAttribute('role', 'tab');
         tabEl.setAttribute('aria-selected', isActive ? 'true' : 'false');
-        tabEl.className = `page-tab group${isActive ? ' is-active' : ''}`;
+        tabEl.className = `page-tab group${isActive ? ' is-active' : ''}${tab.id === newlyCreatedId ? ' motion-tab-pill-in' : ''}`;
 
         const labelSpan = document.createElement('span');
         labelSpan.textContent = tab.name;
@@ -7090,6 +7527,7 @@
           tab.name = trimmed || tab.name;
           labelSpan.textContent = tab.name;
           saveTabs();
+          MotionEngine.syncTabIndicator(tabsList, pageKey);
         };
 
         labelSpan.addEventListener('blur', finishRename);
@@ -7116,6 +7554,8 @@
         tabEl.appendChild(closeBtn);
         tabsList.appendChild(tabEl);
       });
+
+      MotionEngine.syncTabIndicator(tabsList, pageKey);
     }
 
     let canvasExtraRightPx = 600;
@@ -9102,34 +9542,33 @@
     function startShapeResize(e, shape, handle) {
       e.preventDefault();
       e.stopPropagation();
+      const z = typeof getPageZoom === 'function' ? getPageZoom() : 1;
       const startX = e.clientX;
       const startY = e.clientY;
       const orig = { x: shape.x, y: shape.y, w: Math.max(1, shape.w), h: Math.max(1, shape.h) };
       const ratio = orig.w / orig.h;
-      const minSize = shape.type === 'checkbox' ? 28 : 40;
+      const minSize = shape.type === 'checkbox' ? 28 : 36;
 
       const onMove = (ev) => {
-        const dx = ev.clientX - startX;
-        const dy = ev.clientY - startY;
+        const dx = (ev.clientX - startX) / z;
+        const dy = (ev.clientY - startY) / z;
         let x = orig.x;
         let y = orig.y;
         let w = orig.w;
         let h = orig.h;
 
         if (handle === 'e' || handle === 'w') {
+          // Pontos laterais horizontais: altera somente largura
           const sign = handle === 'w' ? -1 : 1;
           w = Math.max(minSize, orig.w + dx * sign);
-          h = Math.max(minSize / Math.max(0.2, ratio), w / ratio);
           if (handle === 'w') x = Math.max(0, orig.x + (orig.w - w));
-          y = Math.max(0, orig.y + (orig.h - h) / 2);
         } else if (handle === 'n' || handle === 's') {
+          // Pontos laterais verticais: altera somente altura
           const sign = handle === 'n' ? -1 : 1;
           h = Math.max(minSize, orig.h + dy * sign);
-          w = Math.max(minSize * Math.min(5, ratio), h * ratio);
           if (handle === 'n') y = Math.max(0, orig.y + (orig.h - h));
-          x = Math.max(0, orig.x + (orig.w - w) / 2);
         } else {
-          // Cantos: mantém a proporção original
+          // Pontos dos cantos: altera largura e altura simultaneamente mantendo a proporção
           const signX = handle.includes('w') ? -1 : 1;
           const signY = handle.includes('n') ? -1 : 1;
           const candW = orig.w + dx * signX;
@@ -9144,6 +9583,7 @@
         shape.y = Math.round(y);
         shape.w = Math.round(w);
         shape.h = Math.round(h);
+        ensureHorizontalCanvasSpace(shape.x + shape.w, shape.y + shape.h);
         renderShapes();
       };
 
@@ -10166,21 +10606,10 @@
 
     function ensureTableControls(tableEl) {
       if (!tableEl) return;
-      const actions = tableEl.querySelector('.smart-table-actions');
-      if (actions && !actions.querySelector('[data-table-action="cell-bg"]')) {
-        const cellBgBtn = document.createElement('button');
-        cellBgBtn.type = 'button';
-        cellBgBtn.setAttribute('data-table-action', 'cell-bg');
-        cellBgBtn.className = 'px-2 py-0.5 rounded-md text-[11px] font-medium bg-white/95 dark:bg-[#363840] text-gray-700 dark:text-gray-200 border border-gray-200 dark:border-gray-600 shadow-sm hover:bg-blue-50 dark:hover:bg-[#2b2d31] cursor-pointer';
-        cellBgBtn.title = 'Cor de fundo da célula selecionada';
-        cellBgBtn.textContent = 'Cor célula';
-        const editBtn = actions.querySelector('[data-table-action="edit"]');
-        if (editBtn) {
-          actions.insertBefore(cellBgBtn, editBtn);
-        } else {
-          actions.appendChild(cellBgBtn);
-        }
-      }
+      // Remove qualquer menu superior antigo (todas as opções agora ficam no botão direito)
+      const legacyActions = tableEl.querySelector('.smart-table-actions');
+      if (legacyActions) legacyActions.remove();
+
       if (!tableEl.querySelector('[data-table-action="add-col"]')) {
         const addColBtn = document.createElement('button');
         addColBtn.type = 'button';
@@ -10188,6 +10617,7 @@
         addColBtn.contentEditable = 'false';
         addColBtn.className = 'smart-table-add-col-btn';
         addColBtn.title = 'Adicionar coluna';
+        addColBtn.setAttribute('aria-label', 'Adicionar coluna');
         addColBtn.textContent = '+';
         tableEl.appendChild(addColBtn);
       }
@@ -10198,8 +10628,30 @@
         addRowBtn.contentEditable = 'false';
         addRowBtn.className = 'smart-table-add-row-btn';
         addRowBtn.title = 'Adicionar linha';
+        addRowBtn.setAttribute('aria-label', 'Adicionar linha');
         addRowBtn.textContent = '+';
         tableEl.appendChild(addRowBtn);
+      }
+      if (!tableEl.querySelector('.smart-table-resize-e')) {
+        const rE = document.createElement('div');
+        rE.className = 'smart-table-resize-e';
+        rE.contentEditable = 'false';
+        rE.title = 'Redimensionar largura da tabela';
+        tableEl.appendChild(rE);
+      }
+      if (!tableEl.querySelector('.smart-table-resize-s')) {
+        const rS = document.createElement('div');
+        rS.className = 'smart-table-resize-s';
+        rS.contentEditable = 'false';
+        rS.title = 'Redimensionar altura da tabela';
+        tableEl.appendChild(rS);
+      }
+      if (!tableEl.querySelector('.smart-table-resize-se')) {
+        const rSE = document.createElement('div');
+        rSE.className = 'smart-table-resize-se';
+        rSE.contentEditable = 'false';
+        rSE.title = 'Redimensionar tabela';
+        tableEl.appendChild(rSE);
       }
     }
 
@@ -10243,6 +10695,25 @@
       }
       applyTableAppearance(tableEl, cfg);
       recalculateTableFormulas(tableEl);
+      if (getCurrentShapes().some((s) => s.type === 'connector')) renderShapes();
+      saveCurrentPageContent();
+    }
+
+    function removeColumnFromTable(tableEl) {
+      const grid = tableEl && tableEl.querySelector('.smart-table-grid');
+      if (!grid) return;
+      const cfg = readTableConfigFromEl(tableEl);
+      if (cfg.cols <= 1) {
+        showToast('A tabela precisa ter ao menos 1 coluna.');
+        return;
+      }
+      const removeCol = cfg.cols;
+      grid.querySelectorAll(`.smart-table-cell[data-col="${removeCol}"]`).forEach((c) => c.remove());
+      cfg.cols -= 1;
+      cfg.colWidths = cfg.colWidths.slice(0, cfg.cols);
+      applyTableAppearance(tableEl, cfg);
+      recalculateTableFormulas(tableEl);
+      if (getCurrentShapes().some((s) => s.type === 'connector')) renderShapes();
       saveCurrentPageContent();
     }
 
@@ -10261,31 +10732,91 @@
       }
       applyTableAppearance(tableEl, cfg);
       recalculateTableFormulas(tableEl);
+      if (getCurrentShapes().some((s) => s.type === 'connector')) renderShapes();
       saveCurrentPageContent();
+    }
+
+    function removeRowFromTable(tableEl) {
+      const grid = tableEl && tableEl.querySelector('.smart-table-grid');
+      if (!grid) return;
+      const cfg = readTableConfigFromEl(tableEl);
+      if (cfg.rows <= 1) {
+        showToast('A tabela precisa ter ao menos 1 linha.');
+        return;
+      }
+      const removeRow = cfg.rows;
+      grid.querySelectorAll(`.smart-table-cell[data-row="${removeRow}"]`).forEach((c) => c.remove());
+      cfg.rows -= 1;
+      cfg.rowHeights = cfg.rowHeights.slice(0, cfg.rows);
+      applyTableAppearance(tableEl, cfg);
+      recalculateTableFormulas(tableEl);
+      if (getCurrentShapes().some((s) => s.type === 'connector')) renderShapes();
+      saveCurrentPageContent();
+    }
+
+    function startTableResize(e, tableEl, dir) {
+      if (!tableEl) return;
+      e.preventDefault();
+      e.stopPropagation();
+      const z = typeof getPageZoom === 'function' ? getPageZoom() : 1;
+      const startX = e.clientX;
+      const startY = e.clientY;
+      const origCfg = readTableConfigFromEl(tableEl);
+      const origColWidths = origCfg.colWidths.slice();
+      const origRowHeights = origCfg.rowHeights.slice();
+      const origTotalW = Math.max(1, origColWidths.reduce((a, b) => a + b, 0));
+      const origTotalH = Math.max(1, origRowHeights.reduce((a, b) => a + b, 0));
+      const minTotalW = origCfg.cols * 48;
+      const minTotalH = origCfg.rows * 26;
+
+      const onMove = (ev) => {
+        const dx = (ev.clientX - startX) / z;
+        const dy = (ev.clientY - startY) / z;
+        const nextCfg = { ...origCfg, colWidths: origColWidths.slice(), rowHeights: origRowHeights.slice() };
+        if (dir === 'e' || dir === 'se') {
+          const nextTotalW = Math.max(minTotalW, origTotalW + dx);
+          const scaleX = nextTotalW / origTotalW;
+          nextCfg.colWidths = origColWidths.map((w) => Math.max(48, Math.round(w * scaleX)));
+        }
+        if (dir === 's' || dir === 'se') {
+          const nextTotalH = Math.max(minTotalH, origTotalH + dy);
+          const scaleY = nextTotalH / origTotalH;
+          nextCfg.rowHeights = origRowHeights.map((h) => Math.max(26, Math.round(h * scaleY)));
+        }
+        applyTableAppearance(tableEl, nextCfg);
+        const left = parseFloat(tableEl.style.left) || 0;
+        const top = parseFloat(tableEl.style.top) || 0;
+        ensureHorizontalCanvasSpace(left + (tableEl.offsetWidth || 300), top + (tableEl.offsetHeight || 160));
+        if (getCurrentShapes().some((s) => s.type === 'connector')) renderShapes();
+      };
+
+      const onUp = () => {
+        window.removeEventListener('pointermove', onMove);
+        window.removeEventListener('pointerup', onUp);
+        saveCurrentPageContent();
+      };
+
+      window.addEventListener('pointermove', onMove);
+      window.addEventListener('pointerup', onUp);
     }
 
     function createOrUpdateTableBlock(cfg, targetTableEl = null) {
       let tableEl = targetTableEl;
-      let firstCellContent = null;
+      let isNew = false;
 
       if (!tableEl) {
+        isNew = true;
         const existingCount = pageEditor.querySelectorAll('.smart-table-block').length;
-        const offset = (existingCount % 5) * 26;
+        const offset = (existingCount % 5) * 20;
+        const estW = (cfg.colWidths || []).reduce((a, b) => a + b, 0) || (cfg.cols * 120);
+        const estH = (cfg.rowHeights || []).reduce((a, b) => a + b, 0) || (cfg.rows * 42);
+        const spawn = getVisibleCanvasCenter(estW + 16, estH + 16, offset);
 
         tableEl = document.createElement('div');
         tableEl.className = 'smart-table-block';
         tableEl.contentEditable = 'false';
-        tableEl.style.left = `${48 + offset}px`;
-        tableEl.style.top = `${48 + offset}px`;
-
-        const actions = document.createElement('div');
-        actions.className = 'smart-table-actions';
-        actions.contentEditable = 'false';
-        actions.innerHTML = `
-          <button type="button" data-table-action="cell-bg" class="px-2 py-0.5 rounded-md text-[11px] font-medium bg-white/95 dark:bg-[#363840] text-gray-700 dark:text-gray-200 border border-gray-200 dark:border-gray-600 shadow-sm hover:bg-blue-50 dark:hover:bg-[#2b2d31] cursor-pointer" title="Cor de fundo da célula selecionada">Cor célula</button>
-          <button type="button" data-table-action="edit" class="px-2 py-0.5 rounded-md text-[11px] font-medium bg-white/95 dark:bg-[#363840] text-gray-700 dark:text-gray-200 border border-gray-200 dark:border-gray-600 shadow-sm hover:bg-blue-50 dark:hover:bg-[#2b2d31] cursor-pointer">Configurar</button>
-          <button type="button" data-table-action="delete" class="px-2 py-0.5 rounded-md text-[11px] font-medium bg-white/95 dark:bg-[#363840] text-red-600 dark:text-red-400 border border-gray-200 dark:border-gray-600 shadow-sm hover:bg-red-50 dark:hover:bg-red-950/40 cursor-pointer">Excluir</button>
-        `;
+        tableEl.style.left = `${spawn.x}px`;
+        tableEl.style.top = `${spawn.y}px`;
 
         const grid = document.createElement('div');
         grid.className = 'smart-table-grid';
@@ -10293,15 +10824,14 @@
         for (let r = 1; r <= cfg.rows; r++) {
           for (let c = 1; c <= cfg.cols; c++) {
             const cell = createSmartTableCellElement(r, c);
-            if (!firstCellContent) firstCellContent = cell.querySelector('.smart-table-cell-content');
             grid.appendChild(cell);
           }
         }
 
-        tableEl.appendChild(actions);
         tableEl.appendChild(grid);
         ensureTableControls(tableEl);
         pageEditor.appendChild(tableEl);
+        ensureHorizontalCanvasSpace(spawn.x + estW + 24, spawn.y + estH + 24);
       } else {
         const grid = tableEl.querySelector('.smart-table-grid');
         if (grid) {
@@ -10330,11 +10860,13 @@
 
       applyTableAppearance(tableEl, cfg);
       recalculateTableFormulas(tableEl);
-      saveCurrentPageContent();
-
-      if (firstCellContent) {
-        placeCaretInElement(firstCellContent, false);
+      if (isNew) {
+        selectedShapeId = null;
+        selectDomBlock(tableEl);
+        MotionEngine.popIn(tableEl);
       }
+      if (getCurrentShapes().some((s) => s.type === 'connector')) renderShapes();
+      saveCurrentPageContent();
     }
 
     function parseNumericCellValue(rawText) {
@@ -10631,41 +11163,130 @@
       });
     }
 
+    function applyToggleCustomColors(toggleEl) {
+      if (!toggleEl) return;
+      const resolveHex = (val) => {
+        if (!val) return '';
+        if (val === 'adaptive') {
+          return document.documentElement.classList.contains('dark') ? '#ffffff' : '#111827';
+        }
+        return val;
+      };
+      const titleBg = toggleEl.getAttribute('data-title-bg') || '';
+      const bodyBg = toggleEl.getAttribute('data-body-bg') || '';
+
+      if (titleBg) {
+        const hex = resolveHex(titleBg);
+        const fg = typeof getReadableTextForBg === 'function' ? getReadableTextForBg(hex) : '#ffffff';
+        toggleEl.style.setProperty('--toggle-custom-title-bg', hex);
+        toggleEl.style.setProperty('--toggle-custom-title-border', hex);
+        toggleEl.style.setProperty('--toggle-custom-title-fg', fg);
+      } else {
+        toggleEl.style.removeProperty('--toggle-custom-title-bg');
+        toggleEl.style.removeProperty('--toggle-custom-title-border');
+        toggleEl.style.removeProperty('--toggle-custom-title-fg');
+      }
+
+      if (bodyBg) {
+        const hex = resolveHex(bodyBg);
+        const fg = typeof getReadableTextForBg === 'function' ? getReadableTextForBg(hex) : '#1e293b';
+        toggleEl.style.setProperty('--toggle-custom-body-bg', hex);
+        toggleEl.style.setProperty('--toggle-custom-body-border', hex);
+        toggleEl.style.setProperty('--toggle-custom-body-fg', fg);
+      } else {
+        toggleEl.style.removeProperty('--toggle-custom-body-bg');
+        toggleEl.style.removeProperty('--toggle-custom-body-border');
+        toggleEl.style.removeProperty('--toggle-custom-body-fg');
+      }
+    }
+
+    const toggleBodyResizeObserver = typeof ResizeObserver !== 'undefined'
+      ? new ResizeObserver((entries) => {
+        for (const entry of entries) {
+          const bodyEl = entry.target;
+          const toggleItem = bodyEl && bodyEl.closest ? bodyEl.closest('.smart-toggle-item') : null;
+          if (!toggleItem || !toggleItem.isConnected) continue;
+          if (toggleItem.getAttribute('data-open') === 'false' || toggleItem.classList.contains('motion-toggle-animating')) continue;
+          const nextH = Math.round(entry.contentRect ? entry.contentRect.height : bodyEl.offsetHeight);
+          if (toggleItem._lastObservedBodyH !== undefined && Math.abs(nextH - toggleItem._lastObservedBodyH) < 1) {
+            continue;
+          }
+          const hadPrev = toggleItem._lastObservedBodyH !== undefined;
+          toggleItem._lastObservedBodyH = nextH;
+          if (hadPrev) {
+            syncTogglePushLayout(toggleItem, { animate: false });
+          }
+        }
+      })
+      : null;
+
+    function observeToggleBodySize(toggleEl) {
+      if (!toggleBodyResizeObserver || !toggleEl) return;
+      const body = toggleEl.querySelector('.smart-toggle-body');
+      if (body && !body._toggleObserved) {
+        body._toggleObserved = true;
+        toggleEl._lastObservedBodyH = Math.round(body.offsetHeight || 0);
+        toggleBodyResizeObserver.observe(body);
+      }
+    }
+
     function ensureToggleResizeHandles(scopeEl = pageEditor) {
       if (!scopeEl) return;
       scopeEl.querySelectorAll('.smart-toggle-item').forEach((toggleEl) => {
+        // Garante que todos os toggles usem sempre o estilo moderno (sem toggle convencional)
+        if (toggleEl.getAttribute('data-stylish') !== 'true') {
+          toggleEl.setAttribute('data-stylish', 'true');
+          if (!toggleEl.getAttribute('data-style-format')) {
+            toggleEl.setAttribute('data-style-format', LIST_STYLE_DEFAULTS.toggle.format);
+          }
+          if (!toggleEl.getAttribute('data-style-color')) {
+            toggleEl.setAttribute('data-style-color', LIST_STYLE_DEFAULTS.toggle.color);
+          }
+        }
+        const arrow = toggleEl.querySelector('.smart-toggle-arrow');
+        if (arrow) {
+          arrow.title = 'Expandir / recolher (botão direito para personalizar)';
+        }
         const title = toggleEl.querySelector('.smart-toggle-title');
-        if (title && !title.closest('.smart-toggle-title-wrap')) {
-          const tWrap = document.createElement('div');
-          tWrap.className = 'smart-toggle-title-wrap';
-          tWrap.contentEditable = 'false';
-          title.parentNode.insertBefore(tWrap, title);
-          tWrap.appendChild(title);
-          const tHandle = document.createElement('span');
-          tHandle.className = 'toggle-resize-handle';
-          tHandle.setAttribute('data-toggle-resize', 'title');
-          tHandle.contentEditable = 'false';
-          tHandle.title = 'Redimensionar título';
-          tWrap.appendChild(tHandle);
+        if (title) {
+          title.removeAttribute('data-placeholder');
+          if (!title.closest('.smart-toggle-title-wrap')) {
+            const tWrap = document.createElement('div');
+            tWrap.className = 'smart-toggle-title-wrap';
+            tWrap.contentEditable = 'false';
+            title.parentNode.insertBefore(tWrap, title);
+            tWrap.appendChild(title);
+            const tHandle = document.createElement('span');
+            tHandle.className = 'toggle-resize-handle';
+            tHandle.setAttribute('data-toggle-resize', 'title');
+            tHandle.contentEditable = 'false';
+            tHandle.title = 'Redimensionar título';
+            tWrap.appendChild(tHandle);
+          }
         }
         const body = toggleEl.querySelector('.smart-toggle-body');
-        if (body && !body.closest('.smart-toggle-body-wrap')) {
-          const bWrap = document.createElement('div');
-          bWrap.className = 'smart-toggle-body-wrap';
-          bWrap.contentEditable = 'false';
-          if (body.style.marginLeft) {
-            bWrap.style.marginLeft = body.style.marginLeft;
-            body.style.marginLeft = '';
+        if (body) {
+          body.removeAttribute('data-placeholder');
+          if (!body.closest('.smart-toggle-body-wrap')) {
+            const bWrap = document.createElement('div');
+            bWrap.className = 'smart-toggle-body-wrap';
+            bWrap.contentEditable = 'false';
+            if (body.style.marginLeft) {
+              bWrap.style.marginLeft = body.style.marginLeft;
+              body.style.marginLeft = '';
+            }
+            body.parentNode.insertBefore(bWrap, body);
+            bWrap.appendChild(body);
+            const bHandle = document.createElement('span');
+            bHandle.className = 'toggle-resize-handle';
+            bHandle.setAttribute('data-toggle-resize', 'body');
+            bHandle.contentEditable = 'false';
+            bHandle.title = 'Redimensionar conteúdo';
+            bWrap.appendChild(bHandle);
           }
-          body.parentNode.insertBefore(bWrap, body);
-          bWrap.appendChild(body);
-          const bHandle = document.createElement('span');
-          bHandle.className = 'toggle-resize-handle';
-          bHandle.setAttribute('data-toggle-resize', 'body');
-          bHandle.contentEditable = 'false';
-          bHandle.title = 'Redimensionar conteúdo';
-          bWrap.appendChild(bHandle);
         }
+        applyToggleCustomColors(toggleEl);
+        observeToggleBodySize(toggleEl);
       });
     }
 
@@ -10689,156 +11310,262 @@
       return id;
     }
 
-    function restoreToggleCollapsePush(toggleItem) {
-      if (!toggleItem) return;
-      const raw = toggleItem.getAttribute('data-pushed-refs');
-      if (!raw) return;
-      let refs = [];
-      try {
-        refs = JSON.parse(raw);
-      } catch (err) {
-        toggleItem.removeAttribute('data-pushed-refs');
-        return;
-      }
-      if (!Array.isArray(refs) || refs.length === 0) {
-        toggleItem.removeAttribute('data-pushed-refs');
-        return;
-      }
+    function syncTogglePushLayout(toggleItem, { animate = false, forceClosed = false } = {}) {
+      if (!toggleItem || !toggleItem.isConnected) return;
+      ensureToggleId(toggleItem);
 
-      let shapesChanged = false;
+      const z = typeof getPageZoom === 'function' ? getPageZoom() : 1;
+      const canvasRect = workspaceCanvas ? workspaceCanvas.getBoundingClientRect() : { left: 0, top: 0 };
       const shapes = getCurrentShapes();
 
-      refs.forEach((ref) => {
-        if (!ref || !Number.isFinite(Number(ref.dy))) return;
-        const dy = Number(ref.dy);
-        if (ref.kind === 'dom') {
-          const el = pageEditor.querySelector(`[data-shift-id="${ref.id}"]`);
-          if (el) {
-            const curTop = parseFloat(el.style.top) || 0;
-            el.style.top = `${Math.max(0, Math.round(curTop - dy))}px`;
+      // Lê deslocamentos já aplicados por este toggle para calcular a posição-base (sem empurrão)
+      const prevMap = new Map();
+      const raw = toggleItem.getAttribute('data-pushed-refs');
+      if (raw) {
+        try {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed)) {
+            parsed.forEach((ref) => {
+              if (ref && ref.kind && ref.id && Number.isFinite(Number(ref.dy))) {
+                prevMap.set(`${ref.kind}:${ref.id}`, Number(ref.dy));
+              }
+            });
           }
-        } else if (ref.kind === 'shape') {
-          const shape = shapes.find((s) => s.id === ref.id);
-          if (shape) {
-            shape.y = Math.max(0, Math.round((shape.y || 0) - dy));
-            shapesChanged = true;
-          }
-        }
-      });
-
-      toggleItem.removeAttribute('data-pushed-refs');
-      if (shapesChanged) {
-        saveShapes();
-        renderShapes();
-      } else if (shapes.some((s) => s.type === 'connector')) {
-        renderShapes();
+        } catch (err) {}
       }
-    }
 
-    function applyToggleExpandPush(toggleItem) {
-      if (!toggleItem) return;
-      ensureToggleId(toggleItem);
-      // Garante idempotência caso já exista deslocamento anterior deste toggle
-      restoreToggleCollapsePush(toggleItem);
-
+      const isClosed = forceClosed || toggleItem.getAttribute('data-open') === 'false';
       const header = toggleItem.querySelector('.smart-toggle-header');
       const bodyWrap = toggleItem.querySelector('.smart-toggle-body-wrap');
-      if (!header || !bodyWrap || toggleItem.getAttribute('data-open') === 'false') return;
+
+      if (isClosed || !header || !bodyWrap) {
+        if (prevMap.size === 0) return;
+        const shapeAnimEntries = [];
+        prevMap.forEach((prevDy, key) => {
+          const [kind, id] = key.split(':');
+          if (kind === 'dom') {
+            const el = pageEditor.querySelector(`[data-shift-id="${id}"]`);
+            if (el) {
+              const curTop = parseFloat(el.style.top) || 0;
+              const nextTop = Math.max(0, Math.round(curTop - prevDy));
+              if (animate) MotionEngine.animateDomTop(el, nextTop);
+              else el.style.top = `${nextTop}px`;
+            }
+          } else if (kind === 'shape') {
+            const shape = shapes.find((s) => s.id === id);
+            if (shape) {
+              const fromY = shape.y || 0;
+              const toY = Math.max(0, Math.round(fromY - prevDy));
+              if (animate) {
+                shapeAnimEntries.push({ shape, fromY, toY });
+              } else {
+                shape.y = toY;
+              }
+            }
+          }
+        });
+        toggleItem.removeAttribute('data-pushed-refs');
+        if (shapeAnimEntries.length > 0) {
+          MotionEngine.animateShapesY(shapeAnimEntries, () => saveShapes());
+        } else {
+          if (prevMap.size > 0) {
+            saveShapes();
+            if (shapes.some((s) => s.type === 'connector') || Array.from(prevMap.keys()).some((k) => k.startsWith('shape:'))) {
+              renderShapes();
+            }
+          }
+        }
+        return;
+      }
 
       const headerRect = header.getBoundingClientRect();
-      const openRect = toggleItem.getBoundingClientRect();
       const bodyRect = bodyWrap.getBoundingClientRect();
-      const clearanceBottom = Math.max(openRect.bottom, bodyRect.bottom);
-      const spanLeft = Math.min(headerRect.left, bodyRect.left) - 8;
-      const spanRight = Math.max(headerRect.right, bodyRect.right) + 8;
+      const openRect = toggleItem.getBoundingClientRect();
 
-      if (clearanceBottom <= headerRect.bottom + 2) return;
+      const headerBottomY = (headerRect.bottom - canvasRect.top) / z;
+      const bodyBottomY = Math.max(
+        (openRect.bottom - canvasRect.top) / z,
+        (bodyRect.bottom - canvasRect.top) / z,
+        (bodyRect.top - canvasRect.top) / z + (bodyWrap.scrollHeight || bodyWrap.offsetHeight || 0)
+      );
+      const spanLeft = (Math.min(headerRect.left, bodyRect.left) - canvasRect.left) / z - 8;
+      const spanRight = (Math.max(headerRect.right, bodyRect.right) - canvasRect.left) / z + 8;
 
-      const GAP = 12;
+      const GAP = 14;
       const candidates = [];
+      const seenKeys = new Set();
 
-      // Elementos DOM posicionados abaixo (toggles livres, tabelas, caixas de texto, texto livre, imagens soltas)
+      // Elementos DOM abaixo
       pageEditor.querySelectorAll('.smart-toggle-item[data-free-pos="true"], .smart-table-block, .text-box-block, .free-text-block, img').forEach((el) => {
         if (el === toggleItem || toggleItem.contains(el) || el.contains(toggleItem)) return;
         if (el.tagName === 'IMG' && el.style.position !== 'absolute') return;
         const r = el.getBoundingClientRect();
         if (r.width === 0 && r.height === 0) return;
-        if (r.top < headerRect.bottom - 12) return;
-        const horizOverlap = r.right >= spanLeft && r.left <= spanRight;
-        if (!horizOverlap) return;
-        candidates.push({ kind: 'dom', el, top: r.top, bottom: r.bottom });
+        const shiftId = el.getAttribute('data-shift-id');
+        const mapKey = shiftId ? `dom:${shiftId}` : null;
+        const prevDy = mapKey && prevMap.has(mapKey) ? prevMap.get(mapKey) : 0;
+
+        const curTopCanvas = (r.top - canvasRect.top) / z;
+        const baseTopCanvas = curTopCanvas - prevDy;
+        const leftCanvas = (r.left - canvasRect.left) / z;
+        const rightCanvas = (r.right - canvasRect.left) / z;
+        const horizOverlap = rightCanvas >= spanLeft && leftCanvas <= spanRight;
+
+        if (baseTopCanvas < headerBottomY - 12) return;
+        if (!horizOverlap && prevDy === 0) return;
+        if (mapKey) seenKeys.add(mapKey);
+        candidates.push({
+          kind: 'dom',
+          el,
+          prevDy,
+          horizOverlap,
+          curStyleTop: parseFloat(el.style.top) || curTopCanvas,
+          baseTop: baseTopCanvas,
+          height: r.height / z
+        });
       });
 
       // Formas geométricas abaixo
-      const canvasRect = workspaceCanvas ? workspaceCanvas.getBoundingClientRect() : { left: 0, top: 0 };
-      const shapes = getCurrentShapes();
       shapes.forEach((shape) => {
         if (shape.type === 'connector') return;
-        const sLeft = canvasRect.left + (shape.x || 0);
-        const sTop = canvasRect.top + (shape.y || 0);
+        const mapKey = `shape:${shape.id}`;
+        const prevDy = prevMap.has(mapKey) ? prevMap.get(mapKey) : 0;
+        const sLeft = shape.x || 0;
         const sRight = sLeft + (shape.w || 0);
-        const sBottom = sTop + (shape.h || 0);
-        if (sTop < headerRect.bottom - 12) return;
+        const curY = shape.y || 0;
+        const baseY = curY - prevDy;
         const horizOverlap = sRight >= spanLeft && sLeft <= spanRight;
-        if (!horizOverlap) return;
-        candidates.push({ kind: 'shape', shape, top: sTop, bottom: sBottom });
+        if (baseY < headerBottomY - 12) return;
+        if (!horizOverlap && prevDy === 0) return;
+        seenKeys.add(mapKey);
+        candidates.push({
+          kind: 'shape',
+          shape,
+          prevDy,
+          horizOverlap,
+          curY,
+          baseTop: baseY,
+          height: shape.h || 0
+        });
       });
 
-      // Verifica se há sobreposição real com o conteúdo expandido do toggle
+      // Calcula deslocamento necessário relativo às posições-base
       let shiftDy = 0;
       candidates.forEach((item) => {
-        if (item.top < clearanceBottom + GAP) {
-          const needed = Math.ceil((clearanceBottom + GAP) - item.top);
+        if (!item.horizOverlap) return;
+        if (item.baseTop < bodyBottomY + GAP) {
+          const needed = Math.ceil((bodyBottomY + GAP) - item.baseTop);
           if (needed > shiftDy) shiftDy = needed;
         }
       });
 
-      if (shiftDy <= 0) return;
-
-      const pushedRefs = [];
-      let shapesChanged = false;
-      let maxBottomY = 0;
+      const nextRefs = [];
+      const shapeAnimEntries = [];
+      let anyShapeChanged = false;
+      let anyDomChanged = false;
+      let maxBottomY = bodyBottomY;
 
       candidates.forEach((item) => {
+        const targetDy = item.horizOverlap ? shiftDy : 0;
+        const delta = targetDy - item.prevDy;
         if (item.kind === 'dom') {
-          const el = item.el;
-          const curTop = parseFloat(el.style.top) || 0;
-          const nextTop = Math.round(curTop + shiftDy);
-          el.style.top = `${nextTop}px`;
-          const shiftId = ensureDomShiftId(el);
-          pushedRefs.push({ kind: 'dom', id: shiftId, dy: shiftDy });
-          maxBottomY = Math.max(maxBottomY, nextTop + (el.offsetHeight || 0));
+          const baseStyleTop = item.curStyleTop - item.prevDy;
+          const nextTop = Math.max(0, Math.round(baseStyleTop + targetDy));
+          if (Math.abs(delta) >= 1) {
+            if (animate) MotionEngine.animateDomTop(item.el, nextTop);
+            else item.el.style.top = `${nextTop}px`;
+            anyDomChanged = true;
+          }
+          if (targetDy > 0) {
+            const shiftId = ensureDomShiftId(item.el);
+            nextRefs.push({ kind: 'dom', id: shiftId, dy: targetDy });
+            maxBottomY = Math.max(maxBottomY, nextTop + item.height);
+          }
         } else if (item.kind === 'shape') {
-          const s = item.shape;
-          s.y = Math.round((s.y || 0) + shiftDy);
-          pushedRefs.push({ kind: 'shape', id: s.id, dy: shiftDy });
-          shapesChanged = true;
-          maxBottomY = Math.max(maxBottomY, s.y + (s.h || 0));
+          const baseY = item.curY - item.prevDy;
+          const toY = Math.max(0, Math.round(baseY + targetDy));
+          if (Math.abs(delta) >= 1) {
+            if (animate) {
+              shapeAnimEntries.push({ shape: item.shape, fromY: item.curY, toY });
+            } else {
+              item.shape.y = toY;
+            }
+            anyShapeChanged = true;
+          }
+          if (targetDy > 0) {
+            nextRefs.push({ kind: 'shape', id: item.shape.id, dy: targetDy });
+            maxBottomY = Math.max(maxBottomY, toY + item.height);
+          }
         }
       });
 
-      if (pushedRefs.length > 0) {
-        toggleItem.setAttribute('data-pushed-refs', JSON.stringify(pushedRefs));
+      // Restaura qualquer item antigo que saiu da lista de candidatos
+      prevMap.forEach((prevDy, key) => {
+        if (seenKeys.has(key)) return;
+        const [kind, id] = key.split(':');
+        if (kind === 'dom') {
+          const el = pageEditor.querySelector(`[data-shift-id="${id}"]`);
+          if (el) {
+            const nextTop = Math.max(0, Math.round((parseFloat(el.style.top) || 0) - prevDy));
+            if (animate) MotionEngine.animateDomTop(el, nextTop);
+            else el.style.top = `${nextTop}px`;
+            anyDomChanged = true;
+          }
+        } else if (kind === 'shape') {
+          const shape = shapes.find((s) => s.id === id);
+          if (shape) {
+            const fromY = shape.y || 0;
+            const toY = Math.max(0, Math.round(fromY - prevDy));
+            if (animate) shapeAnimEntries.push({ shape, fromY, toY });
+            else shape.y = toY;
+            anyShapeChanged = true;
+          }
+        }
+      });
+
+      if (nextRefs.length > 0) {
+        toggleItem.setAttribute('data-pushed-refs', JSON.stringify(nextRefs));
         ensureHorizontalCanvasSpace(0, maxBottomY);
+      } else {
+        toggleItem.removeAttribute('data-pushed-refs');
       }
-      if (shapesChanged) {
+
+      if (shapeAnimEntries.length > 0) {
+        MotionEngine.animateShapesY(shapeAnimEntries, () => saveShapes());
+      } else if (anyShapeChanged) {
         saveShapes();
         renderShapes();
-      } else if (shapes.some((s) => s.type === 'connector')) {
+      } else if (anyDomChanged && shapes.some((s) => s.type === 'connector')) {
         renderShapes();
       }
     }
 
-    function createSmartToggle(stylish = false, format = LIST_STYLE_DEFAULTS.toggle.format, color = LIST_STYLE_DEFAULTS.toggle.color, titleHtml = '', bodyHtml = '') {
+    function restoreToggleCollapsePush(toggleItem, animate = false) {
+      syncTogglePushLayout(toggleItem, { animate, forceClosed: true });
+    }
+
+    function applyToggleExpandPush(toggleItem, animate = false) {
+      syncTogglePushLayout(toggleItem, { animate, forceClosed: false });
+    }
+
+    function toggleSmartToggleOpen(toggleItem) {
+      if (!toggleItem) return;
+      const isOpen = toggleItem.getAttribute('data-open') !== 'false';
+      const nextOpen = !isOpen;
+      MotionEngine.animateToggle(toggleItem, nextOpen, (shouldAnimateShift) => {
+        syncTogglePushLayout(toggleItem, { animate: shouldAnimateShift, forceClosed: !nextOpen });
+      });
+      saveCurrentPageContent();
+    }
+
+    function createSmartToggle(stylish = true, format = LIST_STYLE_DEFAULTS.toggle.format, color = LIST_STYLE_DEFAULTS.toggle.color, titleHtml = '', bodyHtml = '') {
       const wrap = document.createElement('div');
       wrap.className = 'smart-toggle-item';
       wrap.contentEditable = 'false';
       wrap.setAttribute('data-open', 'true');
-      wrap.setAttribute('data-stylish', stylish ? 'true' : 'false');
-      if (stylish) {
-        wrap.setAttribute('data-style-format', format || LIST_STYLE_DEFAULTS.toggle.format);
-        wrap.setAttribute('data-style-color', color || LIST_STYLE_DEFAULTS.toggle.color);
-      }
+      wrap.setAttribute('data-stylish', 'true');
+      wrap.setAttribute('data-style-format', format || LIST_STYLE_DEFAULTS.toggle.format);
+      wrap.setAttribute('data-style-color', color || LIST_STYLE_DEFAULTS.toggle.color);
 
       const header = document.createElement('div');
       header.className = 'smart-toggle-header';
@@ -10847,7 +11574,7 @@
       arrow.type = 'button';
       arrow.className = 'smart-toggle-arrow';
       arrow.contentEditable = 'false';
-      arrow.title = 'Clique para expandir/recolher • Duplo clique para mudar cor';
+      arrow.title = 'Expandir / recolher (botão direito para personalizar)';
       arrow.innerHTML = '<svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>';
 
       const titleWrap = document.createElement('div');
@@ -10857,7 +11584,6 @@
       const title = document.createElement('div');
       title.className = 'smart-toggle-title';
       title.contentEditable = 'true';
-      title.setAttribute('data-placeholder', 'Título do toggle...');
       if (titleHtml) title.innerHTML = titleHtml;
 
       const titleHandle = document.createElement('span');
@@ -10878,7 +11604,6 @@
       const body = document.createElement('div');
       body.className = 'smart-toggle-body';
       body.contentEditable = 'true';
-      body.setAttribute('data-placeholder', 'Conteúdo interno...');
       if (bodyHtml) body.innerHTML = bodyHtml;
 
       const bodyHandle = document.createElement('span');
@@ -10892,14 +11617,14 @@
 
       wrap.appendChild(header);
       wrap.appendChild(bodyWrap);
+      observeToggleBodySize(wrap);
       return wrap;
     }
 
     function createSmartListBlock(kind) {
       if (kind === 'toggle' || kind === 'toggle-stylish') {
-        const stylish = kind === 'toggle-stylish';
         const defaults = LIST_STYLE_DEFAULTS.toggle;
-        const toggleEl = createSmartToggle(stylish, defaults.format, defaults.color);
+        const toggleEl = createSmartToggle(true, defaults.format, defaults.color);
         return { block: toggleEl, focusEl: toggleEl.querySelector('.smart-toggle-title') };
       }
 
@@ -10935,6 +11660,9 @@
       } else {
         pageEditor.appendChild(block);
       }
+      if (block.classList.contains('smart-toggle-item')) {
+        MotionEngine.popIn(block);
+      }
       placeCaretInElement(focusEl, false);
       saveCurrentPageContent();
     }
@@ -10962,8 +11690,7 @@
       else if (linePrefix === '-*') kind = 'bullet-stylish';
       else if (linePrefix === '1.') kind = 'numbered';
       else if (linePrefix === '1.*' || linePrefix === '1. *') kind = 'numbered-stylish';
-      else if (linePrefix === '>') kind = 'toggle';
-      else if (linePrefix === '>*') kind = 'toggle-stylish';
+      else if (linePrefix === '>' || linePrefix === '>*') kind = 'toggle';
       else if (linePrefix === '->') kind = 'todo';
       else if (linePrefix === '->*') kind = 'todo-stylish';
 
@@ -10989,6 +11716,9 @@
 
       const { block, focusEl } = createSmartListBlock(kind);
       tokenRange.insertNode(block);
+      if (block.classList.contains('smart-toggle-item')) {
+        MotionEngine.popIn(block);
+      }
       placeCaretInElement(focusEl, false);
       saveCurrentPageContent();
       return true;
@@ -11747,22 +12477,14 @@
 
     // Ações rápidas dentro do editor (Faixa de Título, Caixa de Texto e Listas)
     pageEditor.addEventListener('click', (e) => {
-      // Expandir/recolher Toggle List
+      // Expandir/recolher Toggle List com animação suave
       const toggleArrow = e.target.closest('.smart-toggle-arrow');
       if (toggleArrow) {
         e.preventDefault();
         e.stopPropagation();
         const toggleItem = toggleArrow.closest('.smart-toggle-item');
         if (toggleItem) {
-          const isOpen = toggleItem.getAttribute('data-open') !== 'false';
-          if (isOpen) {
-            toggleItem.setAttribute('data-open', 'false');
-            restoreToggleCollapsePush(toggleItem);
-          } else {
-            toggleItem.setAttribute('data-open', 'true');
-            applyToggleExpandPush(toggleItem);
-          }
-          saveCurrentPageContent();
+          toggleSmartToggleOpen(toggleItem);
         }
         return;
       }
@@ -12072,6 +12794,25 @@
     });
 
     pageEditor.addEventListener('pointerdown', (e) => {
+      if (e.button !== 0 || pendingConnector) return;
+      const tblResizeE = e.target.closest('.smart-table-resize-e');
+      if (tblResizeE) {
+        const tbl = tblResizeE.closest('.smart-table-block');
+        if (tbl) startTableResize(e, tbl, 'e');
+        return;
+      }
+      const tblResizeS = e.target.closest('.smart-table-resize-s');
+      if (tblResizeS) {
+        const tbl = tblResizeS.closest('.smart-table-block');
+        if (tbl) startTableResize(e, tbl, 's');
+        return;
+      }
+      const tblResizeSE = e.target.closest('.smart-table-resize-se');
+      if (tblResizeSE) {
+        const tbl = tblResizeSE.closest('.smart-table-block');
+        if (tbl) startTableResize(e, tbl, 'se');
+        return;
+      }
       const tableMoveBtn = e.target.closest('[data-table-action="move"]');
       if (tableMoveBtn) {
         const tbl = tableMoveBtn.closest('.smart-table-block');
@@ -12082,6 +12823,26 @@
         const tbl = e.target.closest('.smart-table-block');
         if (tbl) startTableDrag(e, tbl);
         return;
+      }
+      // Permite arrastar a tabela clicando e segurando (>6px) em qualquer célula que não esteja em edição ativa
+      const clickedTbl = e.target.closest ? e.target.closest('.smart-table-block') : null;
+      if (clickedTbl && !e.target.closest('[data-table-action]')) {
+        const cellContent = e.target.closest('.smart-table-cell-content');
+        if (!cellContent || document.activeElement !== cellContent) {
+          const sx = e.clientX;
+          const sy = e.clientY;
+          const onCheckMove = (ev) => {
+            if (Math.hypot(ev.clientX - sx, ev.clientY - sy) < 6) return;
+            cleanup();
+            startTableDrag(e, clickedTbl);
+          };
+          const cleanup = () => {
+            window.removeEventListener('pointermove', onCheckMove);
+            window.removeEventListener('pointerup', cleanup);
+          };
+          window.addEventListener('pointermove', onCheckMove);
+          window.addEventListener('pointerup', cleanup);
+        }
       }
       const moveBtn = e.target.closest('[data-textbox-action="move"]');
       if (moveBtn) {
@@ -12191,7 +12952,7 @@
         const z = typeof getPageZoom === 'function' ? getPageZoom() : 1;
         const canvasRect = workspaceCanvas.getBoundingClientRect();
         const clickPoint = { x: (e.clientX - canvasRect.left) / z, y: (e.clientY - canvasRect.top) / z };
-        const domTarget = e.target.closest('.smart-table-block, .text-box-block, .free-text-block, #page-editor img');
+        const domTarget = e.target.closest('.smart-table-block, .smart-toggle-item, .text-box-block, .free-text-block, #page-editor img');
         if (domTarget) {
           e.preventDefault();
           e.stopPropagation();
@@ -12243,23 +13004,27 @@
           : (toggleItem && toggleItem.querySelector('.smart-toggle-body'));
         if (!targetEl) return;
 
+        const z = typeof getPageZoom === 'function' ? getPageZoom() : 1;
         const startX = e.clientX;
         const startY = e.clientY;
         const origRect = targetEl.getBoundingClientRect();
-        const origW = Math.round(origRect.width);
-        const origH = Math.round(origRect.height);
-        const minW = kind === 'title' ? 72 : 180;
-        const minH = kind === 'title' ? 36 : 44;
+        const origW = Math.round(origRect.width / z);
+        const origH = Math.round(origRect.height / z);
+        const minW = kind === 'title' ? 84 : 190;
+        const minH = kind === 'title' ? 38 : 46;
 
         const onMove = (ev) => {
-          const nextW = Math.max(minW, Math.round(origW + (ev.clientX - startX)));
-          const nextH = Math.max(minH, Math.round(origH + (ev.clientY - startY)));
+          const nextW = Math.max(minW, Math.round(origW + (ev.clientX - startX) / z));
+          const nextH = Math.max(minH, Math.round(origH + (ev.clientY - startY) / z));
           targetEl.style.width = `${nextW}px`;
           if (kind === 'title') {
             targetEl.style.height = `${nextH}px`;
           } else {
             targetEl.style.minHeight = `${nextH}px`;
             targetEl.style.height = 'auto';
+          }
+          if (toggleItem) {
+            syncTogglePushLayout(toggleItem, { animate: false });
           }
           if (getCurrentShapes().some((s) => s.type === 'connector')) renderShapes();
         };
@@ -12478,16 +13243,11 @@
       window.addEventListener('pointerup', onUp);
     }, true);
 
-    // Duplo clique em uma forma ou caixa de texto para editar o texto interno; na seta do Toggle para escolher paleta de cor
+    // Duplo clique em uma forma, caixa de texto ou toggle para editar o texto interno
     workspaceCanvas.addEventListener('dblclick', (e) => {
-      const toggleArrow = e.target.closest ? e.target.closest('.smart-toggle-arrow') : null;
-      if (toggleArrow) {
+      if (e.target.closest && e.target.closest('.smart-toggle-arrow')) {
         e.preventDefault();
         e.stopPropagation();
-        const toggleItem = toggleArrow.closest('.smart-toggle-item');
-        if (toggleItem) {
-          openListStylePopover(toggleArrow, toggleItem, 'toggle');
-        }
         return;
       }
       const toggleEditable = e.target.closest ? e.target.closest('.smart-toggle-title, .smart-toggle-body') : null;
@@ -14595,7 +15355,20 @@
       if (elContextMenu) elContextMenu.classList.add('hidden');
     }
 
-    function addCtxBtn(label, onClick, danger = false) {
+    function addCtxSectionLabel(text) {
+      const lbl = document.createElement('div');
+      lbl.className = 'px-1 pt-1 text-[10px] font-semibold uppercase tracking-wider text-gray-400 dark:text-gray-500';
+      lbl.textContent = text;
+      elCtxBody.appendChild(lbl);
+    }
+
+    function addCtxDivider() {
+      const hr = document.createElement('div');
+      hr.className = 'my-1 border-t border-gray-100 dark:border-gray-700/80';
+      elCtxBody.appendChild(hr);
+    }
+
+    function addCtxBtn(label, onClick, danger = false, keepOpen = false) {
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.textContent = label;
@@ -14604,27 +15377,114 @@
         : 'w-full text-left px-2.5 py-1.5 rounded-lg text-xs font-medium text-gray-700 dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-[#363840] cursor-pointer transition-colors';
       btn.addEventListener('click', (ev) => {
         ev.stopPropagation();
-        closeElementContextMenu();
+        if (!keepOpen) closeElementContextMenu();
         onClick();
       });
       elCtxBody.appendChild(btn);
     }
 
-    function addCtxColorRow(colors, onPick) {
+    function addCtxColorRow(colors, onPick, opts = {}) {
       const row = document.createElement('div');
-      row.className = 'flex flex-wrap gap-1.5 px-1 py-1';
-      colors.forEach((col) => {
+      row.className = 'flex flex-wrap items-center gap-1.5 px-1 py-1';
+
+      if (opts.includeAdaptive) {
+        const adBtn = document.createElement('button');
+        adBtn.type = 'button';
+        adBtn.title = 'Preto / Branco (adaptável ao tema)';
+        adBtn.setAttribute('data-ctx-color', 'adaptive');
+        adBtn.className = 'w-5 h-5 rounded-full ring-1 ring-black/25 dark:ring-white/30 cursor-pointer hover:scale-110 transition-transform';
+        adBtn.style.background = 'linear-gradient(135deg, #111827 50%, #ffffff 50%)';
+        if (opts.activeValue === 'adaptive') {
+          adBtn.classList.add('ring-2', 'ring-blue-500', 'ring-offset-1');
+        }
+        adBtn.addEventListener('click', (ev) => {
+          ev.stopPropagation();
+          onPick('adaptive');
+        });
+        row.appendChild(adBtn);
+      }
+
+      colors.forEach((item) => {
+        const colHex = typeof item === 'string' ? item : (item.customHex || item.light || '#3b82f6');
+        const colVal = typeof item === 'string' ? item : item;
+        const colTitle = typeof item === 'string' ? item : (item.label || colHex);
         const dot = document.createElement('button');
         dot.type = 'button';
+        dot.title = colTitle;
+        dot.setAttribute('data-ctx-color', typeof item === 'string' ? item : item.id);
         dot.className = 'w-5 h-5 rounded-full ring-1 ring-black/15 dark:ring-white/20 cursor-pointer hover:scale-110 transition-transform';
-        dot.style.backgroundColor = col;
+        dot.style.backgroundColor = colHex;
+        if (opts.activeValue && (opts.activeValue === colHex || (typeof item === 'object' && opts.activeValue === item.id))) {
+          dot.classList.add('ring-2', 'ring-blue-500', 'ring-offset-1');
+        }
         dot.addEventListener('click', (ev) => {
           ev.stopPropagation();
-          onPick(col);
+          onPick(colVal);
         });
         row.appendChild(dot);
       });
+
+      if (opts.onCustom) {
+        const pickerWrap = document.createElement('label');
+        pickerWrap.title = 'Escolher outra cor';
+        pickerWrap.className = 'relative w-5 h-5 rounded-full border border-dashed border-gray-400 dark:border-gray-500 inline-flex items-center justify-center text-[11px] font-bold text-gray-600 dark:text-gray-300 hover:border-blue-500 hover:text-blue-500 cursor-pointer transition-colors';
+        pickerWrap.textContent = '+';
+        const inp = document.createElement('input');
+        inp.type = 'color';
+        inp.value = opts.defaultCustomHex || '#3b82f6';
+        inp.className = 'sr-only';
+        inp.addEventListener('click', (ev) => ev.stopPropagation());
+        inp.addEventListener('input', (ev) => {
+          ev.stopPropagation();
+          opts.onCustom(ev.target.value, false);
+        });
+        inp.addEventListener('change', (ev) => {
+          ev.stopPropagation();
+          opts.onCustom(ev.target.value, true);
+        });
+        pickerWrap.appendChild(inp);
+        row.appendChild(pickerWrap);
+      }
+
+      if (opts.onReset) {
+        const rst = document.createElement('button');
+        rst.type = 'button';
+        rst.title = opts.resetTitle || 'Restaurar cor padrão';
+        rst.textContent = '↺';
+        rst.className = 'w-5 h-5 rounded-full border border-gray-300 dark:border-gray-600 inline-flex items-center justify-center text-[11px] text-gray-500 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-[#363840] cursor-pointer transition-colors';
+        rst.addEventListener('click', (ev) => {
+          ev.stopPropagation();
+          opts.onReset();
+        });
+        row.appendChild(rst);
+      }
+
       elCtxBody.appendChild(row);
+    }
+
+    function addCtxConnectBar(onDir) {
+      addCtxSectionLabel('Conectar com outro elemento');
+      const grid = document.createElement('div');
+      grid.className = 'grid grid-cols-4 gap-1 px-1 py-0.5';
+      [
+        { dir: 'right', label: '→ Dir' },
+        { dir: 'left', label: '← Esq' },
+        { dir: 'top', label: '↑ Cima' },
+        { dir: 'bottom', label: '↓ Baixo' }
+      ].forEach(({ dir, label }) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.textContent = label;
+        btn.setAttribute('data-ctx-connect', dir);
+        btn.className = 'px-1.5 py-1 rounded-lg text-[11px] font-medium bg-gray-100 dark:bg-[#363840] text-gray-700 dark:text-gray-200 hover:bg-blue-50 dark:hover:bg-blue-900/30 hover:text-blue-600 dark:hover:text-blue-300 cursor-pointer transition-colors';
+        btn.addEventListener('click', (ev) => {
+          ev.stopPropagation();
+          closeElementContextMenu();
+          onDir(dir);
+        });
+        grid.appendChild(btn);
+      });
+      elCtxBody.appendChild(grid);
     }
 
     function openElementContextMenu(hit, clientX, clientY) {
@@ -14632,6 +15492,7 @@
       if (hlContextMenu) hlContextMenu.classList.add('hidden');
       elCtxBody.innerHTML = '';
 
+      const z = typeof getPageZoom === 'function' ? getPageZoom() : 1;
       let targetRect = { left: clientX, top: clientY, right: clientX, bottom: clientY };
 
       if (hit.kind === 'shape') {
@@ -14642,10 +15503,10 @@
         renderShapes();
         const cr = workspaceCanvas.getBoundingClientRect();
         targetRect = {
-          left: cr.left + (sh.x || 0),
-          top: cr.top + (sh.y || 0),
-          right: cr.left + (sh.x || 0) + (sh.w || 0),
-          bottom: cr.top + (sh.y || 0) + (sh.h || 0)
+          left: cr.left + (sh.x || 0) * z,
+          top: cr.top + (sh.y || 0) * z,
+          right: cr.left + ((sh.x || 0) + (sh.w || 0)) * z,
+          bottom: cr.top + ((sh.y || 0) + (sh.h || 0)) * z
         };
         if (elCtxTitle) elCtxTitle.textContent = 'Formatação da forma';
 
@@ -14656,7 +15517,8 @@
             sh.borderColor = col;
             saveShapes();
             renderShapes();
-          }
+          },
+          { includeAdaptive: true }
         );
         addCtxBtn('Estilo completo...', () => {
           openShapeStylePopover(null, sh);
@@ -14664,7 +15526,8 @@
         if (sh.type !== 'arrow' && sh.type !== 'checkbox' && sh.type !== 'connector') {
           addCtxBtn('Editar texto interno', () => enterShapeTextEdit(sh));
         }
-        addCtxBtn('Conectar (direita →)', () => startPendingConnector(sh.id, 'right'));
+        addCtxConnectBar((dir) => startPendingConnector(sh.id, dir));
+        addCtxDivider();
         addCtxBtn('Duplicar', () => {
           copySelectedElement();
           pasteClipboardElement();
@@ -14691,6 +15554,8 @@
           if (formatPopover.classList.contains('hidden')) toggleFormatPopover();
           else positionPopoverAvoidingRect(formatPopover, targetRect, 64, 108);
         });
+        addCtxConnectBar((dir) => startPendingConnector(ensureDomConnId(tb), dir, 'dom'));
+        addCtxDivider();
         addCtxBtn('Duplicar', () => {
           copySelectedElement();
           pasteClipboardElement();
@@ -14698,14 +15563,73 @@
         addCtxBtn('Excluir', () => deleteDomBlockWithConnectors(tb), true);
       } else if (hit.kind === 'table') {
         const tbl = hit.el;
+        const targetCell = (hit.cell && tbl.contains(hit.cell))
+          ? hit.cell
+          : (lastFocusedTableCell && tbl.contains(lastFocusedTableCell) ? lastFocusedTableCell : tbl.querySelector('.smart-table-cell'));
+        if (targetCell) lastFocusedTableCell = targetCell;
         selectedShapeId = null;
         selectDomBlock(tbl);
         targetRect = tbl.getBoundingClientRect();
         if (elCtxTitle) elCtxTitle.textContent = 'Tabela';
+
+        if (targetCell) {
+          addCtxSectionLabel('Cor da célula');
+          const applyCellColor = (col) => {
+            const hex = col === 'adaptive'
+              ? (document.documentElement.classList.contains('dark') ? '#ffffff' : '#111827')
+              : col;
+            targetCell.style.backgroundColor = hex;
+            targetCell.style.color = getContrastingTextColor(hex);
+            saveCurrentPageContent();
+          };
+          addCtxColorRow(
+            ['#dbeafe', '#e0e7ff', '#f3e8ff', '#fce7f3', '#fee2e2', '#fef3c7', '#d1fae5', '#cffafe', '#f1f5f9'],
+            applyCellColor,
+            {
+              includeAdaptive: true,
+              defaultCustomHex: '#fef08a',
+              onCustom: (hex) => applyCellColor(hex),
+              resetTitle: 'Remover cor da célula',
+              onReset: () => {
+                targetCell.style.backgroundColor = '';
+                targetCell.style.color = '';
+                saveCurrentPageContent();
+              }
+            }
+          );
+        }
+
+        addCtxSectionLabel('Linhas e colunas');
+        const rcGrid = document.createElement('div');
+        rcGrid.className = 'grid grid-cols-2 gap-1 px-1 py-0.5';
+        [
+          { label: '+ Linha', fn: () => addRowToTable(tbl) },
+          { label: '+ Coluna', fn: () => addColumnToTable(tbl) },
+          { label: '− Linha', fn: () => removeRowFromTable(tbl) },
+          { label: '− Coluna', fn: () => removeColumnFromTable(tbl) }
+        ].forEach(({ label, fn }) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.textContent = label;
+          btn.className = 'px-2 py-1 rounded-lg text-[11px] font-medium bg-gray-100 dark:bg-[#363840] text-gray-700 dark:text-gray-200 hover:bg-blue-50 dark:hover:bg-blue-900/30 hover:text-blue-600 dark:hover:text-blue-300 cursor-pointer transition-colors';
+          btn.addEventListener('click', (ev) => {
+            ev.stopPropagation();
+            fn();
+          });
+          rcGrid.appendChild(btn);
+        });
+        elCtxBody.appendChild(rcGrid);
+
+        addCtxConnectBar((dir) => startPendingConnector(ensureDomConnId(tbl), dir, 'dom'));
+        addCtxDivider();
         addCtxBtn('Configurar tabela...', () => openTableModal(tbl));
         addCtxBtn('Formatação de texto...', () => {
           if (formatPopover.classList.contains('hidden')) toggleFormatPopover();
           else positionPopoverAvoidingRect(formatPopover, targetRect, 64, 108);
+        });
+        addCtxBtn('Duplicar tabela', () => {
+          copySelectedElement();
+          pasteClipboardElement();
         });
         addCtxBtn('Excluir tabela', () => deleteDomBlockWithConnectors(tbl), true);
       } else if (hit.kind === 'toggle') {
@@ -14714,14 +15638,128 @@
         selectDomBlock(tg);
         targetRect = tg.getBoundingClientRect();
         if (elCtxTitle) elCtxTitle.textContent = 'Toggle';
+
+        const curColorId = tg.getAttribute('data-style-color') || LIST_STYLE_DEFAULTS.toggle.color;
+        const curTitleBg = tg.getAttribute('data-title-bg') || '';
+        const curBodyBg = tg.getAttribute('data-body-bg') || '';
+
+        addCtxSectionLabel('Paleta coordenada');
+        addCtxColorRow(
+          LIST_STYLE_COLORS,
+          (col) => {
+            tg.removeAttribute('data-title-bg');
+            tg.removeAttribute('data-body-bg');
+            const state = resolveStylishState(tg, 'toggle');
+            applyStylishAttributes(tg, 'toggle', state.format, col.id);
+            if (col.customHex) applyCustomCssVarsToEl(tg, col.customHex);
+            else clearCustomCssVarsFromEl(tg);
+            applyToggleCustomColors(tg);
+            saveCurrentPageContent();
+            openElementContextMenu(hit, clientX, clientY);
+          },
+          {
+            activeValue: (!curTitleBg && !curBodyBg) ? curColorId : '',
+            defaultCustomHex: '#3b82f6',
+            onCustom: (hex, isFinal) => {
+              tg.removeAttribute('data-title-bg');
+              tg.removeAttribute('data-body-bg');
+              applyCustomCssVarsToEl(tg, hex);
+              applyToggleCustomColors(tg);
+              if (isFinal) {
+                const entry = registerListPaletteColor(hex);
+                if (entry) {
+                  const state = resolveStylishState(tg, 'toggle');
+                  applyStylishAttributes(tg, 'toggle', state.format, entry.id);
+                }
+              }
+              saveCurrentPageContent();
+            }
+          }
+        );
+
+        addCtxSectionLabel('Cor do título (individual)');
+        addCtxColorRow(
+          ['#2563eb', '#4f46e5', '#7c3aed', '#db2777', '#dc2626', '#d97706', '#059669', '#0891b2', '#334155'],
+          (hex) => {
+            tg.setAttribute('data-title-bg', hex);
+            applyToggleCustomColors(tg);
+            saveCurrentPageContent();
+            openElementContextMenu(hit, clientX, clientY);
+          },
+          {
+            includeAdaptive: true,
+            activeValue: curTitleBg,
+            defaultCustomHex: (curTitleBg && curTitleBg.startsWith('#')) ? curTitleBg : '#2563eb',
+            onCustom: (hex) => {
+              tg.setAttribute('data-title-bg', hex);
+              applyToggleCustomColors(tg);
+              saveCurrentPageContent();
+            },
+            resetTitle: 'Usar cor da paleta no título',
+            onReset: () => {
+              tg.removeAttribute('data-title-bg');
+              applyToggleCustomColors(tg);
+              saveCurrentPageContent();
+              openElementContextMenu(hit, clientX, clientY);
+            }
+          }
+        );
+
+        addCtxSectionLabel('Cor do conteúdo (individual)');
+        addCtxColorRow(
+          ['#eff6ff', '#eef2ff', '#f5f3ff', '#fdf2f8', '#fef2f2', '#fffbeb', '#ecfdf5', '#ecfeff', '#f1f5f9'],
+          (hex) => {
+            tg.setAttribute('data-body-bg', hex);
+            applyToggleCustomColors(tg);
+            saveCurrentPageContent();
+            openElementContextMenu(hit, clientX, clientY);
+          },
+          {
+            includeAdaptive: true,
+            activeValue: curBodyBg,
+            defaultCustomHex: (curBodyBg && curBodyBg.startsWith('#')) ? curBodyBg : '#eff6ff',
+            onCustom: (hex) => {
+              tg.setAttribute('data-body-bg', hex);
+              applyToggleCustomColors(tg);
+              saveCurrentPageContent();
+            },
+            resetTitle: 'Usar cor da paleta no conteúdo',
+            onReset: () => {
+              tg.removeAttribute('data-body-bg');
+              applyToggleCustomColors(tg);
+              saveCurrentPageContent();
+              openElementContextMenu(hit, clientX, clientY);
+            }
+          }
+        );
+
+        addCtxDivider();
         addCtxBtn(tg.getAttribute('data-open') === 'true' ? 'Recolher toggle' : 'Expandir toggle', () => {
-          const arrow = tg.querySelector('.smart-toggle-arrow');
-          if (arrow) arrow.click();
+          toggleSmartToggleOpen(tg);
+        });
+        addCtxBtn('Editar título', () => {
+          const titleEl = tg.querySelector('.smart-toggle-title');
+          if (titleEl) {
+            titleEl.setAttribute('contenteditable', 'true');
+            placeCaretInElement(titleEl, true);
+          }
+        });
+        addCtxBtn('Editar conteúdo', () => {
+          if (tg.getAttribute('data-open') === 'false') {
+            toggleSmartToggleOpen(tg);
+          }
+          const bodyEl = tg.querySelector('.smart-toggle-body');
+          if (bodyEl) {
+            bodyEl.setAttribute('contenteditable', 'true');
+            setTimeout(() => placeCaretInElement(bodyEl, true), 60);
+          }
         });
         addCtxBtn('Formatação de texto...', () => {
           if (formatPopover.classList.contains('hidden')) toggleFormatPopover();
           else positionPopoverAvoidingRect(formatPopover, targetRect, 64, 108);
         });
+        addCtxConnectBar((dir) => startPendingConnector(ensureDomConnId(tg), dir, 'dom'));
+        addCtxDivider();
         addCtxBtn('Duplicar', () => {
           copySelectedElement();
           pasteClipboardElement();
@@ -14733,10 +15771,8 @@
         selectEditorImage(img);
         targetRect = img.getBoundingClientRect();
         if (elCtxTitle) elCtxTitle.textContent = 'Imagem';
-        addCtxBtn('Conectar (direita →)', () => startPendingConnector(ensureDomConnId(img), 'right', 'dom'));
-        addCtxBtn('Conectar (← esquerda)', () => startPendingConnector(ensureDomConnId(img), 'left', 'dom'));
-        addCtxBtn('Conectar (↑ cima)', () => startPendingConnector(ensureDomConnId(img), 'top', 'dom'));
-        addCtxBtn('Conectar (↓ baixo)', () => startPendingConnector(ensureDomConnId(img), 'bottom', 'dom'));
+        addCtxConnectBar((dir) => startPendingConnector(ensureDomConnId(img), dir, 'dom'));
+        addCtxDivider();
         addCtxBtn('Duplicar imagem', () => {
           copySelectedElement();
           pasteClipboardElement();
@@ -14749,6 +15785,9 @@
 
       elContextMenu.classList.remove('hidden');
       positionPopoverAvoidingRect(elContextMenu, targetRect, clientX + 8, clientY + 8);
+      if (typeof MotionEngine !== 'undefined' && MotionEngine.popIn) {
+        MotionEngine.popIn(elContextMenu);
+      }
     }
 
     document.addEventListener('contextmenu', (e) => {
@@ -14762,11 +15801,13 @@
 
       const tb = e.target.closest('.text-box-block');
       const tbl = e.target.closest('.smart-table-block');
+      const tblCell = e.target.closest('.smart-table-cell');
       const tg = e.target.closest('.smart-toggle-item');
       const img = e.target.closest('img');
       const cr = workspaceCanvas.getBoundingClientRect();
+      const z = typeof getPageZoom === 'function' ? getPageZoom() : 1;
       const candShape = typeof findShapeAtPoint === 'function'
-        ? findShapeAtPoint(e.clientX - cr.left, e.clientY - cr.top)
+        ? findShapeAtPoint((e.clientX - cr.left) / z, (e.clientY - cr.top) / z)
         : null;
       const sh = candShape && candShape.type !== 'connector' ? candShape : null;
 
@@ -14778,7 +15819,7 @@
       } else if (tb) {
         hit = { kind: 'textbox', el: tb };
       } else if (tbl) {
-        hit = { kind: 'table', el: tbl };
+        hit = { kind: 'table', el: tbl, cell: tblCell || null };
       } else if (tg) {
         hit = { kind: 'toggle', el: tg };
       } else if (img) {
