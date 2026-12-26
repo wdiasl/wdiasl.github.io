@@ -13453,6 +13453,32 @@
         }
       }
 
+      // Tecla F2 entra em modo de edição de texto na forma ou caixa de texto selecionada
+      if (!hasOpenModal && e.key === 'F2' && !e.ctrlKey && !e.altKey && !e.metaKey) {
+        const ae = document.activeElement;
+        const isFormInput = ae && (ae.tagName === 'INPUT' || ae.tagName === 'TEXTAREA' || ae.tagName === 'SELECT');
+        if (!isFormInput && !editingShapeTextId) {
+          if (selectedShapeId) {
+            const shape = getSelectedShapeObj();
+            if (shape && shape.type !== 'arrow' && shape.type !== 'checkbox' && shape.type !== 'connector') {
+              e.preventDefault();
+              e.stopPropagation();
+              enterShapeTextEdit(shape);
+              return;
+            }
+          } else if (selectedDomBlock && selectedDomBlock.isConnected && selectedDomBlock.classList.contains('text-box-block')) {
+            const inner = selectedDomBlock.querySelector('.text-box-content');
+            if (inner) {
+              e.preventDefault();
+              e.stopPropagation();
+              inner.contentEditable = 'true';
+              placeCaretInElement(inner, true);
+              return;
+            }
+          }
+        }
+      }
+
       // Tecla Delete (ou Backspace em imagem/forma selecionada) exclui o elemento marcado
       if (!hasOpenModal && (e.key === 'Delete' || (e.key === 'Backspace' && selectedImageEl))) {
         const ae = document.activeElement;
