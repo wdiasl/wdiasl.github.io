@@ -1733,17 +1733,26 @@
     }
 
     /* Alinhamento vertical controlado pelo menu de formatação (Alt+E centraliza) */
-    .shape-text-wrap[data-valign="top"],
-    .shape-text-editor[data-valign="top"] {
+    .shape-text-wrap[data-valign="top"] {
       justify-content: flex-start !important;
     }
-    .shape-text-wrap[data-valign="middle"],
-    .shape-text-editor[data-valign="middle"] {
+    .shape-text-wrap[data-valign="middle"] {
       justify-content: center !important;
     }
-    .shape-text-wrap[data-valign="bottom"],
-    .shape-text-editor[data-valign="bottom"] {
+    .shape-text-wrap[data-valign="bottom"] {
       justify-content: flex-end !important;
+    }
+    .shape-text-editor[data-valign="top"] {
+      margin-top: 0;
+      margin-bottom: auto;
+    }
+    .shape-text-editor[data-valign="middle"] {
+      margin-top: auto;
+      margin-bottom: auto;
+    }
+    .shape-text-editor[data-valign="bottom"] {
+      margin-top: auto;
+      margin-bottom: 0;
     }
     .text-box-content[data-valign="top"],
     .smart-toggle-body[data-valign="top"] {
@@ -1792,9 +1801,10 @@
       inset: 0;
       display: flex;
       flex-direction: column;
-      justify-content: center;
+      justify-content: flex-start;
       padding: 10px 12px;
       overflow: auto;
+      overscroll-behavior: contain;
       pointer-events: auto;
       background: rgba(255, 255, 255, 0.14);
       border-radius: 6px;
@@ -1804,6 +1814,7 @@
     .shape-text-editor {
       width: 100%;
       min-height: 24px;
+      margin: auto 0;
       text-align: center;
       font-size: 15px;
       font-weight: 500;
@@ -9991,8 +10002,16 @@
             const textEditor = document.createElement('div');
             textEditor.className = 'shape-text-editor text-gray-800 dark:text-gray-100';
             textEditor.contentEditable = 'true';
+            textEditor.setAttribute('data-valign', p.textVAlign || 'middle');
             textEditor.style.textAlign = p.textAlign || 'center';
             textEditor.innerHTML = p.textHtml || '';
+
+            editorWrap.addEventListener('mousedown', (ev) => {
+              if (ev.target === editorWrap) {
+                ev.preventDefault();
+                placeCaretInElement(textEditor, true);
+              }
+            });
 
             const syncShapeHtml = () => {
               shape.textHtml = textEditor.innerHTML;
@@ -10057,6 +10076,7 @@
 
             textEditor.addEventListener('blur', () => {
               syncShapeHtml();
+              if (!textEditor.isConnected) return;
               if (!bannerModal.classList.contains('hidden')) return;
               editingShapeTextId = null;
               renderShapes();
@@ -10071,6 +10091,7 @@
           // Barra flutuante NÃO rotacionada: exibe sobre a margem acima da página ou desloca levemente para baixo se não houver espaço
           const toolbar = document.createElement('div');
           toolbar.className = 'shape-floating-toolbar bg-white dark:bg-[#363840] border border-gray-200 dark:border-gray-700 rounded-lg px-1.5 py-1 shadow-md';
+          toolbar.setAttribute('data-shape-toolbar', shape.id);
           const shapeMinTop = typeof getFloatingToolbarMinTop === 'function' ? getFloatingToolbarMinTop() : 4;
           const toolbarTop = Math.max(shapeMinTop, shape.y - 40);
           toolbar.style.left = `${Math.max(4, shape.x)}px`;
@@ -10457,6 +10478,16 @@
         if (tb) syncTextBoxActionsPosition(tb);
       });
     }
+    function syncSelectedShapeToolbarPosition() {
+      if (!selectedShapeId || !shapesOverlay) return;
+      const toolbar = shapesOverlay.querySelector(`.shape-floating-toolbar[data-shape-toolbar="${selectedShapeId}"]`);
+      if (!toolbar) return;
+      const shape = getSelectedShapeObj();
+      if (!shape || shape.type === 'connector') return;
+      const shapeMinTop = getFloatingToolbarMinTop();
+      toolbar.style.top = `${Math.max(shapeMinTop, shape.y - 40)}px`;
+    }
+
     if (pageView) {
       let _tbToolbarScrollRaf = null;
       pageView.addEventListener('scroll', () => {
@@ -10464,7 +10495,7 @@
         _tbToolbarScrollRaf = requestAnimationFrame(() => {
           _tbToolbarScrollRaf = null;
           syncAllTextBoxActionsPositions();
-          if (selectedShapeId && typeof renderShapes === 'function') renderShapes();
+          syncSelectedShapeToolbarPosition();
         });
       }, { passive: true });
     }
@@ -14654,6 +14685,14 @@
         items: [
           'Novo botão "Histórico de atualizações" no menu lateral com registro informativo numerado, data e hora de cada melhoria solicitada.',
           'Alças laterais (meio da linha) de imagens coladas agora ocultam (recortam) partes da imagem ao arrastar para dentro e revelam a parte oculta ao arrastar para fora — voltando ao redimensionamento convencional quando a imagem já está totalmente revelada.'
+        ]
+      },
+      {
+        number: 2,
+        dateTime: '27/12/2026 às 20:41',
+        items: [
+          'Corrigido bug na digitação dentro de formas: ao ultrapassar o limite e criar novas linhas, o cursor permanece continuamente dentro da forma sem perder o foco.',
+          'Ajustada a rolagem interna do editor de texto das formas para evitar corte das linhas superiores e rolagem indesejada da página.'
         ]
       }
     ];
