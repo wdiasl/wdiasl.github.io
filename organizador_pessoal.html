@@ -1089,6 +1089,11 @@
       cursor: move;
     }
 
+    #page-editor img.selected-editor-image[data-cropped="true"] {
+      outline: none !important;
+      box-shadow: none !important;
+    }
+
     .image-overlay-box {
       position: absolute;
       border: 1.5px solid #3b82f6;
@@ -2467,6 +2472,15 @@
         </svg>
       </button>
 
+      <!-- 6º Botão: Histórico de atualizações -->
+      <button id="sidebar-changelog-btn" type="button" title="Histórico de atualizações" aria-label="Histórico de atualizações" class="w-10 h-10 rounded-xl bg-white dark:bg-[#2b2d31] border border-gray-200/80 dark:border-gray-700/80 shadow-sm hover:shadow-md hover:bg-blue-50 dark:hover:bg-[#35373c] text-gray-700 dark:text-gray-100 flex items-center justify-center transition-all cursor-pointer active:scale-95">
+        <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M3 12a9 9 0 1 0 3-6.7L3 8"></path>
+          <path d="M3 3v5h5"></path>
+          <path d="M12 7v5l3.5 2"></path>
+        </svg>
+      </button>
+
       <!-- Espaçador para manter o alternador de tema fixo na base da barra -->
       <div class="flex-1"></div>
 
@@ -3584,6 +3598,32 @@
     </div>
   </div>
 
+  <!-- ==========================================
+       MODAL: Histórico de atualizações (informativo)
+       ========================================== -->
+  <div id="changelog-modal" role="dialog" aria-modal="true" aria-labelledby="changelog-modal-title" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-4">
+    <div class="modal-animate w-full max-w-lg max-h-[82vh] flex flex-col bg-white dark:bg-[#2b2d31] rounded-2xl shadow-2xl border border-gray-200 dark:border-gray-700 overflow-hidden">
+      <div class="px-5 py-3.5 bg-[#fffaea] dark:bg-[#222b4f] border-b border-gray-200/70 dark:border-gray-700/80 flex items-center justify-between shrink-0">
+        <h2 id="changelog-modal-title" class="text-sm font-semibold uppercase tracking-wider text-gray-700 dark:text-gray-100 flex items-center gap-2">
+          <svg class="w-4 h-4 text-blue-600 dark:text-blue-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 12a9 9 0 1 0 3-6.7L3 8"></path>
+            <path d="M3 3v5h5"></path>
+            <path d="M12 7v5l3.5 2"></path>
+          </svg>
+          <span>Histórico de atualizações</span>
+        </h2>
+        <button id="changelog-close-btn" type="button" aria-label="Fechar" class="p-1.5 rounded-lg text-gray-500 dark:text-gray-300 hover:text-gray-800 dark:hover:text-white hover:bg-black/5 dark:hover:bg-white/10 cursor-pointer">✕</button>
+      </div>
+
+      <div id="changelog-list" class="p-5 space-y-3 overflow-y-auto flex-1"></div>
+
+      <div class="px-5 py-3 border-t border-gray-100 dark:border-gray-700/80 flex items-center justify-between shrink-0">
+        <span class="text-[11px] text-gray-400 dark:text-gray-500">Registro informativo das melhorias solicitadas</span>
+        <button id="changelog-done-btn" type="button" class="px-4 py-1.5 text-sm font-medium text-white bg-blue-600 hover:bg-blue-700 rounded-xl cursor-pointer">Fechar</button>
+      </div>
+    </div>
+  </div>
+
   <script>
     // Chaves usadas para persistência no localStorage (mantendo compatibilidade com dados existentes)
     const STORAGE_KEY = 'organizador_pessoal_pastas_v1';
@@ -4474,6 +4514,65 @@
       showToast('Ação refeita.');
     }
 
+    function getImageCropInsets(imgEl) {
+      if (!imgEl) return { t: 0, r: 0, b: 0, l: 0 };
+      const parseFrac = (attr) => {
+        const v = parseFloat(imgEl.getAttribute(attr));
+        return Number.isFinite(v) ? Math.max(0, Math.min(0.95, v)) : 0;
+      };
+      return {
+        t: parseFrac('data-crop-top'),
+        r: parseFrac('data-crop-right'),
+        b: parseFrac('data-crop-bottom'),
+        l: parseFrac('data-crop-left')
+      };
+    }
+
+    function applyImageCropInsets(imgEl, insets) {
+      if (!imgEl) return;
+      const t = Math.max(0, Math.min(0.95, Number(insets.t) || 0));
+      const r = Math.max(0, Math.min(0.95, Number(insets.r) || 0));
+      const b = Math.max(0, Math.min(0.95, Number(insets.b) || 0));
+      const l = Math.max(0, Math.min(0.95, Number(insets.l) || 0));
+      const hasCrop = (t > 0.0005 || r > 0.0005 || b > 0.0005 || l > 0.0005);
+      if (hasCrop) {
+        imgEl.setAttribute('data-crop-top', t.toFixed(5));
+        imgEl.setAttribute('data-crop-right', r.toFixed(5));
+        imgEl.setAttribute('data-crop-bottom', b.toFixed(5));
+        imgEl.setAttribute('data-crop-left', l.toFixed(5));
+        imgEl.setAttribute('data-cropped', 'true');
+        imgEl.style.clipPath = `inset(${(t * 100).toFixed(3)}% ${(r * 100).toFixed(3)}% ${(b * 100).toFixed(3)}% ${(l * 100).toFixed(3)}%)`;
+      } else {
+        imgEl.removeAttribute('data-crop-top');
+        imgEl.removeAttribute('data-crop-right');
+        imgEl.removeAttribute('data-crop-bottom');
+        imgEl.removeAttribute('data-crop-left');
+        imgEl.removeAttribute('data-cropped');
+        imgEl.style.clipPath = '';
+      }
+    }
+
+    function getImageVisibleCanvasRect(imgEl) {
+      const z = typeof getPageZoom === 'function' ? getPageZoom() : 1;
+      const canvasRect = workspaceCanvas.getBoundingClientRect();
+      const imgRect = imgEl.getBoundingClientRect();
+      const fullLeft = (imgRect.left - canvasRect.left) / z;
+      const fullTop = (imgRect.top - canvasRect.top) / z;
+      const fullW = imgRect.width / z;
+      const fullH = imgRect.height / z;
+      const c = getImageCropInsets(imgEl);
+      return {
+        x: fullLeft + fullW * c.l,
+        y: fullTop + fullH * c.t,
+        w: Math.max(4, fullW * (1 - c.l - c.r)),
+        h: Math.max(4, fullH * (1 - c.t - c.b)),
+        fullLeft,
+        fullTop,
+        fullW,
+        fullH
+      };
+    }
+
     function removeImageOverlay() {
       const existing = shapesOverlay ? shapesOverlay.querySelector('.image-overlay-box') : null;
       if (existing) existing.remove();
@@ -4483,21 +4582,20 @@
       removeImageOverlay();
       if (!selectedImageEl || !selectedImageEl.isConnected || !shapesOverlay || !workspaceCanvas) return;
 
-      const canvasRect = workspaceCanvas.getBoundingClientRect();
-      const imgRect = selectedImageEl.getBoundingClientRect();
+      const vis = getImageVisibleCanvasRect(selectedImageEl);
       const overlay = document.createElement('div');
       overlay.className = 'image-overlay-box';
-      overlay.style.left = `${imgRect.left - canvasRect.left}px`;
-      overlay.style.top = `${imgRect.top - canvasRect.top}px`;
-      overlay.style.width = `${imgRect.width}px`;
-      overlay.style.height = `${imgRect.height}px`;
+      overlay.style.left = `${vis.x}px`;
+      overlay.style.top = `${vis.y}px`;
+      overlay.style.width = `${vis.w}px`;
+      overlay.style.height = `${vis.h}px`;
 
       ['nw', 'ne', 'sw', 'se', 'n', 's', 'e', 'w'].forEach((dir) => {
         const handle = document.createElement('div');
         handle.className = `image-resize-handle ${dir}`;
         handle.title = (dir.length === 2)
           ? 'Redimensionar mantendo proporção'
-          : 'Redimensionar imagem';
+          : 'Ocultar / revelar parte da imagem (ou redimensionar quando toda revelada)';
         handle.addEventListener('pointerdown', (e) => startImageResize(e, selectedImageEl, dir));
         overlay.appendChild(handle);
       });
@@ -4508,49 +4606,135 @@
     function startImageResize(e, imgEl, dir) {
       e.preventDefault();
       e.stopPropagation();
+      const z = typeof getPageZoom === 'function' ? getPageZoom() : 1;
       const startX = e.clientX;
       const startY = e.clientY;
-      const origRect = imgEl.getBoundingClientRect();
-      const origW = Math.max(24, origRect.width);
-      const origH = Math.max(24, origRect.height);
+      const vis0 = getImageVisibleCanvasRect(imgEl);
+      const origW = Math.max(24, vis0.fullW);
+      const origH = Math.max(24, vis0.fullH);
       const aspectRatio = origW / origH;
+      const origCrop = getImageCropInsets(imgEl);
       const isCorner = dir.length === 2;
       const isAbs = imgEl.style.position === 'absolute';
-      const origLeft = parseFloat(imgEl.style.left) || 0;
-      const origTop = parseFloat(imgEl.style.top) || 0;
+      const origLeft = isAbs ? (parseFloat(imgEl.style.left) || 0) : vis0.fullLeft;
+      const origTop = isAbs ? (parseFloat(imgEl.style.top) || 0) : vis0.fullTop;
+      const origVisLeft = origLeft + origW * origCrop.l;
+      const origVisRight = origLeft + origW * (1 - origCrop.r);
+      const origVisTop = origTop + origH * origCrop.t;
+      const origVisBottom = origTop + origH * (1 - origCrop.b);
+      const minVisPx = 24;
 
       const onMove = (ev) => {
-        const dx = ev.clientX - startX;
-        const dy = ev.clientY - startY;
+        const dx = (ev.clientX - startX) / z;
+        const dy = (ev.clientY - startY) / z;
         let nextW = origW;
         let nextH = origH;
+        let nextCrop = { ...origCrop };
+        let nextLeft = origLeft;
+        let nextTop = origTop;
 
         if (isCorner) {
-          // Pelos cantos, mantém sempre a proporção original sem distorcer
+          // Pelos cantos, mantém sempre a proporção original e preserva o recorte atual
           const signX = dir.includes('w') ? -1 : 1;
           const signY = dir.includes('n') ? -1 : 1;
-          const candW = origW + dx * signX;
-          const candH = (origH + dy * signY) * aspectRatio;
+          const visWFrac = Math.max(0.05, 1 - origCrop.l - origCrop.r);
+          const visHFrac = Math.max(0.05, 1 - origCrop.t - origCrop.b);
+          const candW = origW + (dx * signX) / visWFrac;
+          const candH = (origH + (dy * signY) / visHFrac) * aspectRatio;
           nextW = Math.max(40, Math.abs(dx) >= Math.abs(dy) ? candW : candH);
           nextH = Math.max(40 / aspectRatio, nextW / aspectRatio);
-        } else {
-          if (dir === 'e') { nextW = Math.max(40, origW + dx); nextH = Math.max(40 / aspectRatio, nextW / aspectRatio); }
-          if (dir === 'w') { nextW = Math.max(40, origW - dx); nextH = Math.max(40 / aspectRatio, nextW / aspectRatio); }
-          if (dir === 's') { nextH = Math.max(40, origH + dy); nextW = Math.max(40 * aspectRatio, nextH * aspectRatio); }
-          if (dir === 'n') { nextH = Math.max(40, origH - dy); nextW = Math.max(40 * aspectRatio, nextH * aspectRatio); }
+          if (isAbs) {
+            if (dir.includes('w')) nextLeft = origVisRight - nextW * (1 - origCrop.r);
+            else nextLeft = origVisLeft - nextW * origCrop.l;
+            if (dir.includes('n')) nextTop = origVisBottom - nextH * (1 - origCrop.b);
+            else nextTop = origVisTop - nextH * origCrop.t;
+          }
+        } else if (dir === 'e') {
+          const hiddenRightPx = origW * origCrop.r;
+          if (dx < 0) {
+            const maxCropR = Math.max(origCrop.r, 1 - origCrop.l - minVisPx / origW);
+            nextCrop.r = Math.min(maxCropR, origCrop.r + (-dx) / origW);
+          } else if (dx <= hiddenRightPx) {
+            nextCrop.r = Math.max(0, origCrop.r - dx / origW);
+          } else {
+            nextCrop.r = 0;
+            const extraDx = dx - hiddenRightPx;
+            const visFracLeft = Math.max(0.05, 1 - origCrop.l);
+            const nextVisW = origW * visFracLeft + extraDx;
+            nextW = Math.max(40, nextVisW / visFracLeft);
+            nextH = Math.max(40 / aspectRatio, nextW / aspectRatio);
+            if (isAbs) {
+              nextLeft = origVisLeft - nextW * origCrop.l;
+              nextTop = origVisTop - nextH * origCrop.t;
+            }
+          }
+        } else if (dir === 'w') {
+          const hiddenLeftPx = origW * origCrop.l;
+          if (dx > 0) {
+            const maxCropL = Math.max(origCrop.l, 1 - origCrop.r - minVisPx / origW);
+            nextCrop.l = Math.min(maxCropL, origCrop.l + dx / origW);
+          } else if (-dx <= hiddenLeftPx) {
+            nextCrop.l = Math.max(0, origCrop.l - (-dx) / origW);
+          } else {
+            nextCrop.l = 0;
+            const extra = (-dx) - hiddenLeftPx;
+            const visFracRight = Math.max(0.05, 1 - origCrop.r);
+            const nextVisW = origW * visFracRight + extra;
+            nextW = Math.max(40, nextVisW / visFracRight);
+            nextH = Math.max(40 / aspectRatio, nextW / aspectRatio);
+            if (isAbs) {
+              nextLeft = origVisRight - nextW * (1 - origCrop.r);
+              nextTop = origVisTop - nextH * origCrop.t;
+            }
+          }
+        } else if (dir === 's') {
+          const hiddenBottomPx = origH * origCrop.b;
+          if (dy < 0) {
+            const maxCropB = Math.max(origCrop.b, 1 - origCrop.t - minVisPx / origH);
+            nextCrop.b = Math.min(maxCropB, origCrop.b + (-dy) / origH);
+          } else if (dy <= hiddenBottomPx) {
+            nextCrop.b = Math.max(0, origCrop.b - dy / origH);
+          } else {
+            nextCrop.b = 0;
+            const extraDy = dy - hiddenBottomPx;
+            const visFracTop = Math.max(0.05, 1 - origCrop.t);
+            const nextVisH = origH * visFracTop + extraDy;
+            nextH = Math.max(40, nextVisH / visFracTop);
+            nextW = Math.max(40 * aspectRatio, nextH * aspectRatio);
+            if (isAbs) {
+              nextLeft = origVisLeft - nextW * origCrop.l;
+              nextTop = origVisTop - nextH * origCrop.t;
+            }
+          }
+        } else if (dir === 'n') {
+          const hiddenTopPx = origH * origCrop.t;
+          if (dy > 0) {
+            const maxCropT = Math.max(origCrop.t, 1 - origCrop.b - minVisPx / origH);
+            nextCrop.t = Math.min(maxCropT, origCrop.t + dy / origH);
+          } else if (-dy <= hiddenTopPx) {
+            nextCrop.t = Math.max(0, origCrop.t - (-dy) / origH);
+          } else {
+            nextCrop.t = 0;
+            const extra = (-dy) - hiddenTopPx;
+            const visFracBottom = Math.max(0.05, 1 - origCrop.b);
+            const nextVisH = origH * visFracBottom + extra;
+            nextH = Math.max(40, nextVisH / visFracBottom);
+            nextW = Math.max(40 * aspectRatio, nextH * aspectRatio);
+            if (isAbs) {
+              nextLeft = origVisLeft - nextW * origCrop.l;
+              nextTop = origVisBottom - nextH * (1 - origCrop.b);
+            }
+          }
         }
 
         imgEl.style.width = `${Math.round(nextW)}px`;
         imgEl.style.height = `${Math.round(nextH)}px`;
         imgEl.style.maxWidth = 'none';
+        applyImageCropInsets(imgEl, nextCrop);
 
         if (isAbs) {
-          if (dir.includes('w')) {
-            imgEl.style.left = `${Math.max(0, Math.round(origLeft + (origW - nextW)))}px`;
-          }
-          if (dir.includes('n')) {
-            imgEl.style.top = `${Math.max(0, Math.round(origTop + (origH - nextH)))}px`;
-          }
+          imgEl.style.left = `${Math.round(nextLeft)}px`;
+          imgEl.style.top = `${Math.round(nextTop)}px`;
         }
         if (getCurrentShapes().some((s) => s.type === 'connector')) renderShapes();
         renderImageOverlay();
@@ -4571,42 +4755,44 @@
       e.preventDefault();
       e.stopPropagation();
       imgEl.draggable = false;
+      const z = typeof getPageZoom === 'function' ? getPageZoom() : 1;
       const startX = e.clientX;
       const startY = e.clientY;
-      const canvasRect = workspaceCanvas.getBoundingClientRect();
-      const startRect = imgEl.getBoundingClientRect();
+      const vis0 = getImageVisibleCanvasRect(imgEl);
       const origLeft = imgEl.style.position === 'absolute'
         ? (parseFloat(imgEl.style.left) || 0)
-        : (startRect.left - canvasRect.left);
+        : vis0.fullLeft;
       const origTop = imgEl.style.position === 'absolute'
         ? (parseFloat(imgEl.style.top) || 0)
-        : (startRect.top - canvasRect.top);
+        : vis0.fullTop;
+      const cropOffsetX = vis0.x - origLeft;
+      const cropOffsetY = vis0.y - origTop;
       let moved = false;
 
       const onMove = (ev) => {
-        const dx = ev.clientX - startX;
-        const dy = ev.clientY - startY;
-        if (!moved && Math.hypot(dx, dy) < 4) return;
+        const dx = (ev.clientX - startX) / z;
+        const dy = (ev.clientY - startY) / z;
+        if (!moved && Math.hypot(ev.clientX - startX, ev.clientY - startY) < 4) return;
         if (!moved) {
           moved = true;
           imgEl.style.position = 'absolute';
           imgEl.style.margin = '0';
-          imgEl.style.width = `${Math.round(startRect.width)}px`;
-          imgEl.style.height = `${Math.round(startRect.height)}px`;
+          imgEl.style.width = `${Math.round(vis0.fullW)}px`;
+          imgEl.style.height = `${Math.round(vis0.fullH)}px`;
           imgEl.style.maxWidth = 'none';
           imgEl.style.zIndex = '15';
         }
-        const snapped = applyMagneticSnap(
-          Math.max(0, Math.round(origLeft + dx)),
-          Math.max(0, Math.round(origTop + dy)),
-          startRect.width,
-          startRect.height,
+        const snappedVis = applyMagneticSnap(
+          Math.max(0, Math.round(vis0.x + dx)),
+          Math.max(0, Math.round(vis0.y + dy)),
+          vis0.w,
+          vis0.h,
           null,
           imgEl
         );
-        imgEl.style.left = `${snapped.x}px`;
-        imgEl.style.top = `${snapped.y}px`;
-        ensureHorizontalCanvasSpace(snapped.x + startRect.width, snapped.y + startRect.height);
+        imgEl.style.left = `${Math.round(snappedVis.x - cropOffsetX)}px`;
+        imgEl.style.top = `${Math.round(snappedVis.y - cropOffsetY)}px`;
+        ensureHorizontalCanvasSpace(snappedVis.x + vis0.w, snappedVis.y + vis0.h);
         if (getCurrentShapes().some((s) => s.type === 'connector')) renderShapes();
         renderImageOverlay();
       };
@@ -8393,6 +8579,10 @@
       if (ref.kind === 'dom') {
         const el = pageEditor.querySelector(`[data-conn-id="${ref.id}"]`);
         if (!el) return null;
+        if (el.tagName === 'IMG' && typeof getImageVisibleCanvasRect === 'function') {
+          const vis = getImageVisibleCanvasRect(el);
+          return { x: vis.x, y: vis.y, w: vis.w, h: vis.h };
+        }
         const z = typeof getPageZoom === 'function' ? getPageZoom() : 1;
         const canvasRect = workspaceCanvas.getBoundingClientRect();
         const r = el.getBoundingClientRect();
@@ -14453,6 +14643,78 @@
         showToast(appSettings.magneticSnap ? 'Alinhamento magnético ativado.' : 'Alinhamento magnético desativado.');
       });
     }
+
+    // ==========================================
+    // Histórico de Atualizações (informativo)
+    // ==========================================
+    const UPDATE_HISTORY = [
+      {
+        number: 1,
+        dateTime: '27/12/2026 às 01:28',
+        items: [
+          'Novo botão "Histórico de atualizações" no menu lateral com registro informativo numerado, data e hora de cada melhoria solicitada.',
+          'Alças laterais (meio da linha) de imagens coladas agora ocultam (recortam) partes da imagem ao arrastar para dentro e revelam a parte oculta ao arrastar para fora — voltando ao redimensionamento convencional quando a imagem já está totalmente revelada.'
+        ]
+      }
+    ];
+
+    const sidebarChangelogBtn = document.getElementById('sidebar-changelog-btn');
+    const changelogModal = document.getElementById('changelog-modal');
+    const changelogCloseBtn = document.getElementById('changelog-close-btn');
+    const changelogDoneBtn = document.getElementById('changelog-done-btn');
+    const changelogList = document.getElementById('changelog-list');
+
+    function renderChangelogList() {
+      if (!changelogList) return;
+      changelogList.innerHTML = '';
+      UPDATE_HISTORY.slice().reverse().forEach((entry) => {
+        const card = document.createElement('div');
+        card.className = 'rounded-xl border border-gray-200/80 dark:border-gray-700/80 bg-gray-50/70 dark:bg-[#1f2125] overflow-hidden';
+
+        const header = document.createElement('div');
+        header.className = 'px-3.5 py-2 bg-[#fffaea] dark:bg-[#222b4f] border-b border-gray-200/60 dark:border-gray-700/70 flex items-center justify-between gap-2';
+
+        const numEl = document.createElement('span');
+        numEl.className = 'text-xs font-bold text-gray-800 dark:text-gray-100';
+        numEl.textContent = `Atualização #${entry.number}`;
+
+        const dateEl = document.createElement('span');
+        dateEl.className = 'text-[11px] font-medium text-gray-500 dark:text-gray-300 tabular-nums';
+        dateEl.textContent = entry.dateTime;
+
+        header.appendChild(numEl);
+        header.appendChild(dateEl);
+        card.appendChild(header);
+
+        const ul = document.createElement('ul');
+        ul.className = 'px-4 py-2.5 space-y-1.5 list-disc list-inside text-xs text-gray-700 dark:text-gray-200 leading-relaxed';
+        entry.items.forEach((text) => {
+          const li = document.createElement('li');
+          li.textContent = text;
+          ul.appendChild(li);
+        });
+        card.appendChild(ul);
+        changelogList.appendChild(card);
+      });
+    }
+
+    const closeChangelogModal = () => changelogModal && changelogModal.classList.add('hidden');
+    if (sidebarChangelogBtn) {
+      sidebarChangelogBtn.addEventListener('click', () => {
+        closeAddMenus();
+        closeFormatPopover();
+        renderChangelogList();
+        if (changelogModal) changelogModal.classList.remove('hidden');
+      });
+    }
+    if (changelogCloseBtn) changelogCloseBtn.addEventListener('click', closeChangelogModal);
+    if (changelogDoneBtn) changelogDoneBtn.addEventListener('click', closeChangelogModal);
+    if (changelogModal) changelogModal.addEventListener('click', (e) => { if (e.target === changelogModal) closeChangelogModal(); });
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && changelogModal && !changelogModal.classList.contains('hidden')) {
+        closeChangelogModal();
+      }
+    });
 
     function clearSnapGuides() {
       if (!shapesOverlay) return;
