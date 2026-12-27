@@ -8336,8 +8336,15 @@
       if (POLYGON_SHAPES[shape.type]) {
         return `<svg viewBox="0 0 100 100" preserveAspectRatio="none" class="w-full h-full"><polygon points="${POLYGON_SHAPES[shape.type]}" fill="${fill}" fill-opacity="${fillOpacity}" stroke="${stroke}" stroke-width="${strokeWidth}" ${dashAttr} stroke-linejoin="round" vector-effect="non-scaling-stroke" /></svg>`;
       }
-      const rx = Math.max(0, Math.min(50, p.cornerRadius));
-      return `<svg viewBox="0 0 100 100" preserveAspectRatio="none" class="w-full h-full"><rect x="2" y="2" width="96" height="96" rx="${rx}" ry="${rx}" fill="${fill}" fill-opacity="${fillOpacity}" stroke="${stroke}" stroke-width="${strokeWidth}" ${dashAttr} vector-effect="non-scaling-stroke" /></svg>`;
+      const w = Math.max(20, Number(shape.w) || 160);
+      const h = Math.max(20, Number(shape.h) || 100);
+      const sw = stroke === 'none' ? 0 : Math.max(0, Number(strokeWidth) || 0);
+      const inset = Math.max(1, sw / 2);
+      const rectW = Math.max(2, w - inset * 2);
+      const rectH = Math.max(2, h - inset * 2);
+      const cr = Math.max(0, Math.min(50, Number(p.cornerRadius) || 0));
+      const r = Number(((cr / 50) * (Math.min(rectW, rectH) / 2)).toFixed(2));
+      return `<svg viewBox="0 0 ${w} ${h}" class="w-full h-full"><rect x="${inset}" y="${inset}" width="${rectW}" height="${rectH}" rx="${r}" ry="${r}" fill="${fill}" fill-opacity="${fillOpacity}" stroke="${stroke}" stroke-width="${sw}" ${dashAttr} /></svg>`;
     }
 
     // ==========================================
@@ -8399,19 +8406,24 @@
       return null;
     }
 
-    function buildRoundedRectUvPolygon(cr) {
-      const r = Math.max(0, Math.min(46, Number(cr) || 0));
-      if (r < 6) {
-        return [[2, 2], [98, 2], [98, 98], [2, 98]];
+    function buildRoundedRectUvPolygon(cr, w = 100, h = 100) {
+      const safeW = Math.max(4, Number(w) || 100);
+      const safeH = Math.max(4, Number(h) || 100);
+      const rPx = (Math.max(0, Math.min(50, Number(cr) || 0)) / 50) * (Math.min(safeW, safeH) / 2);
+      const rx = Math.min(48, (rPx / safeW) * 100);
+      const ry = Math.min(48, (rPx / safeH) * 100);
+      if (rPx < 3) {
+        return [[1, 1], [99, 1], [99, 99], [1, 99]];
       }
-      const k = r * 0.293; // r * (1 - cos(45°))
+      const kx = rx * 0.293; // r * (1 - cos(45°))
+      const ky = ry * 0.293;
       return [
-        [2 + r, 2], [98 - r, 2],
-        [98 - k, 2 + k], [98, 2 + r],
-        [98, 98 - r], [98 - k, 98 - k],
-        [98 - r, 98], [2 + r, 98],
-        [2 + k, 98 - k], [2, 98 - r],
-        [2, 2 + r], [2 + k, 2 + k]
+        [1 + rx, 1], [99 - rx, 1],
+        [99 - kx, 1 + ky], [99, 1 + ry],
+        [99, 99 - ry], [99 - kx, 99 - ky],
+        [99 - rx, 99], [1 + rx, 99],
+        [1 + kx, 99 - ky], [1, 99 - ry],
+        [1, 1 + ry], [1 + kx, 1 + ky]
       ];
     }
 
@@ -8449,7 +8461,7 @@
       const spec = SHAPE_UV_POLYGONS[shape.type];
       const uv = spec
         ? spec.uv
-        : buildRoundedRectUvPolygon((shape.type === 'rect' || shape.type === 'rounded-rect') ? p.cornerRadius : 4);
+        : buildRoundedRectUvPolygon((shape.type === 'rect' || shape.type === 'rounded-rect') ? p.cornerRadius : 4, w, h);
       const originUV = spec ? spec.origin : [50, 50];
       const verts = [];
       let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
