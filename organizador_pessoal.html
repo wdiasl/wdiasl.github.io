@@ -8726,6 +8726,20 @@
       return `<polygon points="${tipX.toFixed(2)},${tipY.toFixed(2)} ${x1},${y1} ${x2},${y2}" />`;
     }
 
+    function buildStrokeDashAttr(borderStyle, strokeWidth, defaultLineCap = '') {
+      const sw = Math.max(1, Number(strokeWidth) || 1);
+      if (borderStyle === 'dotted') {
+        const gap = Number(Math.max(5, sw * 2.2).toFixed(2));
+        return `stroke-dasharray="0.1 ${gap}" stroke-linecap="round"`;
+      }
+      if (borderStyle === 'dashed') {
+        const dash = Number(Math.max(8, sw * 2.8).toFixed(2));
+        const gap = Number(Math.max(5, sw * 1.8).toFixed(2));
+        return `stroke-dasharray="${dash} ${gap}" stroke-linecap="butt"`;
+      }
+      return defaultLineCap ? `stroke-linecap="${defaultLineCap}"` : '';
+    }
+
     function renderShapeSvg(shape) {
       const p = normalizeShapeProps(shape);
       const resolvedBg = resolveShapeColor(p.bgColor);
@@ -8734,14 +8748,13 @@
       const fillOpacity = resolvedBg === 'transparent' ? 0 : Math.max(0, Math.min(1, p.fillOpacity / 100));
       const stroke = (p.borderStyle === 'none' || p.borderWidth <= 0) ? 'none' : resolvedBorder;
       const strokeWidth = (p.borderStyle === 'none' || p.borderWidth <= 0) ? 0 : p.borderWidth;
-      const dashAttr = p.borderStyle === 'dashed'
-        ? 'stroke-dasharray="8 5"'
-        : (p.borderStyle === 'dotted' ? 'stroke-dasharray="2 5" stroke-linecap="round"' : '');
+      const dashAttr = buildStrokeDashAttr(p.borderStyle, strokeWidth);
 
       if (shape.type === 'arrow') {
         const w = Math.max(40, shape.w || 200);
         const h = Math.max(30, shape.h || 64);
         const sw = Math.max(1, strokeWidth || 3);
+        const arrowDashAttr = buildStrokeDashAttr(p.borderStyle, sw, 'butt');
         const arrowColor = stroke === 'none' ? resolvedBorder : stroke;
         const headSize = Math.max(12, sw * 2.8);
         const pullback = headSize * 0.72;
@@ -8767,7 +8780,7 @@
         if (p.arrowEnd) {
           headsSvg += `<g fill="${arrowColor}">${buildArrowHeadPolygon(tipX2, yMid, angEnd, headSize, sw)}</g>`;
         }
-        return `<svg viewBox="0 0 ${w} ${h}" class="w-full h-full overflow-visible"><path d="M ${lineX1.toFixed(2)} ${lineY1.toFixed(2)} Q ${cx.toFixed(2)} ${cy.toFixed(2)} ${lineX2.toFixed(2)} ${lineY2.toFixed(2)}" fill="none" stroke="${arrowColor}" stroke-width="${sw}" ${dashAttr} stroke-linecap="butt" />${headsSvg}</svg>`;
+        return `<svg viewBox="0 0 ${w} ${h}" class="w-full h-full overflow-visible"><path d="M ${lineX1.toFixed(2)} ${lineY1.toFixed(2)} Q ${cx.toFixed(2)} ${cy.toFixed(2)} ${lineX2.toFixed(2)} ${lineY2.toFixed(2)}" fill="none" stroke="${arrowColor}" stroke-width="${sw}" ${arrowDashAttr} />${headsSvg}</svg>`;
       }
 
       if (shape.type === 'circle') {
@@ -9989,9 +10002,7 @@
       const lineColor = stroke === 'none' ? resolvedBorder : stroke;
       const headSize = Math.max(12, (sw || 3) * 2.8);
       const pullback = headSize * 0.72;
-      const dashAttr = p.borderStyle === 'dashed'
-        ? 'stroke-dasharray="8 5"'
-        : (p.borderStyle === 'dotted' ? 'stroke-dasharray="2 5" stroke-linecap="round"' : '');
+      const dashAttr = buildStrokeDashAttr(p.borderStyle, sw, 'butt');
 
       const pts = geom.spline10 ? cloneSplinePts(geom.spline10) : [geom.p1, geom.c1, geom.c2, geom.p2];
       const refStart = Math.hypot(geom.p1.x - pts[1].x, geom.p1.y - pts[1].y) > 0.5
@@ -10058,7 +10069,7 @@
       }
       const isSelected = shape.id === selectedShapeId;
       const glow = isSelected ? `<path d="${d}" fill="none" stroke="rgba(59,130,246,0.28)" stroke-width="${(sw || 3) + 8}" stroke-linecap="butt" stroke-linejoin="round" />` : '';
-      const svgMarkup = `<svg class="w-full h-full overflow-visible">${glow}<path d="${d}" fill="none" stroke="${stroke}" stroke-width="${sw}" ${dashAttr} stroke-linecap="butt" stroke-linejoin="round" />${headsSvg}</svg>`;
+      const svgMarkup = `<svg class="w-full h-full overflow-visible">${glow}<path d="${d}" fill="none" stroke="${stroke}" stroke-width="${sw}" ${dashAttr} stroke-linejoin="round" />${headsSvg}</svg>`;
 
       const wrap = document.createElement('div');
       wrap.className = 'absolute inset-0 pointer-events-none overflow-visible';
@@ -15336,6 +15347,13 @@
         dateTime: '28/12/2026 às 00:50',
         items: [
           'Adicionado redimensionamento horizontal à Régua translúcida, expandindo ou reduzindo automaticamente suas marcações de medida (em px) conforme o comprimento é ajustado.'
+        ]
+      },
+      {
+        number: 10,
+        dateTime: '28/12/2026 às 13:24',
+        items: [
+          'Corrigida a borda pontilhada (e tracejada) de todas as formas, setas e conexões dinâmicas (Conectar) para escalar o espaçamento proporcionalmente à espessura, evitando que os pontos se unifiquem em espessuras altas.'
         ]
       }
     ];
