@@ -250,6 +250,36 @@
       pointer-events: none;
     }
 
+    #canvas-ruler-resize {
+      position: absolute;
+      right: 2px;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 12px;
+      height: 28px;
+      border-radius: 6px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: ew-resize;
+      color: currentColor;
+      opacity: 0.42;
+      transition: opacity 0.15s ease, background-color 0.15s ease;
+      pointer-events: auto;
+      background: transparent;
+      border: none;
+      padding: 0;
+    }
+
+    #canvas-ruler-resize:hover {
+      opacity: 0.9;
+      background: rgba(37, 99, 235, 0.12);
+    }
+
+    html.dark #canvas-ruler-resize:hover {
+      background: rgba(96, 165, 250, 0.18);
+    }
+
     #canvas-ruler-rotate {
       position: absolute;
       right: -30px;
@@ -2676,6 +2706,12 @@
           <div id="canvas-ruler" class="hidden" aria-label="Régua de medição">
             <svg id="canvas-ruler-svg" class="w-full h-full pointer-events-none block" viewBox="0 0 540 44" aria-hidden="true"></svg>
             <span id="canvas-ruler-angle">0°</span>
+            <button id="canvas-ruler-resize" type="button" title="Arraste na horizontal para alongar ou encurtar a régua" aria-label="Redimensionar comprimento da régua">
+              <svg class="w-2.5 h-3.5" viewBox="0 0 10 14" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round">
+                <line x1="3.2" y1="2.5" x2="3.2" y2="11.5"></line>
+                <line x1="6.8" y1="2.5" x2="6.8" y2="11.5"></line>
+              </svg>
+            </button>
             <button id="canvas-ruler-rotate" type="button" title="Arraste para rotacionar (Shift: 15° • Duplo clique: 0°)" aria-label="Rotacionar régua">
               <svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
                 <path d="M21 12a9 9 0 1 1-2.64-6.36"></path>
@@ -15294,6 +15330,13 @@
           'Criada ferramenta Régua translúcida e minimalista em botão dedicado no menu lateral, exclusiva para medição (permite apenas mover e rotacionar, sem personalização ou menu flutuante).',
           'Adicionados campos numéricos de Largura e Altura (px) no menu flutuante Estilo das formas para definir o tamanho manualmente.'
         ]
+      },
+      {
+        number: 9,
+        dateTime: '28/12/2026 às 00:50',
+        items: [
+          'Adicionado redimensionamento horizontal à Régua translúcida, expandindo ou reduzindo automaticamente suas marcações de medida (em px) conforme o comprimento é ajustado.'
+        ]
       }
     ];
 
@@ -15355,23 +15398,33 @@
       }
     });
 
-    // Régua translúcida minimalista para medição (apenas mover e rotacionar, sem menu flutuante)
+    // Régua translúcida minimalista para medição (mover, rotacionar e redimensionar na horizontal)
     (() => {
       const rulerBtn = document.getElementById('sidebar-ruler-btn');
       const rulerEl = document.getElementById('canvas-ruler');
       const rulerSvg = document.getElementById('canvas-ruler-svg');
       const rulerAngleEl = document.getElementById('canvas-ruler-angle');
+      const rulerResizeBtn = document.getElementById('canvas-ruler-resize');
       const rulerRotateBtn = document.getElementById('canvas-ruler-rotate');
       if (!rulerBtn || !rulerEl || !rulerSvg || !rulerRotateBtn) return;
 
-      const RULER_W = 540;
+      const RULER_DEFAULT_W = 540;
+      const RULER_MIN_W = 140;
+      const RULER_MAX_W = 2400;
       const RULER_H = 44;
-      const rulerState = { visible: false, x: 120, y: 120, angle: 0 };
+      const rulerState = { visible: false, x: 120, y: 120, w: RULER_DEFAULT_W, angle: 0 };
+      let lastBuiltMaxMark = -1;
 
-      function buildRulerTicks() {
-        const parts = [];
+      function buildRulerTicks(widthPx) {
+        const w = Math.max(RULER_MIN_W, Math.round(widthPx || RULER_DEFAULT_W));
+        rulerSvg.setAttribute('viewBox', `0 0 ${w} ${RULER_H}`);
         const offsetX = 20;
-        for (let px = 0; px <= 500; px += 10) {
+        const maxMark = Math.max(100, Math.floor((w - 40) / 10) * 10);
+        if (maxMark === lastBuiltMaxMark) return;
+        lastBuiltMaxMark = maxMark;
+
+        const parts = [];
+        for (let px = 0; px <= maxMark; px += 10) {
           const x = offsetX + px;
           const isMajor = px % 100 === 0;
           const isMid = !isMajor && px % 50 === 0;
@@ -15387,12 +15440,15 @@
       }
 
       function applyRulerTransform() {
+        const w = Math.round(rulerState.w);
+        rulerEl.style.width = `${w}px`;
         rulerEl.style.left = `${Math.round(rulerState.x)}px`;
         rulerEl.style.top = `${Math.round(rulerState.y)}px`;
         rulerEl.style.transform = `rotate(${rulerState.angle}deg)`;
         if (rulerAngleEl) {
           rulerAngleEl.textContent = `${rulerState.angle}°`;
         }
+        buildRulerTicks(w);
       }
 
       function setRulerVisible(nextVisible) {
@@ -15407,7 +15463,7 @@
 
         if (nextVisible) {
           if (typeof getVisibleCanvasCenter === 'function') {
-            const center = getVisibleCanvasCenter(RULER_W, RULER_H, 0);
+            const center = getVisibleCanvasCenter(rulerState.w, RULER_H, 0);
             rulerState.x = Math.max(20, center.x);
             rulerState.y = Math.max(20, center.y);
           }
@@ -15419,7 +15475,7 @@
         }
       }
 
-      buildRulerTicks();
+      buildRulerTicks(rulerState.w);
 
       rulerBtn.addEventListener('click', () => {
         closeAddMenus();
@@ -15436,7 +15492,7 @@
       // Mover a régua clicando e arrastando em qualquer ponto do corpo
       rulerEl.addEventListener('pointerdown', (e) => {
         if (e.button !== 0) return;
-        if (e.target.closest('#canvas-ruler-rotate')) return;
+        if (e.target.closest('#canvas-ruler-rotate, #canvas-ruler-resize')) return;
         e.preventDefault();
         e.stopPropagation();
         const startClientX = e.clientX;
@@ -15448,7 +15504,7 @@
           const z = typeof getPageZoom === 'function' ? getPageZoom() : 1;
           const dx = (ev.clientX - startClientX) / z;
           const dy = (ev.clientY - startClientY) / z;
-          rulerState.x = Math.max(-RULER_W + 40, origX + dx);
+          rulerState.x = Math.max(-rulerState.w + 40, origX + dx);
           rulerState.y = Math.max(-RULER_H + 20, origY + dy);
           applyRulerTransform();
         };
@@ -15464,6 +15520,49 @@
         window.addEventListener('pointercancel', onUp);
       });
 
+      // Redimensionar somente na horizontal mantendo o ponto 0 (esquerda) ancorado mesmo rotacionada
+      if (rulerResizeBtn) {
+        rulerResizeBtn.addEventListener('pointerdown', (e) => {
+          if (e.button !== 0) return;
+          e.preventDefault();
+          e.stopPropagation();
+          const startClientX = e.clientX;
+          const startClientY = e.clientY;
+          const origW = rulerState.w;
+          const rad = (rulerState.angle * Math.PI) / 180;
+          const cosR = Math.cos(rad);
+          const sinR = Math.sin(rad);
+          const cx0 = rulerState.x + origW / 2;
+          const cy0 = rulerState.y + RULER_H / 2;
+          const leftAnchorX = cx0 - (origW / 2) * cosR;
+          const leftAnchorY = cy0 - (origW / 2) * sinR;
+
+          const onMove = (ev) => {
+            const z = typeof getPageZoom === 'function' ? getPageZoom() : 1;
+            const dx = (ev.clientX - startClientX) / z;
+            const dy = (ev.clientY - startClientY) / z;
+            const alongAxis = dx * cosR + dy * sinR;
+            const nextW = Math.max(RULER_MIN_W, Math.min(RULER_MAX_W, Math.round(origW + alongAxis)));
+            const newCx = leftAnchorX + (nextW / 2) * cosR;
+            const newCy = leftAnchorY + (nextW / 2) * sinR;
+            rulerState.w = nextW;
+            rulerState.x = newCx - nextW / 2;
+            rulerState.y = newCy - RULER_H / 2;
+            applyRulerTransform();
+          };
+
+          const onUp = () => {
+            window.removeEventListener('pointermove', onMove);
+            window.removeEventListener('pointerup', onUp);
+            window.removeEventListener('pointercancel', onUp);
+          };
+
+          window.addEventListener('pointermove', onMove);
+          window.addEventListener('pointerup', onUp);
+          window.addEventListener('pointercancel', onUp);
+        });
+      }
+
       // Rotacionar a régua pela alça direita (Shift trava em 15°)
       rulerRotateBtn.addEventListener('pointerdown', (e) => {
         if (e.button !== 0) return;
@@ -15471,7 +15570,7 @@
         e.stopPropagation();
         const z = typeof getPageZoom === 'function' ? getPageZoom() : 1;
         const canvasRect = workspaceCanvas.getBoundingClientRect();
-        const cx = canvasRect.left + (rulerState.x + RULER_W / 2) * z;
+        const cx = canvasRect.left + (rulerState.x + rulerState.w / 2) * z;
         const cy = canvasRect.top + (rulerState.y + RULER_H / 2) * z;
 
         const onMove = (ev) => {
