@@ -2394,8 +2394,8 @@
       z-index: 20;
       touch-action: none;
     }
-    .pdf-resize-e { top: 36px; right: 0; width: 7px; bottom: 14px; cursor: ew-resize; }
-    .pdf-resize-w { top: 36px; left: 0; width: 7px; bottom: 14px; cursor: ew-resize; }
+    .pdf-resize-e { top: 38px; right: 0; width: 7px; bottom: 14px; cursor: ew-resize; }
+    .pdf-resize-w { top: 38px; left: 0; width: 7px; bottom: 14px; cursor: ew-resize; }
     .pdf-resize-s { left: 14px; right: 14px; bottom: 0; height: 7px; cursor: ns-resize; }
     .pdf-resize-se { right: 0; bottom: 0; width: 16px; height: 16px; cursor: nwse-resize; }
     .pdf-resize-sw { left: 0; bottom: 0; width: 16px; height: 16px; cursor: nesw-resize; }
@@ -2411,7 +2411,7 @@
       border-bottom-right-radius: 2px;
     }
 
-    /* Leitor próprio minimalista de PDF (compartilhado entre janela flutuante e elemento da página) */
+    /* Leitor próprio minimalista de PDF (barra única unificada para janela flutuante e elemento da página) */
     .pdf-reader-shell {
       position: relative;
       display: flex;
@@ -2429,22 +2429,32 @@
     }
     .pdf-reader-bar {
       height: 38px;
-      padding: 0 10px;
+      padding: 0 8px 0 10px;
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 8px;
-      background: rgba(255, 255, 255, 0.86);
-      backdrop-filter: blur(10px);
-      -webkit-backdrop-filter: blur(10px);
-      border-bottom: 1px solid rgba(148, 163, 184, 0.22);
+      background: #fffaea;
+      border-bottom: 1px solid rgba(148, 163, 184, 0.25);
       flex-shrink: 0;
+      cursor: grab;
       user-select: none;
       -webkit-user-select: none;
     }
+    .pdf-reader-bar:active {
+      cursor: grabbing;
+    }
     html.dark .pdf-reader-bar {
-      background: rgba(26, 28, 34, 0.88);
-      border-bottom-color: rgba(255, 255, 255, 0.08);
+      background: #222b4f;
+      border-bottom-color: rgba(255, 255, 255, 0.09);
+    }
+    .pdf-page-block .pdf-pages-scroll {
+      cursor: grab;
+    }
+    .pdf-page-block.dragging,
+    .pdf-page-block.dragging .pdf-pages-scroll,
+    .pdf-page-block.dragging .pdf-reader-bar {
+      cursor: grabbing !important;
     }
     .pdf-bar-pill {
       display: inline-flex;
@@ -4447,45 +4457,9 @@
   </div>
 
   <!-- ==========================================
-       JANELA FLUTUANTE NÃO-MODAL: PDF (permite editar a página enquanto aberta)
+       JANELA FLUTUANTE NÃO-MODAL: PDF (barra única unificada; permite editar a página enquanto aberta)
        ========================================== -->
   <div id="pdf-floating-window" class="hidden" role="region" aria-label="Visualizador flutuante de PDF">
-    <div id="pdf-float-header" title="Arraste para mover a janela">
-      <div class="min-w-0 flex items-center gap-2">
-        <span class="w-2 h-2 rounded-full bg-red-500 shrink-0"></span>
-        <span id="pdf-float-title" class="text-xs font-semibold text-gray-800 dark:text-gray-100 truncate">Documento.pdf</span>
-      </div>
-      <div class="flex items-center gap-0.5 shrink-0">
-        <button id="pdf-float-embed-btn" type="button" class="pdf-float-btn is-accent" title="Transformar em elemento da página" aria-label="Transformar janela do PDF em elemento da página">
-          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <rect x="3" y="3" width="18" height="18" rx="3"></rect>
-            <path d="M9 15l6-6"></path>
-            <path d="M15 15H9V9"></path>
-          </svg>
-        </button>
-        <button id="pdf-float-delete-btn" type="button" class="pdf-float-btn is-danger" title="Excluir PDF" aria-label="Excluir PDF">
-          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <polyline points="3 6 5 6 21 6"></polyline>
-            <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path>
-            <path d="M10 11v6M14 11v6"></path>
-            <path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"></path>
-          </svg>
-        </button>
-        <button id="pdf-float-newtab-btn" type="button" class="pdf-float-btn" title="Abrir em nova guia" aria-label="Abrir PDF em nova guia">
-          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path>
-            <polyline points="15 3 21 3 21 9"></polyline>
-            <line x1="10" y1="14" x2="21" y2="3"></line>
-          </svg>
-        </button>
-        <button id="pdf-float-close-btn" type="button" class="pdf-float-btn" title="Fechar janela" aria-label="Fechar janela do PDF">
-          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-            <line x1="18" y1="6" x2="6" y2="18"></line>
-            <line x1="6" y1="6" x2="18" y2="18"></line>
-          </svg>
-        </button>
-      </div>
-    </div>
     <div id="pdf-float-body" class="relative flex-1 min-h-0">
       <div id="pdf-float-drag-shield"></div>
       <div id="pdf-float-viewer-host" class="w-full h-full"></div>
@@ -8465,9 +8439,9 @@
       const shell = document.createElement('div');
       shell.className = 'pdf-reader-shell';
       shell.innerHTML = `
-        <div class="pdf-reader-bar">
-          <div class="flex items-center gap-1">
-            <button type="button" class="pdf-bar-icon-btn pdf-outline-toggle" title="Índice" aria-label="Mostrar ou ocultar índice" aria-pressed="false">
+        <div class="pdf-reader-bar" title="Arraste para mover">
+          <div class="flex items-center gap-1.5 min-w-0 flex-1">
+            <button type="button" class="pdf-bar-icon-btn pdf-outline-toggle shrink-0" title="Índice" aria-label="Mostrar ou ocultar índice" aria-pressed="false">
               <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
                 <line x1="8" y1="6" x2="21" y2="6"></line>
                 <line x1="8" y1="12" x2="21" y2="12"></line>
@@ -8477,28 +8451,34 @@
                 <circle cx="4" cy="18" r="1" fill="currentColor"></circle>
               </svg>
             </button>
+            <span class="w-2 h-2 rounded-full bg-red-500 shrink-0"></span>
+            <span class="pdf-bar-title text-xs font-semibold text-gray-800 dark:text-gray-100 truncate"></span>
           </div>
 
-          <div class="pdf-bar-pill">
-            <button type="button" class="pdf-bar-icon-btn pdf-prev-btn" title="Página anterior" aria-label="Página anterior">
-              <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"></polyline></svg>
-            </button>
-            <input type="text" inputmode="numeric" class="pdf-page-input" value="${currentPage}" aria-label="Número da página">
-            <span class="pdf-page-total">/ —</span>
-            <button type="button" class="pdf-bar-icon-btn pdf-next-btn" title="Próxima página" aria-label="Próxima página">
-              <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"></polyline></svg>
-            </button>
+          <div class="flex items-center gap-1.5 shrink-0">
+            <div class="pdf-bar-pill">
+              <button type="button" class="pdf-bar-icon-btn pdf-prev-btn" title="Página anterior" aria-label="Página anterior">
+                <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"></polyline></svg>
+              </button>
+              <input type="text" inputmode="numeric" class="pdf-page-input" value="${currentPage}" aria-label="Número da página">
+              <span class="pdf-page-total">/ —</span>
+              <button type="button" class="pdf-bar-icon-btn pdf-next-btn" title="Próxima página" aria-label="Próxima página">
+                <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"></polyline></svg>
+              </button>
+            </div>
+
+            <div class="pdf-bar-pill">
+              <button type="button" class="pdf-bar-icon-btn pdf-zoom-out-btn" title="Diminuir zoom" aria-label="Diminuir zoom">
+                <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="6" y1="12" x2="18" y2="12"></line></svg>
+              </button>
+              <button type="button" class="pdf-zoom-label" title="Clique para ajustar à largura">100%</button>
+              <button type="button" class="pdf-bar-icon-btn pdf-zoom-in-btn" title="Aumentar zoom" aria-label="Aumentar zoom">
+                <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="12" y1="6" x2="12" y2="18"></line><line x1="6" y1="12" x2="18" y2="12"></line></svg>
+              </button>
+            </div>
           </div>
 
-          <div class="pdf-bar-pill">
-            <button type="button" class="pdf-bar-icon-btn pdf-zoom-out-btn" title="Diminuir zoom" aria-label="Diminuir zoom">
-              <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="6" y1="12" x2="18" y2="12"></line></svg>
-            </button>
-            <button type="button" class="pdf-zoom-label" title="Clique para ajustar à largura">100%</button>
-            <button type="button" class="pdf-bar-icon-btn pdf-zoom-in-btn" title="Aumentar zoom" aria-label="Aumentar zoom">
-              <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="12" y1="6" x2="12" y2="18"></line><line x1="6" y1="12" x2="18" y2="12"></line></svg>
-            </button>
-          </div>
+          <div class="pdf-bar-actions flex items-center gap-0.5 shrink-0">${options.rightActionsHtml || ''}</div>
         </div>
         <div class="pdf-reader-stage">
           <aside class="pdf-outline-drawer" aria-label="Índice do PDF">
@@ -8516,6 +8496,19 @@
         </div>
       `;
       hostEl.appendChild(shell);
+
+      const barEl = shell.querySelector('.pdf-reader-bar');
+      const barTitleEl = shell.querySelector('.pdf-bar-title');
+      if (barTitleEl) barTitleEl.textContent = fileRec.name || 'Documento.pdf';
+      if (barEl && typeof options.onHeaderPointerDown === 'function') {
+        barEl.addEventListener('pointerdown', (e) => {
+          if (e.target.closest('button, input')) return;
+          options.onHeaderPointerDown(e);
+        });
+      }
+      if (barEl && typeof options.onBarReady === 'function') {
+        options.onBarReady(barEl);
+      }
 
       const outlineToggleBtn = shell.querySelector('.pdf-outline-toggle');
       const outlineDrawer = shell.querySelector('.pdf-outline-drawer');
@@ -8986,6 +8979,61 @@
 
     // Instâncias vivas de leitores PDF montados em blocos .pdf-page-block
     const pdfPageBlockViewers = new WeakMap();
+    const boundPdfPageBlocks = new WeakSet();
+
+    const PDF_FLOAT_ACTIONS_HTML = `
+      <button id="pdf-float-embed-btn" type="button" class="pdf-float-btn is-accent" title="Transformar em elemento da página" aria-label="Transformar janela do PDF em elemento da página">
+        <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="3" y="3" width="18" height="18" rx="3"></rect>
+          <path d="M9 15l6-6"></path>
+          <path d="M15 15H9V9"></path>
+        </svg>
+      </button>
+      <button id="pdf-float-delete-btn" type="button" class="pdf-float-btn is-danger" title="Excluir PDF" aria-label="Excluir PDF">
+        <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="3 6 5 6 21 6"></polyline>
+          <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path>
+          <path d="M10 11v6M14 11v6"></path>
+          <path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"></path>
+        </svg>
+      </button>
+      <button id="pdf-float-newtab-btn" type="button" class="pdf-float-btn" title="Abrir em nova guia" aria-label="Abrir PDF em nova guia">
+        <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path>
+          <polyline points="15 3 21 3 21 9"></polyline>
+          <line x1="10" y1="14" x2="21" y2="3"></line>
+        </svg>
+      </button>
+      <button id="pdf-float-close-btn" type="button" class="pdf-float-btn" title="Fechar janela" aria-label="Fechar janela do PDF">
+        <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <line x1="18" y1="6" x2="6" y2="18"></line>
+          <line x1="6" y1="6" x2="18" y2="18"></line>
+        </svg>
+      </button>
+    `;
+
+    const PDF_BLOCK_ACTIONS_HTML = `
+      <button type="button" class="pdf-float-btn pdf-block-float-btn" title="Abrir também em janela flutuante" aria-label="Abrir em janela flutuante">
+        <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="3" y="3" width="18" height="18" rx="3"></rect>
+          <path d="M9 15l6-6"></path>
+          <path d="M9 9h6v6"></path>
+        </svg>
+      </button>
+      <button type="button" class="pdf-float-btn pdf-block-newtab-btn" title="Abrir em nova guia" aria-label="Abrir em nova guia">
+        <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path>
+          <polyline points="15 3 21 3 21 9"></polyline>
+          <line x1="10" y1="14" x2="21" y2="3"></line>
+        </svg>
+      </button>
+      <button type="button" class="pdf-float-btn is-danger pdf-block-remove-btn" title="Remover elemento da página" aria-label="Remover PDF da página">
+        <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+          <line x1="18" y1="6" x2="6" y2="18"></line>
+          <line x1="6" y1="6" x2="18" y2="18"></line>
+        </svg>
+      </button>
+    `;
 
     function destroyPdfPageBlocks(root = pageEditor) {
       if (!root) return;
@@ -8998,109 +9046,93 @@
       });
     }
 
+    function startPdfPageBlockDrag(block, e, thresholdPx = 0) {
+      if (e.button !== 0 || e.ctrlKey || e.metaKey) return;
+      selectDomBlock(block);
+
+      const startX = e.clientX;
+      const startY = e.clientY;
+      let started = thresholdPx === 0;
+      const tracker = createScrollAwareDragTracker(e);
+      const origLeft = parseFloat(block.style.left) || block.offsetLeft || 0;
+      const origTop = parseFloat(block.style.top) || block.offsetTop || 0;
+
+      if (started) {
+        e.preventDefault();
+        e.stopPropagation();
+        block.classList.add('dragging');
+      }
+
+      const onMove = (ev) => {
+        if (!started && ev) {
+          if (Math.hypot(ev.clientX - startX, ev.clientY - startY) < thresholdPx) return;
+          started = true;
+          block.classList.add('dragging');
+        }
+        if (!started) return;
+        const { dx, dy } = tracker.getDelta(ev);
+        let nextLeft = Math.max(0, Math.round(origLeft + dx));
+        let nextTop = Math.max(0, Math.round(origTop + dy));
+        if (typeof applyMagneticSnap === 'function') {
+          const snapped = applyMagneticSnap({
+            x: nextLeft,
+            y: nextTop,
+            w: block.offsetWidth || 460,
+            h: block.offsetHeight || 420
+          }, { excludeEl: block });
+          nextLeft = Math.max(0, Math.round(snapped.x));
+          nextTop = Math.max(0, Math.round(snapped.y));
+        }
+        block.style.left = `${nextLeft}px`;
+        block.style.top = `${nextTop}px`;
+        ensureHorizontalCanvasSpace(nextLeft + (block.offsetWidth || 460), nextTop + (block.offsetHeight || 420));
+        renderShapes();
+      };
+      const unbindScroll = tracker.bindScroll(() => onMove(null));
+      const onUp = () => {
+        unbindScroll();
+        window.removeEventListener('pointermove', onMove);
+        window.removeEventListener('pointerup', onUp);
+        window.removeEventListener('pointercancel', onUp);
+        if (!started) return;
+        block.classList.remove('dragging');
+        if (typeof clearSnapGuides === 'function') clearSnapGuides();
+        block.classList.remove('element-drop-settle');
+        void block.offsetWidth;
+        block.classList.add('element-drop-settle');
+        setTimeout(() => block.classList.remove('element-drop-settle'), 260);
+        saveCurrentPageContent();
+        renderShapes();
+      };
+      window.addEventListener('pointermove', onMove);
+      window.addEventListener('pointerup', onUp);
+      window.addEventListener('pointercancel', onUp);
+    }
+
     function bindPdfPageBlockEvents(block) {
-      if (!block || block.dataset.pdfBound === '1') return;
-      block.dataset.pdfBound = '1';
+      if (!block || boundPdfPageBlocks.has(block)) return;
+      boundPdfPageBlocks.add(block);
+      block.removeAttribute('data-pdf-bound');
 
-      const header = block.querySelector('.pdf-page-block-header');
-      const floatBtn = block.querySelector('.pdf-block-float-btn');
-      const newTabBtn = block.querySelector('.pdf-block-newtab-btn');
-      const removeBtn = block.querySelector('.pdf-block-remove-btn');
-
+      // Permite arrastar o PDF clicando e segurando em QUALQUER parte do elemento (barra ou corpo), tal como uma forma
       block.addEventListener('pointerdown', (e) => {
-        if (e.target.closest('button, input, .pdf-resize-handle')) return;
-        selectDomBlock(block);
+        if (e.button !== 0 || e.ctrlKey || e.metaKey) return;
+        if (e.target.closest('button, input, .pdf-outline-drawer, .pdf-resize-handle')) return;
+        const scrollArea = e.target.closest('.pdf-pages-scroll');
+        if (scrollArea) {
+          const sr = scrollArea.getBoundingClientRect();
+          // Deixa livre a barra de rolagem lateral/inferior para arrastar o scroll normalmente
+          if (e.clientX >= sr.right - 15 || e.clientY >= sr.bottom - 15) {
+            selectDomBlock(block);
+            return;
+          }
+          startPdfPageBlockDrag(block, e, 4);
+          return;
+        }
+        startPdfPageBlockDrag(block, e, 0);
       });
 
-      if (floatBtn) {
-        floatBtn.addEventListener('click', (e) => {
-          e.stopPropagation();
-          const fileId = block.getAttribute('data-pdf-file-id');
-          const curPage = parseInt(block.getAttribute('data-pdf-page') || '1', 10) || 1;
-          const curZoom = parseFloat(block.getAttribute('data-pdf-zoom') || '0') || 0;
-          if (fileId) openPdfFloatingWindow(fileId, null, { initialPage: curPage, initialZoom: curZoom });
-        });
-      }
-      if (newTabBtn) {
-        newTabBtn.addEventListener('click', async (e) => {
-          e.stopPropagation();
-          const fileId = block.getAttribute('data-pdf-file-id');
-          const rec = pageFiles.find((f) => f.id === fileId);
-          if (!rec) return;
-          const url = await getFileObjectUrl(rec);
-          if (url) window.open(url, '_blank', 'noopener');
-        });
-      }
-      if (removeBtn) {
-        removeBtn.addEventListener('click', (e) => {
-          e.stopPropagation();
-          const viewer = pdfPageBlockViewers.get(block);
-          if (viewer) {
-            viewer.destroy();
-            pdfPageBlockViewers.delete(block);
-          }
-          if (selectedDomBlock === block) selectDomBlock(null);
-          block.remove();
-          saveCurrentPageContent();
-          renderShapes();
-          showToast('PDF removido da página.');
-        });
-      }
-
-      // Arrastar bloco PDF pela barra superior
-      if (header) {
-        header.addEventListener('pointerdown', (e) => {
-          if (e.button !== 0 || e.ctrlKey || e.metaKey) return;
-          if (e.target.closest('button')) return;
-          e.preventDefault();
-          e.stopPropagation();
-          selectDomBlock(block);
-          block.classList.add('dragging');
-          const tracker = createScrollAwareDragTracker(e);
-          const origLeft = parseFloat(block.style.left) || block.offsetLeft || 0;
-          const origTop = parseFloat(block.style.top) || block.offsetTop || 0;
-
-          const onMove = (ev) => {
-            const { dx, dy } = tracker.getDelta(ev);
-            let nextLeft = Math.max(0, Math.round(origLeft + dx));
-            let nextTop = Math.max(0, Math.round(origTop + dy));
-            if (typeof applyMagneticSnap === 'function') {
-              const snapped = applyMagneticSnap({
-                x: nextLeft,
-                y: nextTop,
-                w: block.offsetWidth || 460,
-                h: block.offsetHeight || 420
-              }, { excludeEl: block });
-              nextLeft = Math.max(0, Math.round(snapped.x));
-              nextTop = Math.max(0, Math.round(snapped.y));
-            }
-            block.style.left = `${nextLeft}px`;
-            block.style.top = `${nextTop}px`;
-            ensureHorizontalCanvasSpace(nextLeft + (block.offsetWidth || 460), nextTop + (block.offsetHeight || 420));
-            renderShapes();
-          };
-          const unbindScroll = tracker.bindScroll(() => onMove(null));
-          const onUp = () => {
-            unbindScroll();
-            block.classList.remove('dragging');
-            if (typeof clearSnapGuides === 'function') clearSnapGuides();
-            block.classList.remove('element-drop-settle');
-            void block.offsetWidth;
-            block.classList.add('element-drop-settle');
-            setTimeout(() => block.classList.remove('element-drop-settle'), 260);
-            window.removeEventListener('pointermove', onMove);
-            window.removeEventListener('pointerup', onUp);
-            window.removeEventListener('pointercancel', onUp);
-            saveCurrentPageContent();
-            renderShapes();
-          };
-          window.addEventListener('pointermove', onMove);
-          window.addEventListener('pointerup', onUp);
-          window.addEventListener('pointercancel', onUp);
-        });
-      }
-
-      // Redimensionar bloco PDF
+      // Redimensionar bloco PDF pelas bordas e cantos inferiores
       block.querySelectorAll('.pdf-resize-handle').forEach((handle) => {
         handle.addEventListener('pointerdown', (e) => {
           if (e.button !== 0) return;
@@ -9154,6 +9186,10 @@
     function hydratePdfPageBlocks(root = pageEditor) {
       if (!root) return;
       root.querySelectorAll('.pdf-page-block').forEach((block) => {
+        // Remove eventual cabeçalho duplicado de versões anteriores
+        const legacyHeader = block.querySelector(':scope > .pdf-page-block-header');
+        if (legacyHeader) legacyHeader.remove();
+
         bindPdfPageBlockEvents(block);
         if (pdfPageBlockViewers.has(block)) return;
         const fileId = block.getAttribute('data-pdf-file-id');
@@ -9164,13 +9200,39 @@
           mountEl.innerHTML = '<div class="w-full h-full flex items-center justify-center p-4 text-center text-xs text-gray-500 dark:text-gray-400">Arquivo PDF original não encontrado.</div>';
           return;
         }
-        const titleEl = block.querySelector('.pdf-block-title');
-        if (titleEl) titleEl.textContent = rec.name;
         const initialPage = parseInt(block.getAttribute('data-pdf-page') || '1', 10) || 1;
         const initialZoom = parseFloat(block.getAttribute('data-pdf-zoom') || '0') || 0;
         const viewer = mountCustomPdfViewer(mountEl, rec, {
           initialPage,
           initialZoom,
+          rightActionsHtml: PDF_BLOCK_ACTIONS_HTML,
+          onBarReady: (barEl) => {
+            const floatBtn = barEl.querySelector('.pdf-block-float-btn');
+            const newTabBtn = barEl.querySelector('.pdf-block-newtab-btn');
+            const removeBtn = barEl.querySelector('.pdf-block-remove-btn');
+            if (floatBtn) {
+              floatBtn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                const curPage = parseInt(block.getAttribute('data-pdf-page') || '1', 10) || 1;
+                const curZoom = parseFloat(block.getAttribute('data-pdf-zoom') || '0') || 0;
+                openPdfFloatingWindow(rec.id, null, { initialPage: curPage, initialZoom: curZoom });
+              });
+            }
+            if (newTabBtn) {
+              newTabBtn.addEventListener('click', async (e) => {
+                e.stopPropagation();
+                const url = await getFileObjectUrl(rec);
+                if (url) window.open(url, '_blank', 'noopener');
+              });
+            }
+            if (removeBtn) {
+              removeBtn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                deleteDomBlockWithConnectors(block);
+                showToast('PDF removido da página.');
+              });
+            }
+          },
           onStateChange: ({ page, zoom }) => {
             block.setAttribute('data-pdf-page', String(page));
             block.setAttribute('data-pdf-zoom', String(zoom));
@@ -9195,34 +9257,6 @@
       block.style.height = `${Math.max(240, Math.round(h))}px`;
 
       block.innerHTML = `
-        <div class="pdf-page-block-header" title="Arraste para mover o PDF na página">
-          <div class="min-w-0 flex items-center gap-1.5">
-            <span class="w-2 h-2 rounded-full bg-red-500 shrink-0"></span>
-            <span class="pdf-block-title text-[11.5px] font-semibold text-gray-800 dark:text-gray-100 truncate"></span>
-          </div>
-          <div class="flex items-center gap-0.5 shrink-0">
-            <button type="button" class="pdf-float-btn pdf-block-float-btn" title="Abrir também em janela flutuante" aria-label="Abrir em janela flutuante">
-              <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <rect x="3" y="3" width="18" height="18" rx="3"></rect>
-                <path d="M9 15l6-6"></path>
-                <path d="M9 9h6v6"></path>
-              </svg>
-            </button>
-            <button type="button" class="pdf-float-btn pdf-block-newtab-btn" title="Abrir em nova guia" aria-label="Abrir em nova guia">
-              <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path>
-                <polyline points="15 3 21 3 21 9"></polyline>
-                <line x1="10" y1="14" x2="21" y2="3"></line>
-              </svg>
-            </button>
-            <button type="button" class="pdf-float-btn is-danger pdf-block-remove-btn" title="Remover elemento da página" aria-label="Remover PDF da página">
-              <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
-                <line x1="18" y1="6" x2="6" y2="18"></line>
-                <line x1="6" y1="6" x2="18" y2="18"></line>
-              </svg>
-            </button>
-          </div>
-        </div>
         <div class="pdf-page-block-mount"></div>
         <div class="pdf-resize-handle pdf-resize-e" data-dir="e"></div>
         <div class="pdf-resize-handle pdf-resize-w" data-dir="w"></div>
@@ -9230,8 +9264,6 @@
         <div class="pdf-resize-handle pdf-resize-se" data-dir="se"></div>
         <div class="pdf-resize-handle pdf-resize-sw" data-dir="sw"></div>
       `;
-      const titleEl = block.querySelector('.pdf-block-title');
-      if (titleEl) titleEl.textContent = rec.name || 'Documento.pdf';
       pageEditor.appendChild(block);
       setTimeout(() => block.classList.remove('element-drop-settle'), 260);
       hydratePdfPageBlocks(pageEditor);
@@ -9277,65 +9309,39 @@
       showToast('PDF adicionado como elemento da página!');
     }
 
+    function startPdfFloatingWindowDrag(e) {
+      const win = document.getElementById('pdf-floating-window');
+      if (!win || e.button !== 0) return;
+      e.preventDefault();
+      e.stopPropagation();
+      win.classList.add('is-interacting');
+      const startX = e.clientX;
+      const startY = e.clientY;
+      const origLeft = pdfFloatState.left;
+      const origTop = pdfFloatState.top;
+
+      const onMove = (ev) => {
+        const dx = ev.clientX - startX;
+        const dy = ev.clientY - startY;
+        pdfFloatState.left = Math.max(-pdfFloatState.width + 80, Math.min(window.innerWidth - 80, origLeft + dx));
+        pdfFloatState.top = Math.max(44, Math.min(window.innerHeight - 40, origTop + dy));
+        applyPdfFloatGeometry();
+      };
+      const onUp = () => {
+        win.classList.remove('is-interacting');
+        window.removeEventListener('pointermove', onMove);
+        window.removeEventListener('pointerup', onUp);
+        window.removeEventListener('pointercancel', onUp);
+      };
+      window.addEventListener('pointermove', onMove);
+      window.addEventListener('pointerup', onUp);
+      window.addEventListener('pointercancel', onUp);
+    }
+
     function initPdfFloatingWindowEvents() {
       const win = document.getElementById('pdf-floating-window');
-      const header = document.getElementById('pdf-float-header');
-      const embedBtn = document.getElementById('pdf-float-embed-btn');
-      const closeBtn = document.getElementById('pdf-float-close-btn');
-      const newTabBtn = document.getElementById('pdf-float-newtab-btn');
-      const deleteBtn = document.getElementById('pdf-float-delete-btn');
-      if (!win || !header || pdfFloatState.initialized) return;
+      if (!win || pdfFloatState.initialized) return;
       pdfFloatState.initialized = true;
-
-      if (embedBtn) embedBtn.addEventListener('click', embedFloatingPdfToPage);
-      if (closeBtn) closeBtn.addEventListener('click', closePdfFloatingWindow);
-      if (newTabBtn) {
-        newTabBtn.addEventListener('click', async () => {
-          if (!activePdfFloatFileId) return;
-          const rec = pageFiles.find((f) => f.id === activePdfFloatFileId);
-          if (!rec) return;
-          const url = await getFileObjectUrl(rec);
-          if (url) window.open(url, '_blank', 'noopener');
-        });
-      }
-      if (deleteBtn) {
-        deleteBtn.addEventListener('click', async () => {
-          const id = activePdfFloatFileId;
-          if (!id) return;
-          closePdfFloatingWindow();
-          await deleteAttachedFile(id);
-        });
-      }
-
-      // Arrastar janela pela barra superior
-      header.addEventListener('pointerdown', (e) => {
-        if (e.button !== 0) return;
-        if (e.target.closest('button')) return;
-        e.preventDefault();
-        e.stopPropagation();
-        win.classList.add('is-interacting');
-        const startX = e.clientX;
-        const startY = e.clientY;
-        const origLeft = pdfFloatState.left;
-        const origTop = pdfFloatState.top;
-
-        const onMove = (ev) => {
-          const dx = ev.clientX - startX;
-          const dy = ev.clientY - startY;
-          pdfFloatState.left = Math.max(-pdfFloatState.width + 80, Math.min(window.innerWidth - 80, origLeft + dx));
-          pdfFloatState.top = Math.max(44, Math.min(window.innerHeight - 40, origTop + dy));
-          applyPdfFloatGeometry();
-        };
-        const onUp = () => {
-          win.classList.remove('is-interacting');
-          window.removeEventListener('pointermove', onMove);
-          window.removeEventListener('pointerup', onUp);
-          window.removeEventListener('pointercancel', onUp);
-        };
-        window.addEventListener('pointermove', onMove);
-        window.addEventListener('pointerup', onUp);
-        window.addEventListener('pointercancel', onUp);
-      });
 
       // Redimensionar janela pelas bordas e cantos inferiores
       win.querySelectorAll('.pdf-resize-handle').forEach((handle) => {
@@ -9389,7 +9395,6 @@
       initPdfFloatingWindowEvents();
 
       const win = document.getElementById('pdf-floating-window');
-      const titleEl = document.getElementById('pdf-float-title');
       const hostEl = document.getElementById('pdf-float-viewer-host');
       if (!win || !hostEl) return;
 
@@ -9399,7 +9404,6 @@
       }
 
       activePdfFloatFileId = fileId;
-      if (titleEl) titleEl.textContent = rec.name;
 
       // Centralizada na área útil da janela ao abrir
       const sidebarW = 56;
@@ -9421,7 +9425,31 @@
 
       activePdfFloatViewer = mountCustomPdfViewer(hostEl, rec, {
         initialPage: viewerOpts.initialPage || 1,
-        initialZoom: viewerOpts.initialZoom || 0
+        initialZoom: viewerOpts.initialZoom || 0,
+        rightActionsHtml: PDF_FLOAT_ACTIONS_HTML,
+        onHeaderPointerDown: startPdfFloatingWindowDrag,
+        onBarReady: (barEl) => {
+          const embedBtn = barEl.querySelector('#pdf-float-embed-btn');
+          const deleteBtn = barEl.querySelector('#pdf-float-delete-btn');
+          const newTabBtn = barEl.querySelector('#pdf-float-newtab-btn');
+          const closeBtn = barEl.querySelector('#pdf-float-close-btn');
+          if (embedBtn) embedBtn.addEventListener('click', (e) => { e.stopPropagation(); embedFloatingPdfToPage(); });
+          if (closeBtn) closeBtn.addEventListener('click', (e) => { e.stopPropagation(); closePdfFloatingWindow(); });
+          if (newTabBtn) {
+            newTabBtn.addEventListener('click', async (e) => {
+              e.stopPropagation();
+              const url = await getFileObjectUrl(rec);
+              if (url) window.open(url, '_blank', 'noopener');
+            });
+          }
+          if (deleteBtn) {
+            deleteBtn.addEventListener('click', async (e) => {
+              e.stopPropagation();
+              closePdfFloatingWindow();
+              await deleteAttachedFile(rec.id);
+            });
+          }
+        }
       });
     }
 
@@ -18345,6 +18373,14 @@
           'Janela flutuante de PDF agora abre centralizada na área útil da tela com leitor próprio minimalista e elegante (PDF.js): barra enxuta com apenas Índice oculto retrátil, Número de páginas e Zoom (com renderização virtualizada de alta definição para livros longos).',
           'Adicionado botão para transformar a janela flutuante do PDF em elemento independente da página (movível, redimensionável, compatível com Conectar, Ctrl+C/V e Delete), permitindo abrir novamente a janela flutuante e inserir o mesmo PDF quantas vezes quiser na página.',
           'Nova animação fluida estilo Google Chrome ao arrastar e trocar de ordem as Guias, e nova animação FLIP com elevação suave e encaixe elástico ao mover ou reordenar arquivos, módulos e elementos.'
+        ]
+      },
+      {
+        number: 15,
+        dateTime: '28/12/2026 às 19:50',
+        items: [
+          'Unificadas a barra de título e a barra de controles do leitor de PDF (Índice, Páginas, Zoom e botões de ação) em uma única barra superior minimalista, tanto na janela flutuante quanto no elemento fixado na página.',
+          'Corrigido e aprimorado o arraste do PDF fixado como elemento da página: agora pode ser arrastado livremente para qualquer lugar da página clicando e segurando em qualquer parte (barra superior ou corpo do PDF), tal como uma forma, mantendo funcionamento completo após recarregar ou trocar de guia.'
         ]
       }
     ];
