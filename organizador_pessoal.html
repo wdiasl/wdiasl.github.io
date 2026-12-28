@@ -2738,6 +2738,20 @@
       <span class="text-[11px] text-gray-400 dark:text-gray-500 font-normal">Ctrl+I</span>
     </button>
 
+    <button id="add-opt-file" type="button" role="menuitem" class="w-full flex items-center justify-between gap-2.5 px-3 py-2.5 rounded-xl text-sm font-medium text-gray-700 dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-[#2f3237] transition-colors cursor-pointer">
+      <span class="flex items-center gap-2.5">
+        <svg class="w-4 h-4 text-sky-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+          <polyline points="14 2 14 8 20 8"></polyline>
+          <line x1="12" y1="18" x2="12" y2="12"></line>
+          <line x1="9" y1="15" x2="15" y2="15"></line>
+        </svg>
+        Arquivo
+      </span>
+      <span class="text-[11px] text-gray-400 dark:text-gray-500 font-normal">PDF, img</span>
+    </button>
+    <input id="module-file-input" type="file" multiple class="hidden" aria-hidden="true">
+
     <button id="add-opt-shape" type="button" role="menuitem" aria-haspopup="true" aria-expanded="false" class="w-full flex items-center justify-between gap-2.5 px-3 py-2.5 rounded-xl text-sm font-medium text-gray-700 dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-[#2f3237] transition-colors cursor-pointer">
       <span class="flex items-center gap-2.5">
         <svg class="w-4 h-4 text-purple-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -3839,6 +3853,58 @@
     </div>
   </div>
 
+  <!-- ==========================================
+       MODAL: Visualizar Arquivo Anexado (Imagem, PDF, etc.)
+       ========================================== -->
+  <div id="file-preview-modal" role="dialog" aria-modal="true" aria-labelledby="file-preview-title" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-3 sm:p-5">
+    <div class="modal-animate w-full max-w-5xl max-h-[90vh] flex flex-col bg-white dark:bg-[#2b2d31] rounded-2xl shadow-2xl border border-gray-200 dark:border-gray-700 overflow-hidden">
+      <div class="px-4 sm:px-5 py-3 bg-[#fffaea] dark:bg-[#222b4f] border-b border-gray-200/70 dark:border-gray-700/80 flex items-center justify-between gap-3 shrink-0">
+        <div class="min-w-0 flex items-center gap-2.5">
+          <span id="file-preview-badge" class="px-2 py-0.5 rounded-md text-[10px] font-bold uppercase tracking-wider bg-blue-100 dark:bg-blue-900/50 text-blue-700 dark:text-blue-200 shrink-0">ARQ</span>
+          <h2 id="file-preview-title" class="text-sm font-semibold text-gray-800 dark:text-gray-100 truncate">Arquivo</h2>
+          <span id="file-preview-meta" class="text-[11px] text-gray-500 dark:text-gray-300 shrink-0 hidden sm:inline"></span>
+        </div>
+        <div class="flex items-center gap-1.5 shrink-0">
+          <button id="file-preview-open-tab-btn" type="button" title="Abrir em nova aba" class="px-2.5 py-1.5 rounded-lg text-xs font-medium text-gray-700 dark:text-gray-200 hover:bg-black/5 dark:hover:bg-white/10 transition-colors cursor-pointer">Nova aba</button>
+          <button id="file-preview-download-btn" type="button" title="Baixar arquivo" class="px-2.5 py-1.5 rounded-lg text-xs font-medium text-white bg-blue-600 hover:bg-blue-700 transition-colors cursor-pointer">Baixar</button>
+          <button id="file-preview-delete-btn" type="button" title="Excluir arquivo" class="px-2.5 py-1.5 rounded-lg text-xs font-medium text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/40 transition-colors cursor-pointer">Excluir</button>
+          <button id="file-preview-close-btn" type="button" aria-label="Fechar" class="p-1.5 rounded-lg text-gray-500 dark:text-gray-300 hover:text-gray-800 dark:hover:text-white hover:bg-black/5 dark:hover:bg-white/10 cursor-pointer">✕</button>
+        </div>
+      </div>
+      <div id="file-preview-body" class="flex-1 min-h-[260px] overflow-auto bg-gray-100/70 dark:bg-[#1a1c1f] flex items-center justify-center p-3 sm:p-5"></div>
+    </div>
+  </div>
+
+  <!-- ==========================================
+       MODAL: Editar / Gerenciar Arquivo Anexado (Botão Direito)
+       ========================================== -->
+  <div id="file-edit-modal" role="dialog" aria-modal="true" aria-labelledby="file-edit-title" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-4">
+    <div class="modal-animate w-full max-w-sm bg-white dark:bg-[#2b2d31] rounded-2xl shadow-2xl border border-gray-200 dark:border-gray-700 overflow-hidden">
+      <div class="px-5 py-3.5 bg-[#fffaea] dark:bg-[#222b4f] border-b border-gray-200/70 dark:border-gray-700/80 flex items-center justify-between">
+        <h2 id="file-edit-title" class="text-sm font-semibold uppercase tracking-wider text-gray-700 dark:text-gray-100">Gerenciar arquivo</h2>
+        <button id="file-edit-close-btn" type="button" aria-label="Fechar" class="p-1.5 rounded-lg text-gray-500 dark:text-gray-300 hover:text-gray-800 dark:hover:text-white hover:bg-black/5 dark:hover:bg-white/10 cursor-pointer">✕</button>
+      </div>
+      <div class="p-5 space-y-4">
+        <div>
+          <label for="file-edit-name-input" class="block text-xs font-medium text-gray-600 dark:text-gray-300 mb-1.5">Nome do arquivo</label>
+          <input id="file-edit-name-input" type="text" class="w-full px-3 py-2 text-sm rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-[#1a1c1f] text-gray-900 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-blue-500/50">
+        </div>
+        <div id="file-edit-info" class="text-xs text-gray-500 dark:text-gray-400"></div>
+        <div class="grid grid-cols-2 gap-2">
+          <button id="file-edit-open-btn" type="button" class="px-3 py-2 rounded-xl text-xs font-medium bg-gray-100 dark:bg-[#1e1f22] text-gray-700 dark:text-gray-200 hover:bg-gray-200 dark:hover:bg-[#35373c] transition-colors cursor-pointer">Visualizar</button>
+          <button id="file-edit-download-btn" type="button" class="px-3 py-2 rounded-xl text-xs font-medium bg-gray-100 dark:bg-[#1e1f22] text-gray-700 dark:text-gray-200 hover:bg-gray-200 dark:hover:bg-[#35373c] transition-colors cursor-pointer">Baixar</button>
+        </div>
+      </div>
+      <div class="px-5 py-3 border-t border-gray-100 dark:border-gray-700/80 flex items-center justify-between gap-2">
+        <button id="file-edit-delete-btn" type="button" class="px-3 py-1.5 rounded-xl text-xs font-medium text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/40 transition-colors cursor-pointer">Excluir</button>
+        <div class="flex items-center gap-2">
+          <button id="file-edit-cancel-btn" type="button" class="px-3 py-1.5 rounded-xl text-xs font-medium text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-[#363840] transition-colors cursor-pointer">Cancelar</button>
+          <button id="file-edit-save-btn" type="button" class="px-4 py-1.5 rounded-xl text-xs font-medium text-white bg-blue-600 hover:bg-blue-700 transition-colors cursor-pointer">Salvar</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <script>
     // Chaves usadas para persistência no localStorage (mantendo compatibilidade com dados existentes)
     const STORAGE_KEY = 'organizador_pessoal_pastas_v1';
@@ -3848,6 +3914,7 @@
     const PAGES_SHAPES_KEY = 'organizador_pessoal_formas_v1';
     const PAGES_TABS_KEY = 'organizador_pessoal_guias_v1';
     const CUSTOM_COLORS_KEY = 'organizador_pessoal_cores_custom_v1';
+    const FILES_META_KEY = 'organizador_pessoal_arquivos_v1';
 
     // Paleta fixa de cores básicas (Basic Colors Chart) — preto/branco adaptável ao modo
     const BASIC_CHART_HEX_COLORS = [
@@ -4364,6 +4431,7 @@
     let pageContents = {};      // HTML por página ou guia
     let pageShapes = {};        // Formas por página ou guia
     let pageTabs = {};          // Estrutura de guias por página: { [pageKey]: { activeTabId, tabs: [{id, name}] } }
+    let pageFiles = [];         // Lista de arquivos anexados junto aos módulos: [{ id, parentId, name, mimeType, size, createdAt, driveFileId }]
     let customColors = { text: [], bg: [], module: [] };
     let currentFolderId = null; // null representa a página inicial ("INÍCIO")
     let navHistory = [null];    // Histórico de navegação para Voltar e Avançar
@@ -4637,6 +4705,17 @@
       } catch (err) {
         console.error('Erro ao carregar guias:', err);
         pageTabs = {};
+      }
+
+      try {
+        const savedFiles = localStorage.getItem(FILES_META_KEY);
+        if (savedFiles) {
+          const parsed = JSON.parse(savedFiles);
+          if (Array.isArray(parsed)) pageFiles = parsed;
+        }
+      } catch (err) {
+        console.error('Erro ao carregar arquivos:', err);
+        pageFiles = [];
       }
     }
 
@@ -7495,11 +7574,294 @@
       });
     }
 
+    // ==========================================
+    // Arquivos anexados junto aos módulos (IndexedDB + Backup Google Drive)
+    // ==========================================
+    const FILES_DB_NAME = 'organizador_pessoal_files_db';
+    const FILES_DB_STORE = 'files';
+    let filesDbPromise = null;
+    const fileObjectUrlCache = new Map(); // id -> objectURL
+
+    function openFilesDb() {
+      if (filesDbPromise) return filesDbPromise;
+      filesDbPromise = new Promise((resolve, reject) => {
+        if (!window.indexedDB) {
+          return reject(new Error('IndexedDB não disponível neste navegador.'));
+        }
+        const req = indexedDB.open(FILES_DB_NAME, 1);
+        req.onupgradeneeded = () => {
+          const db = req.result;
+          if (!db.objectStoreNames.contains(FILES_DB_STORE)) {
+            db.createObjectStore(FILES_DB_STORE);
+          }
+        };
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(req.error || new Error('Erro ao abrir banco local de arquivos.'));
+      });
+      return filesDbPromise;
+    }
+
+    async function filesDbPut(id, blob) {
+      const db = await openFilesDb();
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction(FILES_DB_STORE, 'readwrite');
+        tx.objectStore(FILES_DB_STORE).put(blob, id);
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => reject(tx.error);
+      });
+    }
+
+    async function filesDbGet(id) {
+      const db = await openFilesDb();
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction(FILES_DB_STORE, 'readonly');
+        const req = tx.objectStore(FILES_DB_STORE).get(id);
+        req.onsuccess = () => resolve(req.result || null);
+        req.onerror = () => reject(req.error);
+      });
+    }
+
+    async function filesDbDelete(id) {
+      try {
+        const db = await openFilesDb();
+        await new Promise((resolve, reject) => {
+          const tx = db.transaction(FILES_DB_STORE, 'readwrite');
+          tx.objectStore(FILES_DB_STORE).delete(id);
+          tx.oncomplete = () => resolve();
+          tx.onerror = () => reject(tx.error);
+        });
+      } catch (err) {}
+      const cached = fileObjectUrlCache.get(id);
+      if (cached) {
+        URL.revokeObjectURL(cached);
+        fileObjectUrlCache.delete(id);
+      }
+    }
+
+    function savePageFiles() {
+      try {
+        localStorage.setItem(FILES_META_KEY, JSON.stringify(pageFiles));
+      } catch (err) {
+        console.error('Erro ao salvar metadados de arquivos:', err);
+      }
+      if (typeof scheduleGdriveAutoSync === 'function') scheduleGdriveAutoSync();
+    }
+
+    function formatFileSize(bytes) {
+      const n = Number(bytes) || 0;
+      if (n < 1024) return `${n} B`;
+      if (n < 1024 * 1024) return `${(n / 1024).toFixed(1)} KB`;
+      return `${(n / (1024 * 1024)).toFixed(2)} MB`;
+    }
+
+    function getFileExt(name = '') {
+      const m = String(name).match(/\.([a-zA-Z0-9]{1,6})$/);
+      return m ? m[1].toUpperCase() : 'ARQ';
+    }
+
+    function isImageFileRec(rec) {
+      if (!rec) return false;
+      if (rec.mimeType && rec.mimeType.startsWith('image/')) return true;
+      return /\.(png|jpe?g|gif|webp|bmp|svg|avif)$/i.test(rec.name || '');
+    }
+
+    function isPdfFileRec(rec) {
+      if (!rec) return false;
+      if (rec.mimeType === 'application/pdf') return true;
+      return /\.pdf$/i.test(rec.name || '');
+    }
+
+    function buildFileIconMarkup(rec) {
+      const isPdf = isPdfFileRec(rec);
+      const ext = isPdf ? 'PDF' : getFileExt(rec.name);
+      const accent = isPdf
+        ? { bg: '#FEE2E2', border: '#FCA5A5', badge: '#DC2626' }
+        : { bg: '#E0F2FE', border: '#7DD3FC', badge: '#0284C7' };
+      return `
+        <svg viewBox="0 0 64 64" class="w-full h-full drop-shadow-sm" aria-hidden="true">
+          <path d="M14 6h24l12 12v36a4 4 0 0 1-4 4H14a4 4 0 0 1-4-4V10a4 4 0 0 1 4-4z" fill="${accent.bg}" stroke="${accent.border}" stroke-width="2"/>
+          <path d="M38 6v10a2 2 0 0 0 2 2h10" fill="none" stroke="${accent.border}" stroke-width="2" stroke-linejoin="round"/>
+          <rect x="13" y="34" width="38" height="16" rx="4" fill="${accent.badge}"/>
+          <text x="32" y="45" text-anchor="middle" fill="#FFFFFF" font-size="10.5" font-weight="700" font-family="ui-sans-serif, system-ui, sans-serif">${ext.slice(0, 5)}</text>
+        </svg>
+      `;
+    }
+
+    async function getFileBlobWithDriveFallback(fileRec) {
+      if (!fileRec) return null;
+      let blob = await filesDbGet(fileRec.id);
+      if (blob) return blob;
+      if (fileRec.driveFileId && typeof downloadFileBlobFromGdrive === 'function' && typeof isGdriveConnected === 'function' && isGdriveConnected()) {
+        blob = await downloadFileBlobFromGdrive(fileRec.driveFileId, fileRec.mimeType);
+        if (blob) {
+          await filesDbPut(fileRec.id, blob);
+          return blob;
+        }
+      }
+      return null;
+    }
+
+    async function getFileObjectUrl(fileRec) {
+      if (!fileRec) return '';
+      if (fileObjectUrlCache.has(fileRec.id)) {
+        return fileObjectUrlCache.get(fileRec.id);
+      }
+      const blob = await getFileBlobWithDriveFallback(fileRec);
+      if (!blob) return '';
+      const url = URL.createObjectURL(blob);
+      fileObjectUrlCache.set(fileRec.id, url);
+      return url;
+    }
+
+    async function handleModuleFilesSelected(fileList) {
+      const list = Array.from(fileList || []);
+      if (list.length === 0) return;
+      let addedCount = 0;
+      for (const file of list) {
+        try {
+          const id = `file_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+          const mimeType = file.type || ( /\.pdf$/i.test(file.name) ? 'application/pdf' : 'application/octet-stream' );
+          const blob = file.slice(0, file.size, mimeType);
+          await filesDbPut(id, blob);
+          pageFiles.push({
+            id,
+            parentId: currentFolderId ?? null,
+            name: file.name || 'Arquivo',
+            mimeType,
+            size: file.size || 0,
+            createdAt: Date.now(),
+            driveFileId: ''
+          });
+          addedCount++;
+        } catch (err) {
+          console.error('Erro ao anexar arquivo:', err);
+        }
+      }
+      if (addedCount > 0) {
+        savePageFiles();
+        renderFolders();
+        showToast(addedCount === 1 ? 'Arquivo adicionado junto aos módulos!' : `${addedCount} arquivos adicionados!`);
+      }
+    }
+
+    async function downloadAttachedFile(fileId) {
+      const rec = pageFiles.find((f) => f.id === fileId);
+      if (!rec) return;
+      const url = await getFileObjectUrl(rec);
+      if (!url) {
+        showToast('Arquivo não encontrado localmente. Conecte o Google Drive para baixar.');
+        return;
+      }
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = rec.name || 'arquivo';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+    }
+
+    async function deleteAttachedFile(fileId) {
+      const idx = pageFiles.findIndex((f) => f.id === fileId);
+      if (idx === -1) return;
+      pageFiles.splice(idx, 1);
+      await filesDbDelete(fileId);
+      savePageFiles();
+      renderFolders();
+      showToast('Arquivo excluído.');
+    }
+
+    let activePreviewFileId = null;
+    let activeEditFileId = null;
+
+    function closeFilePreviewModal() {
+      const modal = document.getElementById('file-preview-modal');
+      const body = document.getElementById('file-preview-body');
+      if (modal) modal.classList.add('hidden');
+      if (body) body.innerHTML = '';
+      activePreviewFileId = null;
+    }
+
+    async function openFilePreviewModal(fileId) {
+      const rec = pageFiles.find((f) => f.id === fileId);
+      if (!rec) return;
+      const modal = document.getElementById('file-preview-modal');
+      const titleEl = document.getElementById('file-preview-title');
+      const badgeEl = document.getElementById('file-preview-badge');
+      const metaEl = document.getElementById('file-preview-meta');
+      const bodyEl = document.getElementById('file-preview-body');
+      if (!modal || !bodyEl) return;
+
+      activePreviewFileId = fileId;
+      if (titleEl) titleEl.textContent = rec.name;
+      if (badgeEl) badgeEl.textContent = isPdfFileRec(rec) ? 'PDF' : (isImageFileRec(rec) ? 'IMG' : getFileExt(rec.name));
+      if (metaEl) metaEl.textContent = formatFileSize(rec.size);
+      bodyEl.innerHTML = '<div class="text-xs text-gray-500 dark:text-gray-400 py-10">Carregando arquivo...</div>';
+      modal.classList.remove('hidden');
+
+      const url = await getFileObjectUrl(rec);
+      if (activePreviewFileId !== fileId) return;
+      if (!url) {
+        bodyEl.innerHTML = '<div class="text-center space-y-2 py-10"><p class="text-sm font-medium text-gray-700 dark:text-gray-200">Arquivo ainda não baixado neste dispositivo.</p><p class="text-xs text-gray-500 dark:text-gray-400">Conecte-se ao Google Drive e clique em "Carregar do Drive" para sincronizar.</p></div>';
+        return;
+      }
+
+      if (isImageFileRec(rec)) {
+        bodyEl.innerHTML = '';
+        const img = document.createElement('img');
+        img.src = url;
+        img.alt = rec.name;
+        img.className = 'max-w-full max-h-[76vh] rounded-xl shadow-md object-contain';
+        bodyEl.appendChild(img);
+      } else if (isPdfFileRec(rec)) {
+        bodyEl.innerHTML = '';
+        const iframe = document.createElement('iframe');
+        iframe.src = url;
+        iframe.title = rec.name;
+        iframe.className = 'w-full h-[76vh] rounded-xl border border-gray-200 dark:border-gray-700 bg-white';
+        bodyEl.appendChild(iframe);
+      } else {
+        bodyEl.innerHTML = '';
+        const box = document.createElement('div');
+        box.className = 'flex flex-col items-center gap-3 py-10 text-center';
+        box.innerHTML = `
+          <div class="w-16 h-16">${buildFileIconMarkup(rec)}</div>
+          <div class="text-sm font-semibold text-gray-800 dark:text-gray-100 break-all max-w-md"></div>
+          <div class="text-xs text-gray-500 dark:text-gray-400">${formatFileSize(rec.size)} • ${rec.mimeType || 'Arquivo'}</div>
+        `;
+        box.querySelector('div.text-sm').textContent = rec.name;
+        bodyEl.appendChild(box);
+      }
+    }
+
+    function closeFileEditModal() {
+      const modal = document.getElementById('file-edit-modal');
+      if (modal) modal.classList.add('hidden');
+      activeEditFileId = null;
+    }
+
+    function openFileEditModal(fileId) {
+      const rec = pageFiles.find((f) => f.id === fileId);
+      if (!rec) return;
+      const modal = document.getElementById('file-edit-modal');
+      const nameInput = document.getElementById('file-edit-name-input');
+      const infoEl = document.getElementById('file-edit-info');
+      if (!modal || !nameInput) return;
+      activeEditFileId = fileId;
+      nameInput.value = rec.name;
+      if (infoEl) {
+        const syncLabel = rec.driveFileId ? 'Sincronizado no Google Drive' : 'Salvo localmente (será enviado no próximo backup)';
+        infoEl.textContent = `${formatFileSize(rec.size)} • ${syncLabel}`;
+      }
+      modal.classList.remove('hidden');
+      setTimeout(() => { nameInput.focus(); nameInput.select(); }, 30);
+    }
+
     function renderFolders() {
       const childFolders = folders.filter((f) => (f.parentId ?? null) === currentFolderId);
+      const childFiles = pageFiles.filter((f) => (f.parentId ?? null) === currentFolderId);
       foldersContainer.innerHTML = '';
 
-      if (childFolders.length === 0) {
+      if (childFolders.length === 0 && childFiles.length === 0) {
         foldersContainer.classList.add('hidden');
         foldersContainer.classList.remove('flex');
         return;
@@ -7540,6 +7902,48 @@
         card.addEventListener('contextmenu', (e) => {
           e.preventDefault();
           openEditModal(folder.id);
+        });
+
+        foldersContainer.appendChild(card);
+      });
+
+      childFiles.forEach((fileRec) => {
+        const card = document.createElement('button');
+        card.type = 'button';
+        card.title = `${fileRec.name} (${formatFileSize(fileRec.size)} • botão direito para gerenciar)`;
+        card.className = 'folder-item group flex flex-col items-center gap-1.5 p-2.5 rounded-2xl w-24 sm:w-28 cursor-pointer text-center focus:outline-none focus:ring-2 focus:ring-blue-500/40';
+
+        const iconBox = document.createElement('div');
+        iconBox.className = 'w-14 h-14 sm:w-16 sm:h-16 flex items-center justify-center rounded-xl overflow-hidden';
+
+        if (isImageFileRec(fileRec)) {
+          iconBox.classList.add('bg-gray-100', 'dark:bg-[#23252a]', 'border', 'border-gray-200/80', 'dark:border-gray-700/80', 'shadow-sm');
+          iconBox.innerHTML = buildFileIconMarkup(fileRec);
+          getFileObjectUrl(fileRec).then((url) => {
+            if (!url || !iconBox.isConnected) return;
+            iconBox.innerHTML = '';
+            const img = document.createElement('img');
+            img.src = url;
+            img.alt = fileRec.name;
+            img.className = 'w-full h-full object-cover';
+            iconBox.appendChild(img);
+          }).catch(() => {});
+        } else {
+          iconBox.innerHTML = buildFileIconMarkup(fileRec);
+        }
+
+        const label = document.createElement('span');
+        label.className = 'text-xs font-medium text-gray-700 dark:text-gray-200 leading-snug line-clamp-2 break-words w-full';
+        label.textContent = fileRec.name;
+
+        card.appendChild(iconBox);
+        card.appendChild(label);
+
+        card.addEventListener('click', () => openFilePreviewModal(fileRec.id));
+        card.addEventListener('contextmenu', (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          openFileEditModal(fileRec.id);
         });
 
         foldersContainer.appendChild(card);
@@ -8271,9 +8675,16 @@
         delete pageTabs[id];
       });
 
+      const removedFiles = pageFiles.filter((f) => f.parentId && toDelete.has(f.parentId));
+      if (removedFiles.length > 0) {
+        pageFiles = pageFiles.filter((f) => !(f.parentId && toDelete.has(f.parentId)));
+        removedFiles.forEach((f) => { filesDbDelete(f.id); });
+      }
+
       saveFolders();
       saveShapes();
       saveTabs();
+      savePageFiles();
       try {
         localStorage.setItem(PAGES_CONTENT_KEY, JSON.stringify(pageContents));
       } catch (err) {}
@@ -12606,6 +13017,113 @@
 
     // Opções do menu "+"
     addOptModule.addEventListener('click', openCreateModal);
+    const addOptFile = document.getElementById('add-opt-file');
+    const moduleFileInput = document.getElementById('module-file-input');
+    if (addOptFile && moduleFileInput) {
+      addOptFile.addEventListener('click', () => {
+        closeAddMenus();
+        moduleFileInput.value = '';
+        moduleFileInput.click();
+      });
+      moduleFileInput.addEventListener('change', async (e) => {
+        if (e.target.files && e.target.files.length > 0) {
+          await handleModuleFilesSelected(e.target.files);
+          moduleFileInput.value = '';
+        }
+      });
+    }
+
+    // Eventos dos modais de visualização e gerenciamento de arquivos anexados
+    (() => {
+      const previewModal = document.getElementById('file-preview-modal');
+      const previewCloseBtn = document.getElementById('file-preview-close-btn');
+      const previewOpenTabBtn = document.getElementById('file-preview-open-tab-btn');
+      const previewDownloadBtn = document.getElementById('file-preview-download-btn');
+      const previewDeleteBtn = document.getElementById('file-preview-delete-btn');
+      if (previewCloseBtn) previewCloseBtn.addEventListener('click', closeFilePreviewModal);
+      if (previewModal) previewModal.addEventListener('click', (e) => { if (e.target === previewModal) closeFilePreviewModal(); });
+      if (previewOpenTabBtn) {
+        previewOpenTabBtn.addEventListener('click', async () => {
+          if (!activePreviewFileId) return;
+          const rec = pageFiles.find((f) => f.id === activePreviewFileId);
+          if (!rec) return;
+          const url = await getFileObjectUrl(rec);
+          if (url) window.open(url, '_blank', 'noopener');
+        });
+      }
+      if (previewDownloadBtn) {
+        previewDownloadBtn.addEventListener('click', () => {
+          if (activePreviewFileId) downloadAttachedFile(activePreviewFileId);
+        });
+      }
+      if (previewDeleteBtn) {
+        previewDeleteBtn.addEventListener('click', async () => {
+          const id = activePreviewFileId;
+          if (!id) return;
+          closeFilePreviewModal();
+          await deleteAttachedFile(id);
+        });
+      }
+
+      const editModal = document.getElementById('file-edit-modal');
+      const editCloseBtn = document.getElementById('file-edit-close-btn');
+      const editCancelBtn = document.getElementById('file-edit-cancel-btn');
+      const editSaveBtn = document.getElementById('file-edit-save-btn');
+      const editNameInput = document.getElementById('file-edit-name-input');
+      const editOpenBtn = document.getElementById('file-edit-open-btn');
+      const editDownloadBtn = document.getElementById('file-edit-download-btn');
+      const editDeleteBtn = document.getElementById('file-edit-delete-btn');
+
+      if (editCloseBtn) editCloseBtn.addEventListener('click', closeFileEditModal);
+      if (editCancelBtn) editCancelBtn.addEventListener('click', closeFileEditModal);
+      if (editModal) editModal.addEventListener('click', (e) => { if (e.target === editModal) closeFileEditModal(); });
+
+      const commitFileRename = () => {
+        if (!activeEditFileId || !editNameInput) return;
+        const nextName = editNameInput.value.trim();
+        if (!nextName) return;
+        const rec = pageFiles.find((f) => f.id === activeEditFileId);
+        if (rec) {
+          rec.name = nextName;
+          savePageFiles();
+          renderFolders();
+          showToast('Nome do arquivo atualizado.');
+        }
+        closeFileEditModal();
+      };
+      if (editSaveBtn) editSaveBtn.addEventListener('click', commitFileRename);
+      if (editNameInput) {
+        editNameInput.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter') { e.preventDefault(); commitFileRename(); }
+        });
+      }
+      if (editOpenBtn) {
+        editOpenBtn.addEventListener('click', () => {
+          const id = activeEditFileId;
+          closeFileEditModal();
+          if (id) openFilePreviewModal(id);
+        });
+      }
+      if (editDownloadBtn) {
+        editDownloadBtn.addEventListener('click', () => {
+          if (activeEditFileId) downloadAttachedFile(activeEditFileId);
+        });
+      }
+      if (editDeleteBtn) {
+        editDeleteBtn.addEventListener('click', async () => {
+          const id = activeEditFileId;
+          if (!id) return;
+          closeFileEditModal();
+          await deleteAttachedFile(id);
+        });
+      }
+
+      document.addEventListener('keydown', (e) => {
+        if (e.key !== 'Escape') return;
+        if (previewModal && !previewModal.classList.contains('hidden')) closeFilePreviewModal();
+        if (editModal && !editModal.classList.contains('hidden')) closeFileEditModal();
+      });
+    })();
     addOptShape.addEventListener('click', (e) => {
       e.stopPropagation();
       toggleShapeSubmenu();
@@ -14613,6 +15131,27 @@
       }
     }
 
+    function blobToBase64(blob) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onloadend = () => {
+          const res = String(reader.result || '');
+          const comma = res.indexOf(',');
+          resolve(comma >= 0 ? res.slice(comma + 1) : res);
+        };
+        reader.onerror = () => reject(reader.error || new Error('Erro ao converter arquivo.'));
+        reader.readAsDataURL(blob);
+      });
+    }
+
+    function base64ToBlob(base64, mimeType = 'application/octet-stream') {
+      const binStr = atob(base64);
+      const len = binStr.length;
+      const bytes = new Uint8Array(len);
+      for (let i = 0; i < len; i++) bytes[i] = binStr.charCodeAt(i);
+      return new Blob([bytes], { type: mimeType });
+    }
+
     function buildBackupPayload() {
       // Garante que alterações abertas na página atual sejam incluídas
       saveCurrentPageContent();
@@ -14624,6 +15163,7 @@
         pageContents,
         pageShapes,
         pageTabs,
+        pageFiles,
         theme: currentTheme,
         customColors: localStorage.getItem(CUSTOM_COLORS_KEY) || ''
       };
@@ -14635,6 +15175,7 @@
       }
       const hasKnownField =
         Array.isArray(payload.folders) ||
+        Array.isArray(payload.pageFiles) ||
         (payload.pageContents && typeof payload.pageContents === 'object') ||
         (payload.pageShapes && typeof payload.pageShapes === 'object') ||
         (payload.pageTabs && typeof payload.pageTabs === 'object');
@@ -14658,6 +15199,12 @@
         pageTabs = payload.pageTabs;
         localStorage.setItem(PAGES_TABS_KEY, JSON.stringify(pageTabs));
       }
+      if (Array.isArray(payload.pageFiles)) {
+        pageFiles = payload.pageFiles;
+        try {
+          localStorage.setItem(FILES_META_KEY, JSON.stringify(pageFiles));
+        } catch (err) {}
+      }
       if (typeof payload.customColors === 'string' && payload.customColors) {
         localStorage.setItem(CUSTOM_COLORS_KEY, payload.customColors);
         loadCustomColors();
@@ -14676,9 +15223,26 @@
       recordUndoSnapshot(true);
     }
 
-    function exportBackupJson() {
+    async function exportBackupJson() {
       try {
         const payload = buildBackupPayload();
+        if (Array.isArray(pageFiles) && pageFiles.length > 0) {
+          const fileBlobs = {};
+          for (const rec of pageFiles) {
+            try {
+              const blob = await filesDbGet(rec.id);
+              if (blob && blob.size <= 15 * 1024 * 1024) {
+                fileBlobs[rec.id] = {
+                  mimeType: rec.mimeType || blob.type || 'application/octet-stream',
+                  base64: await blobToBase64(blob)
+                };
+              }
+            } catch (err) {}
+          }
+          if (Object.keys(fileBlobs).length > 0) {
+            payload.fileBlobs = fileBlobs;
+          }
+        }
         const json = JSON.stringify(payload, null, 2);
         const blob = new Blob([json], { type: 'application/json;charset=utf-8' });
         const url = URL.createObjectURL(blob);
@@ -14702,9 +15266,19 @@
     function importBackupJsonFile(file) {
       if (!file) return;
       const reader = new FileReader();
-      reader.onload = () => {
+      reader.onload = async () => {
         try {
           const parsed = JSON.parse(String(reader.result || ''));
+          if (parsed && parsed.fileBlobs && typeof parsed.fileBlobs === 'object') {
+            for (const [id, entry] of Object.entries(parsed.fileBlobs)) {
+              if (entry && typeof entry.base64 === 'string') {
+                try {
+                  const blob = base64ToBlob(entry.base64, entry.mimeType || 'application/octet-stream');
+                  await filesDbPut(id, blob);
+                } catch (err) {}
+              }
+            }
+          }
           applyBackupPayload(parsed);
           saveBackupMeta('Última importação');
           updateBackupUI();
@@ -14796,6 +15370,7 @@
             return {
               clientId: String(parsed.clientId || '').trim() || DEFAULT_GDRIVE_CLIENT_ID,
               fileId: String(parsed.fileId || '').trim(),
+              filesFolderId: String(parsed.filesFolderId || '').trim(),
               autoSync: parsed.autoSync !== false,
               lastSync: String(parsed.lastSync || ''),
               keepConnected: parsed.keepConnected === true,
@@ -14809,6 +15384,7 @@
       return {
         clientId: DEFAULT_GDRIVE_CLIENT_ID,
         fileId: '',
+        filesFolderId: '',
         autoSync: true,
         lastSync: '',
         keepConnected: false,
@@ -15036,12 +15612,135 @@
       return foundId;
     }
 
+    const GDRIVE_FILES_FOLDER_NAME = 'Organizador Pessoal - Arquivos';
+
+    async function findOrCreateGdriveFilesFolder() {
+      const cfg = loadGdriveConfig();
+      if (cfg.filesFolderId) {
+        const check = await gdriveFetch(
+          `https://www.googleapis.com/drive/v3/files/${encodeURIComponent(cfg.filesFolderId)}?fields=id,trashed`
+        );
+        if (check.ok) {
+          const meta = await check.json();
+          if (meta && meta.id && !meta.trashed) return meta.id;
+        }
+      }
+      const q = encodeURIComponent(`name='${GDRIVE_FILES_FOLDER_NAME}' and mimeType='application/vnd.google-apps.folder' and trashed=false`);
+      const searchRes = await gdriveFetch(
+        `https://www.googleapis.com/drive/v3/files?q=${q}&spaces=drive&fields=files(id,name)&pageSize=1`
+      );
+      if (searchRes.ok) {
+        const data = await searchRes.json();
+        const existingId = data && Array.isArray(data.files) && data.files[0] ? data.files[0].id : '';
+        if (existingId) {
+          saveGdriveConfig({ filesFolderId: existingId });
+          return existingId;
+        }
+      }
+      const createRes = await gdriveFetch(
+        'https://www.googleapis.com/drive/v3/files?fields=id',
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json; charset=UTF-8' },
+          body: JSON.stringify({
+            name: GDRIVE_FILES_FOLDER_NAME,
+            mimeType: 'application/vnd.google-apps.folder'
+          })
+        }
+      );
+      if (!createRes.ok) throw new Error('Não foi possível criar pasta de arquivos no Google Drive.');
+      const created = await createRes.json();
+      const folderId = created && created.id ? created.id : '';
+      if (folderId) saveGdriveConfig({ filesFolderId: folderId });
+      return folderId;
+    }
+
+    async function uploadFileBlobToGdrive(fileRec, blob, folderId) {
+      const metadata = {
+        name: fileRec.name || fileRec.id,
+        mimeType: fileRec.mimeType || blob.type || 'application/octet-stream'
+      };
+      if (folderId) metadata.parents = [folderId];
+      const form = new FormData();
+      form.append('metadata', new Blob([JSON.stringify(metadata)], { type: 'application/json' }));
+      form.append('file', blob);
+      const res = await gdriveFetch(
+        'https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id',
+        { method: 'POST', body: form }
+      );
+      if (!res.ok) throw new Error(`Erro ao enviar "${fileRec.name}" para o Google Drive.`);
+      const data = await res.json();
+      return data && data.id ? data.id : '';
+    }
+
+    async function downloadFileBlobFromGdrive(driveFileId, fallbackMime = 'application/octet-stream') {
+      if (!driveFileId) return null;
+      const res = await gdriveFetch(
+        `https://www.googleapis.com/drive/v3/files/${encodeURIComponent(driveFileId)}?alt=media`
+      );
+      if (!res.ok) return null;
+      const rawBlob = await res.blob();
+      if (fallbackMime && (!rawBlob.type || rawBlob.type === 'application/octet-stream')) {
+        return rawBlob.slice(0, rawBlob.size, fallbackMime);
+      }
+      return rawBlob;
+    }
+
+    async function syncAttachedFilesToGdrive() {
+      if (!Array.isArray(pageFiles) || pageFiles.length === 0) return;
+      const pending = pageFiles.filter((f) => !f.driveFileId);
+      if (pending.length === 0) return;
+      const folderId = await findOrCreateGdriveFilesFolder();
+      let updated = false;
+      for (const rec of pending) {
+        try {
+          const blob = await filesDbGet(rec.id);
+          if (!blob) continue;
+          const driveId = await uploadFileBlobToGdrive(rec, blob, folderId);
+          if (driveId) {
+            rec.driveFileId = driveId;
+            updated = true;
+          }
+        } catch (err) {
+          console.error('Erro ao sincronizar arquivo anexo no Drive:', rec.name, err);
+        }
+      }
+      if (updated) {
+        try {
+          localStorage.setItem(FILES_META_KEY, JSON.stringify(pageFiles));
+        } catch (err) {}
+      }
+    }
+
+    async function syncAttachedFilesFromGdrive() {
+      if (!Array.isArray(pageFiles) || pageFiles.length === 0) return;
+      let downloadedAny = false;
+      for (const rec of pageFiles) {
+        if (!rec.driveFileId) continue;
+        try {
+          const existing = await filesDbGet(rec.id);
+          if (existing) continue;
+          const blob = await downloadFileBlobFromGdrive(rec.driveFileId, rec.mimeType);
+          if (blob) {
+            await filesDbPut(rec.id, blob);
+            downloadedAny = true;
+          }
+        } catch (err) {
+          console.error('Erro ao baixar arquivo anexo do Drive:', rec.name, err);
+        }
+      }
+      if (downloadedAny) {
+        renderFolders();
+      }
+    }
+
     async function pushToGoogleDrive({ silent = false } = {}) {
       if (gdriveSyncing) return;
       gdriveSyncing = true;
       setGdriveStatus('syncing', 'Salvando no Drive...');
       try {
         gdriveSuppressAutoSync = true;
+        await syncAttachedFilesToGdrive();
         const payload = buildBackupPayload();
         gdriveSuppressAutoSync = false;
         const json = JSON.stringify(payload);
@@ -15085,7 +15784,7 @@
         saveGdriveConfig({ fileId, lastSync: nowLabel });
         setGdriveStatus('connected', 'Conectado');
         if (gdriveLastSyncText) gdriveLastSyncText.textContent = `Última sincronia: ${nowLabel}`;
-        if (!silent) showToast('Dados salvos no Google Drive!');
+        if (!silent) showToast('Dados e arquivos salvos no Google Drive!');
       } catch (err) {
         gdriveSuppressAutoSync = false;
         console.error('Erro ao salvar no Google Drive:', err);
@@ -15114,13 +15813,14 @@
         const parsed = await res.json();
         gdriveSuppressAutoSync = true;
         applyBackupPayload(parsed);
+        await syncAttachedFilesFromGdrive();
         gdriveSuppressAutoSync = false;
         const nowLabel = new Date().toLocaleString('pt-BR');
         saveGdriveConfig({ fileId, lastSync: nowLabel });
         updateBackupUI();
         setGdriveStatus('connected', 'Conectado');
         if (gdriveLastSyncText) gdriveLastSyncText.textContent = `Última sincronia: ${nowLabel}`;
-        if (!silent) showToast('Dados recuperados do Google Drive!');
+        if (!silent) showToast('Dados e arquivos recuperados do Google Drive!');
         return true;
       } catch (err) {
         gdriveSuppressAutoSync = false;
@@ -15354,6 +16054,14 @@
         dateTime: '28/12/2026 às 13:24',
         items: [
           'Corrigida a borda pontilhada (e tracejada) de todas as formas, setas e conexões dinâmicas (Conectar) para escalar o espaçamento proporcionalmente à espessura, evitando que os pontos se unifiquem em espessuras altas.'
+        ]
+      },
+      {
+        number: 11,
+        dateTime: '28/12/2026 às 13:44',
+        items: [
+          'Adicionada opção "Arquivo" no menu lateral "+" para anexar imagens, PDFs e outros arquivos diretamente junto aos módulos, com visualização embutida (imagens e PDFs), download, renomeação e exclusão (botão direito).',
+          'Arquivos anexados são salvos localmente em IndexedDB (sem estourar limite do localStorage) e incluídos automaticamente no backup e sincronia do Google Drive (pasta "Organizador Pessoal - Arquivos") e na exportação/importação .json.'
         ]
       }
     ];

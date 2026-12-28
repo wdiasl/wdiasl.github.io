@@ -1,4 +1,4 @@
-const CACHE_NAME = 'organizador-pessoal-v45';
+const CACHE_NAME = 'organizador-pessoal-v46';
 
 const APP_SHELL = [
   './organizador_pessoal.html',
