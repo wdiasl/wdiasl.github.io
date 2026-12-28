@@ -8687,6 +8687,37 @@
       const cosR = Math.cos(rotRad);
       const sinR = Math.sin(rotRad);
 
+      if (shape.type === 'arrow') {
+        const sw = Math.max(1, Number(p.borderWidth) || 3);
+        const pad = Math.max(6, Math.min(w * 0.12, sw * 0.5 + 4));
+        const p0 = { x: pad - w / 2, y: 0 };
+        const p1 = { x: (w - pad) - w / 2, y: 0 };
+        const pc = { x: 0, y: -(p.arrowCurve / 100) * (h * 0.75) };
+        const halfThick = Math.max(4, sw / 2 + 2);
+        const samples = [];
+        let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+        for (let i = 0; i <= 12; i++) {
+          const t = i / 12;
+          const mt = 1 - t;
+          const lx = mt * mt * p0.x + 2 * mt * t * pc.x + t * t * p1.x;
+          const ly = mt * mt * p0.y + 2 * mt * t * pc.y + t * t * p1.y;
+          const wx = cx + lx * cosR - ly * sinR;
+          const wy = cy + lx * sinR + ly * cosR;
+          samples.push({ x: wx, y: wy });
+          if (wx - halfThick < minX) minX = wx - halfThick;
+          if (wy - halfThick < minY) minY = wy - halfThick;
+          if (wx + halfThick > maxX) maxX = wx + halfThick;
+          if (wy + halfThick > maxY) maxY = wy + halfThick;
+        }
+        return {
+          kind: 'arrow-curve',
+          cx, cy, w, h, rotRad, cosR, sinR,
+          p0, pc, p1, halfThick, samples,
+          originUV: [50, 50],
+          aabb: { left: minX, top: minY, right: maxX, bottom: maxY }
+        };
+      }
+
       if (shape.type === 'circle') {
         let rxPct = 48;
         let ryPct = 48;
@@ -8756,6 +8787,49 @@
       if (side === 'top') { tu = clamped * 100; tv = 0; snx = 0; sny = -1; }
       else if (side === 'bottom') { tu = clamped * 100; tv = 100; snx = 0; sny = 1; }
       else if (side === 'left') { tu = 0; tv = clamped * 100; snx = -1; sny = 0; }
+
+      if (sil.kind === 'arrow-curve') {
+        const evalCurve = (t) => {
+          const mt = 1 - t;
+          const lx = mt * mt * sil.p0.x + 2 * mt * t * sil.pc.x + t * t * sil.p1.x;
+          const ly = mt * mt * sil.p0.y + 2 * mt * t * sil.pc.y + t * t * sil.p1.y;
+          const tx = 2 * mt * (sil.pc.x - sil.p0.x) + 2 * t * (sil.p1.x - sil.pc.x);
+          const ty = 2 * mt * (sil.pc.y - sil.p0.y) + 2 * t * (sil.p1.y - sil.pc.y);
+          const tLen = Math.hypot(tx, ty) || 1;
+          return { lx, ly, tx: tx / tLen, ty: ty / tLen };
+        };
+        let lx, ly, lnx, lny;
+        if (side === 'left') {
+          const c = evalCurve(0);
+          lx = c.lx;
+          ly = c.ly;
+          lnx = -c.tx;
+          lny = -c.ty;
+        } else if (side === 'right') {
+          const c = evalCurve(1);
+          lx = c.lx;
+          ly = c.ly;
+          lnx = c.tx;
+          lny = c.ty;
+        } else {
+          const c = evalCurve(clamped);
+          // Normal perpendicular à curva da seta, orientada para cima (top) ou para baixo (bottom)
+          lnx = c.ty;
+          lny = -c.tx;
+          if ((side === 'top' && lny > 0) || (side === 'bottom' && lny < 0)) {
+            lnx = -lnx;
+            lny = -lny;
+          }
+          lx = c.lx + lnx * sil.halfThick;
+          ly = c.ly + lny * sil.halfThick;
+        }
+        return {
+          x: sil.cx + lx * sil.cosR - ly * sil.sinR,
+          y: sil.cy + lx * sil.sinR + ly * sil.cosR,
+          nx: lnx * sil.cosR - lny * sil.sinR,
+          ny: lnx * sil.sinR + lny * sil.cosR
+        };
+      }
 
       if (sil.kind === 'ellipse') {
         const bx = (tu / 100 - 0.5) * sil.w;
@@ -8856,6 +8930,29 @@
           const dy = my - sil.cy;
           const lx = dx * sil.cosR + dy * sil.sinR;
           const ly = -dx * sil.sinR + dy * sil.cosR;
+          if (sil.kind === 'arrow-curve') {
+            let bestT = 0.5;
+            let bestD = Infinity;
+            let bestLy = 0;
+            for (let i = 0; i <= 24; i++) {
+              const t = i / 24;
+              const mt = 1 - t;
+              const cxPt = mt * mt * sil.p0.x + 2 * mt * t * sil.pc.x + t * t * sil.p1.x;
+              const cyPt = mt * mt * sil.p0.y + 2 * mt * t * sil.pc.y + t * t * sil.p1.y;
+              const d = Math.hypot(lx - cxPt, ly - cyPt);
+              if (d < bestD) {
+                bestD = d;
+                bestT = t;
+                bestLy = cyPt;
+              }
+            }
+            if (bestT <= 0.06) return { side: 'left', offset: 0.5 };
+            if (bestT >= 0.94) return { side: 'right', offset: 0.5 };
+            return {
+              side: ly <= bestLy ? 'top' : 'bottom',
+              offset: Math.max(0.08, Math.min(0.92, Number(bestT.toFixed(3))))
+            };
+          }
           const mu = (lx / sil.w + 0.5) * 100;
           const mv = (ly / sil.h + 0.5) * 100;
           const [ou, ov] = sil.originUV;
@@ -9027,6 +9124,20 @@
         if (q < 1e-4) return -Math.min(obs.a, obs.b);
         const rimDist = Math.hypot(lx / q, ly / q);
         return (q - 1) * rimDist;
+      }
+      if (obs.kind === 'arrow-curve' && obs.samples && obs.samples.length >= 2) {
+        let minD = Infinity;
+        for (let i = 0; i < obs.samples.length - 1; i++) {
+          const a = obs.samples[i];
+          const bPt = obs.samples[i + 1];
+          const vx = bPt.x - a.x;
+          const vy = bPt.y - a.y;
+          const lenSq = vx * vx + vy * vy;
+          const t = lenSq > 1e-6 ? Math.max(0, Math.min(1, ((px - a.x) * vx + (py - a.y) * vy) / lenSq)) : 0;
+          const d = Math.hypot(px - (a.x + t * vx), py - (a.y + t * vy));
+          if (d < minD) minD = d;
+        }
+        return minD - (obs.halfThick || 5);
       }
       if (obs.kind === 'polygon' && obs.verts && obs.verts.length >= 3) {
         const verts = obs.verts;
@@ -14792,6 +14903,13 @@
           'Barra flutuante de formas agora respeita o contorno real após rotação, sem sobrepor a forma.',
           'Adicionadas regras CSS completas para todas as 10 cores básicas (incluindo Marrom e Preto/Branco adaptativo) em toggles/listas e removida a linha residual no topo do conteúdo do toggle com cor individual.',
           'Aprimorada a direção de saída de setas da função Conectar em vértices agudos (como a ponta superior do triângulo).'
+        ]
+      },
+      {
+        number: 4,
+        dateTime: '27/12/2026 às 21:21',
+        items: [
+          'Corrigido o encaixe da função Conectar em formas de seta em linha: a conexão agora inicia/termina rente à linha/curva real da seta em vez de flutuar na borda invisível da caixa envolvente.'
         ]
       }
     ];
