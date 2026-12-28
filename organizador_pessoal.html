@@ -2835,9 +2835,14 @@
         <div class="menu-subtitle-bar text-[11px]">
           <span class="font-medium">Curvatura</span>
           <div class="flex items-center gap-1.5">
-            <span id="shape-arrow-curve-value" class="font-semibold text-blue-600 dark:text-blue-300">0</span>
+            <span id="shape-arrow-curve-value" class="font-semibold text-blue-600 dark:text-blue-300 tabular-nums">0</span>
             <button id="shape-arrow-curve-reset-btn" type="button" class="text-[10px] px-1.5 py-0.5 rounded bg-gray-100 dark:bg-[#1a1c1f] text-gray-600 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-[#2b2d31] cursor-pointer">Reta</button>
           </div>
+        </div>
+        <div class="flex items-center gap-1.5 mb-1">
+          <button id="shape-arrow-curve-dec-btn" type="button" title="Diminuir curvatura (Shift: -5)" aria-label="Diminuir curvatura" class="w-7 h-7 rounded-lg border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-[#1a1c1f] hover:bg-gray-100 dark:hover:bg-[#2f3237] text-gray-700 dark:text-gray-200 text-sm font-bold flex items-center justify-center cursor-pointer shrink-0">−</button>
+          <input id="shape-arrow-curve-input" type="number" min="-100" max="100" step="1" value="0" aria-label="Valor da curvatura" class="flex-1 min-w-0 h-7 px-2 text-center text-xs font-medium tabular-nums text-gray-900 dark:text-gray-100 bg-gray-50 dark:bg-[#1a1c1f] border border-gray-200 dark:border-gray-700 rounded-lg focus:outline-none focus:ring-1 focus:ring-blue-500">
+          <button id="shape-arrow-curve-inc-btn" type="button" title="Aumentar curvatura (Shift: +5)" aria-label="Aumentar curvatura" class="w-7 h-7 rounded-lg border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-[#1a1c1f] hover:bg-gray-100 dark:hover:bg-[#2f3237] text-gray-700 dark:text-gray-200 text-sm font-bold flex items-center justify-center cursor-pointer shrink-0">+</button>
         </div>
         <input id="shape-arrow-curve-range" type="range" min="-100" max="100" value="0" class="w-full accent-blue-600 cursor-pointer">
       </div>
@@ -2866,9 +2871,14 @@
       <div class="menu-subtitle-bar text-[11px]">
         <span class="font-medium">Rotação</span>
         <div class="flex items-center gap-1.5">
-          <span id="shape-rotation-value" class="font-semibold text-blue-600 dark:text-blue-300">0°</span>
+          <span id="shape-rotation-value" class="font-semibold text-blue-600 dark:text-blue-300 tabular-nums">0°</span>
           <button id="shape-rotation-reset-btn" type="button" class="text-[10px] px-1.5 py-0.5 rounded bg-gray-100 dark:bg-[#1a1c1f] text-gray-600 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-[#2b2d31] cursor-pointer">0°</button>
         </div>
+      </div>
+      <div class="flex items-center gap-1.5 mb-1">
+        <button id="shape-rotation-dec-btn" type="button" title="Diminuir rotação (Shift: -15°)" aria-label="Diminuir rotação" class="w-7 h-7 rounded-lg border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-[#1a1c1f] hover:bg-gray-100 dark:hover:bg-[#2f3237] text-gray-700 dark:text-gray-200 text-sm font-bold flex items-center justify-center cursor-pointer shrink-0">−</button>
+        <input id="shape-rotation-input" type="number" min="-180" max="180" step="1" value="0" aria-label="Ângulo de rotação em graus" class="flex-1 min-w-0 h-7 px-2 text-center text-xs font-medium tabular-nums text-gray-900 dark:text-gray-100 bg-gray-50 dark:bg-[#1a1c1f] border border-gray-200 dark:border-gray-700 rounded-lg focus:outline-none focus:ring-1 focus:ring-blue-500">
+        <button id="shape-rotation-inc-btn" type="button" title="Aumentar rotação (Shift: +15°)" aria-label="Aumentar rotação" class="w-7 h-7 rounded-lg border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-[#1a1c1f] hover:bg-gray-100 dark:hover:bg-[#2f3237] text-gray-700 dark:text-gray-200 text-sm font-bold flex items-center justify-center cursor-pointer shrink-0">+</button>
       </div>
       <input id="shape-rotation-range" type="range" min="-180" max="180" value="0" class="w-full accent-blue-600 cursor-pointer">
     </div>
@@ -4055,6 +4065,9 @@
     const shapeArrowCurveRange = document.getElementById('shape-arrow-curve-range');
     const shapeArrowCurveValue = document.getElementById('shape-arrow-curve-value');
     const shapeArrowCurveResetBtn = document.getElementById('shape-arrow-curve-reset-btn');
+    const shapeArrowCurveInput = document.getElementById('shape-arrow-curve-input');
+    const shapeArrowCurveDecBtn = document.getElementById('shape-arrow-curve-dec-btn');
+    const shapeArrowCurveIncBtn = document.getElementById('shape-arrow-curve-inc-btn');
     const connectorSidePopover = document.getElementById('connector-side-popover');
     const connectorSideCancelBtn = document.getElementById('connector-side-cancel-btn');
     const shapeCornerSection = document.getElementById('shape-corner-section');
@@ -4066,6 +4079,9 @@
     const shapeRotationValue = document.getElementById('shape-rotation-value');
     const shapeRotationResetBtn = document.getElementById('shape-rotation-reset-btn');
     const shapeRotationRange = document.getElementById('shape-rotation-range');
+    const shapeRotationInput = document.getElementById('shape-rotation-input');
+    const shapeRotationDecBtn = document.getElementById('shape-rotation-dec-btn');
+    const shapeRotationIncBtn = document.getElementById('shape-rotation-inc-btn');
     const tableCellBgInput = document.getElementById('table-cell-bg-input');
     const statusToast = document.getElementById('status-toast');
     const themeToggleBtn = document.getElementById('theme-toggle-btn');
@@ -8466,6 +8482,7 @@
         }`;
         shapeArrowCurveRange.value = String(props.arrowCurve);
         shapeArrowCurveValue.textContent = String(props.arrowCurve);
+        if (shapeArrowCurveInput) shapeArrowCurveInput.value = String(props.arrowCurve);
       } else {
         shapeArrowSection.classList.add('hidden');
       }
@@ -8491,6 +8508,7 @@
       // Rotação
       shapeRotationRange.value = String(props.rotation);
       shapeRotationValue.textContent = `${props.rotation}°`;
+      if (shapeRotationInput) shapeRotationInput.value = String(props.rotation);
     }
 
     function openShapeStylePopover(anchorEl, shape) {
@@ -9993,6 +10011,7 @@
         if (!shapeStylePopover.classList.contains('hidden')) {
           shapeRotationRange.value = String(deg);
           shapeRotationValue.textContent = `${deg}°`;
+          if (shapeRotationInput) shapeRotationInput.value = String(deg);
         }
       };
 
@@ -12658,25 +12677,67 @@
       renderShapes();
     });
 
-    shapeRotationRange.addEventListener('input', () => {
+    function applyShapeRotationValue(rawVal) {
       const shape = getSelectedShapeObj();
       if (!shape) return;
-      const val = Math.max(-180, Math.min(180, parseInt(shapeRotationRange.value, 10) || 0));
+      const val = Math.max(-180, Math.min(180, Math.round(Number(rawVal) || 0)));
       shape.rotation = val;
+      shapeRotationRange.value = String(val);
       shapeRotationValue.textContent = `${val}°`;
+      if (shapeRotationInput && document.activeElement !== shapeRotationInput) {
+        shapeRotationInput.value = String(val);
+      }
       saveShapes();
       renderShapes();
+    }
+
+    shapeRotationRange.addEventListener('input', () => {
+      applyShapeRotationValue(parseInt(shapeRotationRange.value, 10) || 0);
     });
+
+    if (shapeRotationInput) {
+      shapeRotationInput.addEventListener('input', () => {
+        if (shapeRotationInput.value === '' || shapeRotationInput.value === '-') return;
+        const parsed = parseInt(shapeRotationInput.value, 10);
+        if (!Number.isFinite(parsed)) return;
+        applyShapeRotationValue(parsed);
+      });
+      shapeRotationInput.addEventListener('change', () => {
+        const parsed = parseInt(shapeRotationInput.value, 10);
+        const clamped = Math.max(-180, Math.min(180, Number.isFinite(parsed) ? parsed : 0));
+        shapeRotationInput.value = String(clamped);
+        applyShapeRotationValue(clamped);
+      });
+    }
+
+    if (shapeRotationDecBtn) {
+      shapeRotationDecBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const shape = getSelectedShapeObj();
+        if (!shape) return;
+        const step = e.shiftKey ? 15 : 1;
+        const next = Math.max(-180, (Number(shape.rotation) || 0) - step);
+        if (shapeRotationInput) shapeRotationInput.value = String(next);
+        applyShapeRotationValue(next);
+      });
+    }
+
+    if (shapeRotationIncBtn) {
+      shapeRotationIncBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const shape = getSelectedShapeObj();
+        if (!shape) return;
+        const step = e.shiftKey ? 15 : 1;
+        const next = Math.min(180, (Number(shape.rotation) || 0) + step);
+        if (shapeRotationInput) shapeRotationInput.value = String(next);
+        applyShapeRotationValue(next);
+      });
+    }
 
     shapeRotationResetBtn.addEventListener('click', (e) => {
       e.stopPropagation();
-      const shape = getSelectedShapeObj();
-      if (!shape) return;
-      shape.rotation = 0;
-      shapeRotationRange.value = '0';
-      shapeRotationValue.textContent = '0°';
-      saveShapes();
-      renderShapes();
+      if (shapeRotationInput) shapeRotationInput.value = '0';
+      applyShapeRotationValue(0);
     });
 
     shapeArrowStartBtn.addEventListener('click', (e) => {
@@ -12699,25 +12760,67 @@
       renderShapeStylePopover(shape);
     });
 
-    shapeArrowCurveRange.addEventListener('input', () => {
+    function applyShapeArrowCurveValue(rawVal) {
       const shape = getSelectedShapeObj();
       if (!shape || (shape.type !== 'arrow' && shape.type !== 'connector')) return;
-      const val = Math.max(-100, Math.min(100, parseInt(shapeArrowCurveRange.value, 10) || 0));
+      const val = Math.max(-100, Math.min(100, Math.round(Number(rawVal) || 0)));
       shape.arrowCurve = val;
+      shapeArrowCurveRange.value = String(val);
       shapeArrowCurveValue.textContent = `${val}`;
+      if (shapeArrowCurveInput && document.activeElement !== shapeArrowCurveInput) {
+        shapeArrowCurveInput.value = String(val);
+      }
       saveShapes();
       renderShapes();
+    }
+
+    shapeArrowCurveRange.addEventListener('input', () => {
+      applyShapeArrowCurveValue(parseInt(shapeArrowCurveRange.value, 10) || 0);
     });
+
+    if (shapeArrowCurveInput) {
+      shapeArrowCurveInput.addEventListener('input', () => {
+        if (shapeArrowCurveInput.value === '' || shapeArrowCurveInput.value === '-') return;
+        const parsed = parseInt(shapeArrowCurveInput.value, 10);
+        if (!Number.isFinite(parsed)) return;
+        applyShapeArrowCurveValue(parsed);
+      });
+      shapeArrowCurveInput.addEventListener('change', () => {
+        const parsed = parseInt(shapeArrowCurveInput.value, 10);
+        const clamped = Math.max(-100, Math.min(100, Number.isFinite(parsed) ? parsed : 0));
+        shapeArrowCurveInput.value = String(clamped);
+        applyShapeArrowCurveValue(clamped);
+      });
+    }
+
+    if (shapeArrowCurveDecBtn) {
+      shapeArrowCurveDecBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const shape = getSelectedShapeObj();
+        if (!shape || (shape.type !== 'arrow' && shape.type !== 'connector')) return;
+        const step = e.shiftKey ? 5 : 1;
+        const next = Math.max(-100, (Number(shape.arrowCurve) || 0) - step);
+        if (shapeArrowCurveInput) shapeArrowCurveInput.value = String(next);
+        applyShapeArrowCurveValue(next);
+      });
+    }
+
+    if (shapeArrowCurveIncBtn) {
+      shapeArrowCurveIncBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const shape = getSelectedShapeObj();
+        if (!shape || (shape.type !== 'arrow' && shape.type !== 'connector')) return;
+        const step = e.shiftKey ? 5 : 1;
+        const next = Math.min(100, (Number(shape.arrowCurve) || 0) + step);
+        if (shapeArrowCurveInput) shapeArrowCurveInput.value = String(next);
+        applyShapeArrowCurveValue(next);
+      });
+    }
 
     shapeArrowCurveResetBtn.addEventListener('click', (e) => {
       e.stopPropagation();
-      const shape = getSelectedShapeObj();
-      if (!shape || (shape.type !== 'arrow' && shape.type !== 'connector')) return;
-      shape.arrowCurve = 0;
-      shapeArrowCurveRange.value = '0';
-      shapeArrowCurveValue.textContent = '0';
-      saveShapes();
-      renderShapes();
+      if (shapeArrowCurveInput) shapeArrowCurveInput.value = '0';
+      applyShapeArrowCurveValue(0);
     });
 
     // Popover de lado inicial da conexão dinâmica
@@ -14981,6 +15084,13 @@
         dateTime: '27/12/2026 às 23:31',
         items: [
           'Corrigido o deslocamento com teclas direcionais (e Shift + setas para passo maior) quando múltiplos elementos (formas, caixas de texto, tabelas, toggles e imagens) estão marcados por arraste ou Ctrl + clique.'
+        ]
+      },
+      {
+        number: 7,
+        dateTime: '28/12/2026 às 00:18',
+        items: [
+          'Adicionados campo numérico para digitação manual e botões − / + (com Shift para passo maior) nos controles de Curvatura e Rotação do menu Estilo da forma.'
         ]
       }
     ];
