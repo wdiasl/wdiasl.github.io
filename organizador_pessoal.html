@@ -13986,29 +13986,36 @@
         const dx = e.key === 'ArrowRight' ? step : (e.key === 'ArrowLeft' ? -step : 0);
         const dy = e.key === 'ArrowDown' ? step : (e.key === 'ArrowUp' ? -step : 0);
 
-        if (typeof multiSelection !== 'undefined' && multiSelection.length > 1 && !isEditingTextNode && (!isTypingInField || ae === pageEditor)) {
+        if (typeof getTotalMultiSelectedCount === 'function' && getTotalMultiSelectedCount() > 0 && !isEditingTextNode && (!isTypingInField || ae === pageEditor)) {
           e.preventDefault();
           e.stopPropagation();
           let movedShapes = false;
           let movedDom = false;
-          multiSelection.forEach((it) => {
-            if (it.kind === 'shape') {
-              const sh = getCurrentShapes().find((s) => s.id === it.id);
-              if (sh && sh.type !== 'connector') {
-                sh.x = Math.max(0, (sh.x || 0) + dx);
-                sh.y = Math.max(0, (sh.y || 0) + dy);
-                ensureHorizontalCanvasSpace(sh.x + (sh.w || 0), sh.y + (sh.h || 0));
-                movedShapes = true;
-              }
-            } else if (it.el && it.el.isConnected) {
-              const curLeft = parseFloat(it.el.style.left) || it.el.offsetLeft || 0;
-              const curTop = parseFloat(it.el.style.top) || it.el.offsetTop || 0;
-              it.el.style.left = `${Math.max(0, Math.round(curLeft + dx))}px`;
-              it.el.style.top = `${Math.max(0, Math.round(curTop + dy))}px`;
-              movedDom = true;
+          const shapes = getCurrentShapes();
+          multiSelectedShapeIds.forEach((id) => {
+            const sh = shapes.find((s) => s.id === id);
+            if (sh && sh.type !== 'connector') {
+              sh.x = Math.max(0, (sh.x || 0) + dx);
+              sh.y = Math.max(0, (sh.y || 0) + dy);
+              ensureHorizontalCanvasSpace(sh.x + (sh.w || 0), sh.y + (sh.h || 0));
+              movedShapes = true;
             }
           });
-          if (movedShapes || getCurrentShapes().some((s) => s.type === 'connector')) renderShapes();
+          multiSelectedDomBlocks.forEach((el) => {
+            if (!el || !el.isConnected) return;
+            const curLeft = parseFloat(el.style.left) || el.offsetLeft || 0;
+            const curTop = parseFloat(el.style.top) || el.offsetTop || 0;
+            const nextLeft = Math.max(0, Math.round(curLeft + dx));
+            const nextTop = Math.max(0, Math.round(curTop + dy));
+            el.style.left = `${nextLeft}px`;
+            el.style.top = `${nextTop}px`;
+            ensureHorizontalCanvasSpace(nextLeft + (el.offsetWidth || 200), nextTop + (el.offsetHeight || 100));
+            if (el.classList && el.classList.contains('text-box-block') && typeof syncTextBoxActionsPosition === 'function') {
+              syncTextBoxActionsPosition(el);
+            }
+            movedDom = true;
+          });
+          if (movedShapes || shapes.some((s) => s.type === 'connector')) renderShapes();
           if (movedShapes) saveShapes();
           if (movedDom) saveCurrentPageContent();
           if (typeof renderMultiSelectionVisuals === 'function') renderMultiSelectionVisuals();
@@ -14968,6 +14975,13 @@
           'Corrigido bug onde teclas direcionais e Delete paravam de funcionar ao selecionar formas, conectores, imagens ou blocos quando havia texto focado na página — agora o foco anterior é liberado imediatamente ao clicar no elemento.',
           'Adicionado suporte às teclas direcionais para mover múltiplos elementos selecionados em conjunto.'
         ]
+      },
+      {
+        number: 6,
+        dateTime: '27/12/2026 às 23:31',
+        items: [
+          'Corrigido o deslocamento com teclas direcionais (e Shift + setas para passo maior) quando múltiplos elementos (formas, caixas de texto, tabelas, toggles e imagens) estão marcados por arraste ou Ctrl + clique.'
+        ]
       }
     ];
 
@@ -15656,6 +15670,7 @@
         window.removeEventListener('pointerup', onUp);
         if (marqueeEl) marqueeEl.remove();
         if (dragging && getTotalMultiSelectedCount() > 0) {
+          blurUnrelatedTextFocus();
           showToast(`${getTotalMultiSelectedCount()} elementos selecionados.`);
         }
       };
@@ -15677,6 +15692,7 @@
       e.preventDefault();
       e.stopPropagation();
       e.stopImmediatePropagation();
+      blurUnrelatedTextFocus();
 
       // Promove eventual seleção simples anterior para o conjunto de multi-seleção
       if (selectedShapeId) {
