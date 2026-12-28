@@ -86,6 +86,25 @@
     .folder-item:active {
       transform: translateY(0);
     }
+    .folder-item.is-dragging {
+      opacity: 0.42;
+      transform: scale(0.95);
+    }
+    .folder-item.drop-before {
+      box-shadow: -3px 0 0 0 #2563eb;
+    }
+    .folder-item.drop-after {
+      box-shadow: 3px 0 0 0 #2563eb;
+    }
+    .folder-item.drop-into {
+      background-color: rgba(37, 99, 235, 0.14) !important;
+      box-shadow: 0 0 0 2px #2563eb;
+      transform: scale(1.04);
+    }
+    .breadcrumb-drop-target {
+      box-shadow: 0 0 0 2px #2563eb;
+      background-color: rgba(37, 99, 235, 0.14) !important;
+    }
 
     /* Transição suave para os círculos de cores */
     .color-swatch {
@@ -3430,6 +3449,21 @@
           <div id="color-picker" class="flex flex-wrap gap-2 items-center" role="radiogroup" aria-label="Escolha a cor do módulo"></div>
         </div>
 
+        <!-- Mover para outro módulo / Alterar ordem (visível apenas ao editar) -->
+        <div id="module-move-section" class="hidden mt-4 pt-3 border-t border-gray-100 dark:border-gray-700/80 space-y-2.5">
+          <div>
+            <label for="module-parent-select" class="block text-xs font-medium text-gray-500 dark:text-gray-400 mb-1.5">Mover para</label>
+            <select id="module-parent-select" class="w-full px-3 py-2 text-xs font-medium rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-[#1a1c1f] text-gray-800 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-blue-500/30"></select>
+          </div>
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-xs font-medium text-gray-500 dark:text-gray-400">Ordem na página</span>
+            <div class="flex items-center gap-1.5">
+              <button id="module-order-left-btn" type="button" title="Mover uma posição para a esquerda" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-gray-100 dark:bg-[#1e1f22] text-gray-700 dark:text-gray-200 hover:bg-gray-200 dark:hover:bg-[#2b2d31] cursor-pointer">←</button>
+              <button id="module-order-right-btn" type="button" title="Mover uma posição para a direita" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-gray-100 dark:bg-[#1e1f22] text-gray-700 dark:text-gray-200 hover:bg-gray-200 dark:hover:bg-[#2b2d31] cursor-pointer">→</button>
+            </div>
+          </div>
+        </div>
+
         <div class="flex items-center justify-between gap-2 mt-6">
           <!-- Botão Excluir (visível apenas no modo edição) -->
           <button id="delete-module-btn" type="button" class="hidden px-3.5 py-2 text-sm font-medium text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/40 rounded-xl transition-colors cursor-pointer">
@@ -3888,6 +3922,17 @@
         <div>
           <label for="file-edit-name-input" class="block text-xs font-medium text-gray-600 dark:text-gray-300 mb-1.5">Nome do arquivo</label>
           <input id="file-edit-name-input" type="text" class="w-full px-3 py-2 text-sm rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-[#1a1c1f] text-gray-900 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-blue-500/50">
+        </div>
+        <div>
+          <label for="file-edit-parent-select" class="block text-xs font-medium text-gray-600 dark:text-gray-300 mb-1.5">Mover para</label>
+          <select id="file-edit-parent-select" class="w-full px-3 py-2 text-xs font-medium rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-[#1a1c1f] text-gray-800 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-blue-500/30"></select>
+        </div>
+        <div class="flex items-center justify-between gap-2">
+          <span class="text-xs font-medium text-gray-600 dark:text-gray-300">Ordem na página</span>
+          <div class="flex items-center gap-1.5">
+            <button id="file-order-left-btn" type="button" title="Mover uma posição para a esquerda" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-gray-100 dark:bg-[#1e1f22] text-gray-700 dark:text-gray-200 hover:bg-gray-200 dark:hover:bg-[#35373c] cursor-pointer">←</button>
+            <button id="file-order-right-btn" type="button" title="Mover uma posição para a direita" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-gray-100 dark:bg-[#1e1f22] text-gray-700 dark:text-gray-200 hover:bg-gray-200 dark:hover:bg-[#35373c] cursor-pointer">→</button>
+          </div>
         </div>
         <div id="file-edit-info" class="text-xs text-gray-500 dark:text-gray-400"></div>
         <div class="grid grid-cols-2 gap-2">
@@ -7569,6 +7614,23 @@
 
         if (!isLast) {
           btn.addEventListener('click', () => navigateTo(item.id));
+          btn.addEventListener('dragover', (e) => {
+            if (!activeGridDrag) return;
+            e.preventDefault();
+            e.dataTransfer.dropEffect = 'move';
+            btn.classList.add('breadcrumb-drop-target');
+          });
+          btn.addEventListener('dragleave', () => {
+            btn.classList.remove('breadcrumb-drop-target');
+          });
+          btn.addEventListener('drop', (e) => {
+            btn.classList.remove('breadcrumb-drop-target');
+            if (!activeGridDrag) return;
+            e.preventDefault();
+            const drag = activeGridDrag;
+            activeGridDrag = null;
+            moveItemToParent(drag.kind, drag.id, item.id);
+          });
         }
         breadcrumbTrail.appendChild(btn);
       });
@@ -7726,6 +7788,7 @@
           pageFiles.push({
             id,
             parentId: currentFolderId ?? null,
+            order: getLevelItemsOrdered(currentFolderId).length,
             name: file.name || 'Arquivo',
             mimeType,
             size: file.size || 0,
@@ -7839,15 +7902,239 @@
       activeEditFileId = null;
     }
 
+    let activeGridDrag = null; // { kind: 'folder' | 'file', id: string }
+
+    function getFolderDescendantIds(folderId) {
+      const set = new Set();
+      if (!folderId) return set;
+      set.add(folderId);
+      let added = true;
+      while (added) {
+        added = false;
+        folders.forEach((f) => {
+          if (f.parentId && set.has(f.parentId) && !set.has(f.id)) {
+            set.add(f.id);
+            added = true;
+          }
+        });
+      }
+      return set;
+    }
+
+    function getLevelItemsOrdered(parentId) {
+      const targetParent = parentId ?? null;
+      const list = [];
+      folders.forEach((f, idx) => {
+        if ((f.parentId ?? null) === targetParent) {
+          list.push({
+            kind: 'folder',
+            id: f.id,
+            item: f,
+            sortKey: typeof f.order === 'number' && Number.isFinite(f.order) ? f.order : idx
+          });
+        }
+      });
+      const folderOffset = folders.length + 1000;
+      pageFiles.forEach((f, idx) => {
+        if ((f.parentId ?? null) === targetParent) {
+          list.push({
+            kind: 'file',
+            id: f.id,
+            item: f,
+            sortKey: typeof f.order === 'number' && Number.isFinite(f.order) ? f.order : (folderOffset + idx)
+          });
+        }
+      });
+      list.sort((a, b) => a.sortKey - b.sortKey);
+      return list;
+    }
+
+    function normalizeAndSaveLevelOrder(orderedList) {
+      let touchedFolders = false;
+      let touchedFiles = false;
+      orderedList.forEach((entry, idx) => {
+        if (entry.item.order !== idx) {
+          entry.item.order = idx;
+          if (entry.kind === 'folder') touchedFolders = true;
+          else touchedFiles = true;
+        }
+      });
+      if (touchedFolders) saveFolders();
+      if (touchedFiles) savePageFiles();
+    }
+
+    function populateParentSelect(selectEl, currentParentId, excludeFolderId = null) {
+      if (!selectEl) return;
+      const excluded = excludeFolderId ? getFolderDescendantIds(excludeFolderId) : new Set();
+      selectEl.innerHTML = '';
+
+      const rootOpt = document.createElement('option');
+      rootOpt.value = '';
+      rootOpt.textContent = 'INÍCIO (Raiz)';
+      selectEl.appendChild(rootOpt);
+
+      const walk = (parentId, prefix) => {
+        const children = getLevelItemsOrdered(parentId).filter((e) => e.kind === 'folder');
+        children.forEach(({ item: f }) => {
+          if (excluded.has(f.id)) return;
+          const opt = document.createElement('option');
+          opt.value = f.id;
+          opt.textContent = prefix ? `${prefix} / ${f.name}` : f.name;
+          selectEl.appendChild(opt);
+          walk(f.id, prefix ? `${prefix} / ${f.name}` : f.name);
+        });
+      };
+      walk(null, '');
+      selectEl.value = currentParentId || '';
+    }
+
+    function moveItemToParent(kind, id, rawTargetParentId) {
+      const targetParentId = rawTargetParentId || null;
+      const item = kind === 'folder'
+        ? folders.find((f) => f.id === id)
+        : pageFiles.find((f) => f.id === id);
+      if (!item) return false;
+
+      if ((item.parentId ?? null) === targetParentId) return false;
+      if (kind === 'folder' && targetParentId && getFolderDescendantIds(id).has(targetParentId)) {
+        showToast('Não é possível mover um módulo para dentro dele mesmo.');
+        return false;
+      }
+
+      const oldParentId = item.parentId ?? null;
+      const destItems = getLevelItemsOrdered(targetParentId);
+      item.parentId = targetParentId;
+      item.order = destItems.length;
+
+      normalizeAndSaveLevelOrder(getLevelItemsOrdered(oldParentId));
+      if (kind === 'folder') saveFolders();
+      else savePageFiles();
+
+      const destName = targetParentId
+        ? ((folders.find((f) => f.id === targetParentId) || {}).name || 'módulo')
+        : 'INÍCIO';
+      renderFolders();
+      renderBreadcrumb();
+      showToast(`"${item.name}" movido para ${destName}.`);
+      return true;
+    }
+
+    function reorderItemRelative(srcKind, srcId, dstKind, dstId, position) {
+      if (srcKind === dstKind && srcId === dstId) return;
+      const ordered = getLevelItemsOrdered(currentFolderId);
+      const srcIdx = ordered.findIndex((e) => e.kind === srcKind && e.id === srcId);
+      if (srcIdx === -1) return;
+      const [moved] = ordered.splice(srcIdx, 1);
+      const dstIdx = ordered.findIndex((e) => e.kind === dstKind && e.id === dstId);
+      if (dstIdx === -1) return;
+      const insertAt = position === 'after' ? dstIdx + 1 : dstIdx;
+      ordered.splice(insertAt, 0, moved);
+      normalizeAndSaveLevelOrder(ordered);
+      renderFolders();
+    }
+
+    function nudgeItemOrder(kind, id, delta) {
+      const item = kind === 'folder'
+        ? folders.find((f) => f.id === id)
+        : pageFiles.find((f) => f.id === id);
+      if (!item) return;
+      const ordered = getLevelItemsOrdered(item.parentId ?? null);
+      const idx = ordered.findIndex((e) => e.kind === kind && e.id === id);
+      if (idx === -1) return;
+      const nextIdx = Math.max(0, Math.min(ordered.length - 1, idx + delta));
+      if (nextIdx === idx) return;
+      const [moved] = ordered.splice(idx, 1);
+      ordered.splice(nextIdx, 0, moved);
+      normalizeAndSaveLevelOrder(ordered);
+      renderFolders();
+    }
+
+    function clearGridDropIndicators() {
+      foldersContainer.querySelectorAll('.drop-before, .drop-after, .drop-into, .is-dragging').forEach((el) => {
+        el.classList.remove('drop-before', 'drop-after', 'drop-into', 'is-dragging');
+      });
+      breadcrumbTrail.querySelectorAll('.breadcrumb-drop-target').forEach((el) => {
+        el.classList.remove('breadcrumb-drop-target');
+      });
+    }
+
+    function attachGridCardDragEvents(card, kind, id) {
+      card.draggable = true;
+      card.dataset.gridKind = kind;
+      card.dataset.gridId = id;
+
+      card.addEventListener('dragstart', (e) => {
+        activeGridDrag = { kind, id };
+        card.classList.add('is-dragging');
+        if (e.dataTransfer) {
+          e.dataTransfer.effectAllowed = 'move';
+          try { e.dataTransfer.setData('text/plain', `${kind}:${id}`); } catch (err) {}
+        }
+      });
+
+      card.addEventListener('dragend', () => {
+        activeGridDrag = null;
+        clearGridDropIndicators();
+      });
+
+      card.addEventListener('dragover', (e) => {
+        if (!activeGridDrag) return;
+        if (activeGridDrag.kind === kind && activeGridDrag.id === id) return;
+        e.preventDefault();
+        if (e.dataTransfer) e.dataTransfer.dropEffect = 'move';
+
+        const rect = card.getBoundingClientRect();
+        const ratio = rect.width > 0 ? (e.clientX - rect.left) / rect.width : 0.5;
+        const canDropInto = kind === 'folder' && !(activeGridDrag.kind === 'folder' && getFolderDescendantIds(activeGridDrag.id).has(id));
+
+        card.classList.remove('drop-before', 'drop-after', 'drop-into');
+        if (canDropInto && ratio >= 0.28 && ratio <= 0.72) {
+          card.classList.add('drop-into');
+          card.dataset.dropMode = 'into';
+        } else if (ratio < 0.5) {
+          card.classList.add('drop-before');
+          card.dataset.dropMode = 'before';
+        } else {
+          card.classList.add('drop-after');
+          card.dataset.dropMode = 'after';
+        }
+      });
+
+      card.addEventListener('dragleave', () => {
+        card.classList.remove('drop-before', 'drop-after', 'drop-into');
+        delete card.dataset.dropMode;
+      });
+
+      card.addEventListener('drop', (e) => {
+        const mode = card.dataset.dropMode || 'after';
+        card.classList.remove('drop-before', 'drop-after', 'drop-into');
+        delete card.dataset.dropMode;
+        if (!activeGridDrag) return;
+        e.preventDefault();
+        e.stopPropagation();
+        const drag = activeGridDrag;
+        activeGridDrag = null;
+        clearGridDropIndicators();
+
+        if (mode === 'into' && kind === 'folder') {
+          moveItemToParent(drag.kind, drag.id, id);
+        } else {
+          reorderItemRelative(drag.kind, drag.id, kind, id, mode);
+        }
+      });
+    }
+
     function openFileEditModal(fileId) {
       const rec = pageFiles.find((f) => f.id === fileId);
       if (!rec) return;
       const modal = document.getElementById('file-edit-modal');
       const nameInput = document.getElementById('file-edit-name-input');
+      const parentSelect = document.getElementById('file-edit-parent-select');
       const infoEl = document.getElementById('file-edit-info');
       if (!modal || !nameInput) return;
       activeEditFileId = fileId;
       nameInput.value = rec.name;
+      populateParentSelect(parentSelect, rec.parentId ?? null, null);
       if (infoEl) {
         const syncLabel = rec.driveFileId ? 'Sincronizado no Google Drive' : 'Salvo localmente (será enviado no próximo backup)';
         infoEl.textContent = `${formatFileSize(rec.size)} • ${syncLabel}`;
@@ -7857,11 +8144,10 @@
     }
 
     function renderFolders() {
-      const childFolders = folders.filter((f) => (f.parentId ?? null) === currentFolderId);
-      const childFiles = pageFiles.filter((f) => (f.parentId ?? null) === currentFolderId);
+      const orderedItems = getLevelItemsOrdered(currentFolderId);
       foldersContainer.innerHTML = '';
 
-      if (childFolders.length === 0 && childFiles.length === 0) {
+      if (orderedItems.length === 0) {
         foldersContainer.classList.add('hidden');
         foldersContainer.classList.remove('flex');
         return;
@@ -7870,83 +8156,87 @@
       foldersContainer.classList.remove('hidden');
       foldersContainer.classList.add('flex');
 
-      childFolders.forEach((folder) => {
-        const card = document.createElement('button');
-        card.type = 'button';
-        card.title = `${folder.name} (botão direito para editar)`;
-        card.className = 'folder-item group flex flex-col items-center gap-1.5 p-2.5 rounded-2xl w-24 sm:w-28 cursor-pointer text-center focus:outline-none focus:ring-2 focus:ring-blue-500/40';
+      orderedItems.forEach(({ kind, item }) => {
+        if (kind === 'folder') {
+          const folder = item;
+          const card = document.createElement('button');
+          card.type = 'button';
+          card.title = `${folder.name} (arraste para reordenar/mover • botão direito para editar)`;
+          card.className = 'folder-item group flex flex-col items-center gap-1.5 p-2.5 rounded-2xl w-24 sm:w-28 cursor-pointer text-center focus:outline-none focus:ring-2 focus:ring-blue-500/40';
 
-        const iconBox = document.createElement('div');
-        iconBox.className = 'w-14 h-14 sm:w-16 sm:h-16 flex items-center justify-center';
+          const iconBox = document.createElement('div');
+          iconBox.className = 'w-14 h-14 sm:w-16 sm:h-16 flex items-center justify-center pointer-events-none';
 
-        if (folder.customSvg) {
-          const img = document.createElement('img');
-          img.src = folder.customSvg;
-          img.alt = folder.name;
-          img.className = 'w-full h-full object-contain drop-shadow-sm';
-          iconBox.appendChild(img);
-        } else {
-          const colors = getModuleColors(folder);
-          const iconDef = MODULE_ICONS.find((ic) => ic.id === folder.iconId) || MODULE_ICONS[0];
-          iconBox.innerHTML = iconDef.render(colors);
-        }
-
-        const label = document.createElement('span');
-        label.className = 'text-xs font-medium text-gray-700 dark:text-gray-200 leading-snug line-clamp-2 break-words w-full';
-        label.textContent = folder.name;
-
-        card.appendChild(iconBox);
-        card.appendChild(label);
-
-        card.addEventListener('click', () => navigateTo(folder.id));
-        card.addEventListener('contextmenu', (e) => {
-          e.preventDefault();
-          openEditModal(folder.id);
-        });
-
-        foldersContainer.appendChild(card);
-      });
-
-      childFiles.forEach((fileRec) => {
-        const card = document.createElement('button');
-        card.type = 'button';
-        card.title = `${fileRec.name} (${formatFileSize(fileRec.size)} • botão direito para gerenciar)`;
-        card.className = 'folder-item group flex flex-col items-center gap-1.5 p-2.5 rounded-2xl w-24 sm:w-28 cursor-pointer text-center focus:outline-none focus:ring-2 focus:ring-blue-500/40';
-
-        const iconBox = document.createElement('div');
-        iconBox.className = 'w-14 h-14 sm:w-16 sm:h-16 flex items-center justify-center rounded-xl overflow-hidden';
-
-        if (isImageFileRec(fileRec)) {
-          iconBox.classList.add('bg-gray-100', 'dark:bg-[#23252a]', 'border', 'border-gray-200/80', 'dark:border-gray-700/80', 'shadow-sm');
-          iconBox.innerHTML = buildFileIconMarkup(fileRec);
-          getFileObjectUrl(fileRec).then((url) => {
-            if (!url || !iconBox.isConnected) return;
-            iconBox.innerHTML = '';
+          if (folder.customSvg) {
             const img = document.createElement('img');
-            img.src = url;
-            img.alt = fileRec.name;
-            img.className = 'w-full h-full object-cover';
+            img.src = folder.customSvg;
+            img.alt = folder.name;
+            img.className = 'w-full h-full object-contain drop-shadow-sm';
             iconBox.appendChild(img);
-          }).catch(() => {});
+          } else {
+            const colors = getModuleColors(folder);
+            const iconDef = MODULE_ICONS.find((ic) => ic.id === folder.iconId) || MODULE_ICONS[0];
+            iconBox.innerHTML = iconDef.render(colors);
+          }
+
+          const label = document.createElement('span');
+          label.className = 'text-xs font-medium text-gray-700 dark:text-gray-200 leading-snug line-clamp-2 break-words w-full pointer-events-none';
+          label.textContent = folder.name;
+
+          card.appendChild(iconBox);
+          card.appendChild(label);
+
+          card.addEventListener('click', () => navigateTo(folder.id));
+          card.addEventListener('contextmenu', (e) => {
+            e.preventDefault();
+            openEditModal(folder.id);
+          });
+          attachGridCardDragEvents(card, 'folder', folder.id);
+
+          foldersContainer.appendChild(card);
         } else {
-          iconBox.innerHTML = buildFileIconMarkup(fileRec);
+          const fileRec = item;
+          const card = document.createElement('button');
+          card.type = 'button';
+          card.title = `${fileRec.name} (${formatFileSize(fileRec.size)} • arraste para reordenar/mover • botão direito para gerenciar)`;
+          card.className = 'folder-item group flex flex-col items-center gap-1.5 p-2.5 rounded-2xl w-24 sm:w-28 cursor-pointer text-center focus:outline-none focus:ring-2 focus:ring-blue-500/40';
+
+          const iconBox = document.createElement('div');
+          iconBox.className = 'w-14 h-14 sm:w-16 sm:h-16 flex items-center justify-center rounded-xl overflow-hidden pointer-events-none';
+
+          if (isImageFileRec(fileRec)) {
+            iconBox.classList.add('bg-gray-100', 'dark:bg-[#23252a]', 'border', 'border-gray-200/80', 'dark:border-gray-700/80', 'shadow-sm');
+            iconBox.innerHTML = buildFileIconMarkup(fileRec);
+            getFileObjectUrl(fileRec).then((url) => {
+              if (!url || !iconBox.isConnected) return;
+              iconBox.innerHTML = '';
+              const img = document.createElement('img');
+              img.src = url;
+              img.alt = fileRec.name;
+              img.className = 'w-full h-full object-cover';
+              iconBox.appendChild(img);
+            }).catch(() => {});
+          } else {
+            iconBox.innerHTML = buildFileIconMarkup(fileRec);
+          }
+
+          const label = document.createElement('span');
+          label.className = 'text-xs font-medium text-gray-700 dark:text-gray-200 leading-snug line-clamp-2 break-words w-full pointer-events-none';
+          label.textContent = fileRec.name;
+
+          card.appendChild(iconBox);
+          card.appendChild(label);
+
+          card.addEventListener('click', () => openFilePreviewModal(fileRec.id));
+          card.addEventListener('contextmenu', (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            openFileEditModal(fileRec.id);
+          });
+          attachGridCardDragEvents(card, 'file', fileRec.id);
+
+          foldersContainer.appendChild(card);
         }
-
-        const label = document.createElement('span');
-        label.className = 'text-xs font-medium text-gray-700 dark:text-gray-200 leading-snug line-clamp-2 break-words w-full';
-        label.textContent = fileRec.name;
-
-        card.appendChild(iconBox);
-        card.appendChild(label);
-
-        card.addEventListener('click', () => openFilePreviewModal(fileRec.id));
-        card.addEventListener('contextmenu', (e) => {
-          e.preventDefault();
-          e.stopPropagation();
-          openFileEditModal(fileRec.id);
-        });
-
-        foldersContainer.appendChild(card);
       });
     }
 
@@ -8562,6 +8852,22 @@
       colorPickerContainer.appendChild(addCustomBtn);
     }
 
+    const moduleMoveSection = document.getElementById('module-move-section');
+    const moduleParentSelect = document.getElementById('module-parent-select');
+    const moduleOrderLeftBtn = document.getElementById('module-order-left-btn');
+    const moduleOrderRightBtn = document.getElementById('module-order-right-btn');
+
+    if (moduleOrderLeftBtn) {
+      moduleOrderLeftBtn.addEventListener('click', () => {
+        if (editingModuleId) nudgeItemOrder('folder', editingModuleId, -1);
+      });
+    }
+    if (moduleOrderRightBtn) {
+      moduleOrderRightBtn.addEventListener('click', () => {
+        if (editingModuleId) nudgeItemOrder('folder', editingModuleId, 1);
+      });
+    }
+
     function openCreateModal() {
       closeAddMenus();
       closeFormatPopover();
@@ -8569,6 +8875,7 @@
       modalTitle.textContent = 'Novo módulo';
       modalSubmitBtn.textContent = 'Criar';
       deleteModuleBtn.classList.add('hidden');
+      if (moduleMoveSection) moduleMoveSection.classList.add('hidden');
       folderNameInput.value = '';
       errorMessage.classList.add('hidden');
       selectedColorId = DEFAULT_COLOR.id;
@@ -8592,6 +8899,8 @@
       modalTitle.textContent = 'Editar módulo';
       modalSubmitBtn.textContent = 'Salvar';
       deleteModuleBtn.classList.remove('hidden');
+      if (moduleMoveSection) moduleMoveSection.classList.remove('hidden');
+      populateParentSelect(moduleParentSelect, target.parentId ?? null, target.id);
       folderNameInput.value = target.name || '';
       errorMessage.classList.add('hidden');
       selectedColorId = target.colorId || DEFAULT_COLOR.id;
@@ -8628,12 +8937,19 @@
           target.customColor = selectedCustomColor;
           target.iconId = selectedIconId;
           target.customSvg = selectedCustomSvg;
+          if (moduleParentSelect) {
+            const nextParentId = moduleParentSelect.value || null;
+            if ((target.parentId ?? null) !== nextParentId) {
+              moveItemToParent('folder', target.id, nextParentId);
+            }
+          }
         }
       } else {
         const newMod = {
           id: `mod_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
           name,
           parentId: currentFolderId,
+          order: getLevelItemsOrdered(currentFolderId).length,
           colorId: selectedColorId,
           customColor: selectedCustomColor,
           iconId: selectedIconId,
@@ -13070,6 +13386,9 @@
       const editCancelBtn = document.getElementById('file-edit-cancel-btn');
       const editSaveBtn = document.getElementById('file-edit-save-btn');
       const editNameInput = document.getElementById('file-edit-name-input');
+      const editParentSelect = document.getElementById('file-edit-parent-select');
+      const editOrderLeftBtn = document.getElementById('file-order-left-btn');
+      const editOrderRightBtn = document.getElementById('file-order-right-btn');
       const editOpenBtn = document.getElementById('file-edit-open-btn');
       const editDownloadBtn = document.getElementById('file-edit-download-btn');
       const editDeleteBtn = document.getElementById('file-edit-delete-btn');
@@ -13077,6 +13396,16 @@
       if (editCloseBtn) editCloseBtn.addEventListener('click', closeFileEditModal);
       if (editCancelBtn) editCancelBtn.addEventListener('click', closeFileEditModal);
       if (editModal) editModal.addEventListener('click', (e) => { if (e.target === editModal) closeFileEditModal(); });
+      if (editOrderLeftBtn) {
+        editOrderLeftBtn.addEventListener('click', () => {
+          if (activeEditFileId) nudgeItemOrder('file', activeEditFileId, -1);
+        });
+      }
+      if (editOrderRightBtn) {
+        editOrderRightBtn.addEventListener('click', () => {
+          if (activeEditFileId) nudgeItemOrder('file', activeEditFileId, 1);
+        });
+      }
 
       const commitFileRename = () => {
         if (!activeEditFileId || !editNameInput) return;
@@ -13084,10 +13413,20 @@
         if (!nextName) return;
         const rec = pageFiles.find((f) => f.id === activeEditFileId);
         if (rec) {
+          const nameChanged = rec.name !== nextName;
           rec.name = nextName;
-          savePageFiles();
-          renderFolders();
-          showToast('Nome do arquivo atualizado.');
+          let moved = false;
+          if (editParentSelect) {
+            const nextParentId = editParentSelect.value || null;
+            if ((rec.parentId ?? null) !== nextParentId) {
+              moved = moveItemToParent('file', rec.id, nextParentId);
+            }
+          }
+          if (!moved) {
+            savePageFiles();
+            renderFolders();
+            if (nameChanged) showToast('Nome do arquivo atualizado.');
+          }
         }
         closeFileEditModal();
       };
@@ -16062,6 +16401,14 @@
         items: [
           'Adicionada opção "Arquivo" no menu lateral "+" para anexar imagens, PDFs e outros arquivos diretamente junto aos módulos, com visualização embutida (imagens e PDFs), download, renomeação e exclusão (botão direito).',
           'Arquivos anexados são salvos localmente em IndexedDB (sem estourar limite do localStorage) e incluídos automaticamente no backup e sincronia do Google Drive (pasta "Organizador Pessoal - Arquivos") e na exportação/importação .json.'
+        ]
+      },
+      {
+        number: 12,
+        dateTime: '28/12/2026 às 14:08',
+        items: [
+          'Adicionado arrastar e soltar em módulos e arquivos para trocar de ordem (laterais do item), mover para dentro de outro módulo (centro do módulo) ou subir de nível arrastando sobre o caminho superior (breadcrumb).',
+          'Adicionados seletor "Mover para" e botões de ordem (← / →) nos menus de edição (botão direito) de módulos e arquivos.'
         ]
       }
     ];
