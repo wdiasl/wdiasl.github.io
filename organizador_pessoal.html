@@ -9070,22 +9070,20 @@
           block.classList.add('dragging');
         }
         if (!started) return;
+        if (ev) ev.preventDefault();
         const { dx, dy } = tracker.getDelta(ev);
         let nextLeft = Math.max(0, Math.round(origLeft + dx));
         let nextTop = Math.max(0, Math.round(origTop + dy));
+        const bw = block.offsetWidth || 460;
+        const bh = block.offsetHeight || 420;
         if (typeof applyMagneticSnap === 'function') {
-          const snapped = applyMagneticSnap({
-            x: nextLeft,
-            y: nextTop,
-            w: block.offsetWidth || 460,
-            h: block.offsetHeight || 420
-          }, { excludeEl: block });
-          nextLeft = Math.max(0, Math.round(snapped.x));
-          nextTop = Math.max(0, Math.round(snapped.y));
+          const snapped = applyMagneticSnap(nextLeft, nextTop, bw, bh, null, block);
+          if (Number.isFinite(snapped.x)) nextLeft = Math.max(0, Math.round(snapped.x));
+          if (Number.isFinite(snapped.y)) nextTop = Math.max(0, Math.round(snapped.y));
         }
         block.style.left = `${nextLeft}px`;
         block.style.top = `${nextTop}px`;
-        ensureHorizontalCanvasSpace(nextLeft + (block.offsetWidth || 460), nextTop + (block.offsetHeight || 420));
+        ensureHorizontalCanvasSpace(nextLeft + bw, nextTop + bh);
         renderShapes();
       };
       const unbindScroll = tracker.bindScroll(() => onMove(null));
@@ -18381,6 +18379,13 @@
         items: [
           'Unificadas a barra de título e a barra de controles do leitor de PDF (Índice, Páginas, Zoom e botões de ação) em uma única barra superior minimalista, tanto na janela flutuante quanto no elemento fixado na página.',
           'Corrigido e aprimorado o arraste do PDF fixado como elemento da página: agora pode ser arrastado livremente para qualquer lugar da página clicando e segurando em qualquer parte (barra superior ou corpo do PDF), tal como uma forma, mantendo funcionamento completo após recarregar ou trocar de guia.'
+        ]
+      },
+      {
+        number: 16,
+        dateTime: '28/12/2026 às 20:07',
+        items: [
+          'Corrigido erro nos parâmetros do alinhamento magnético durante o arraste com o mouse do PDF fixado como elemento da página (agora arrasta normalmente com o mouse além das teclas direcionais).'
         ]
       }
     ];
