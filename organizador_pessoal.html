@@ -4865,12 +4865,30 @@
       window.addEventListener('pointerup', onUp);
     }
 
+    function blurUnrelatedTextFocus(keepInsideEl = null) {
+      const ae = document.activeElement;
+      if (!ae || ae === document.body) return;
+      if (keepInsideEl && (ae === keepInsideEl || (keepInsideEl.contains && keepInsideEl.contains(ae)))) return;
+      if (typeof ae.blur === 'function') ae.blur();
+      try {
+        const sel = window.getSelection();
+        if (sel && sel.rangeCount > 0) {
+          const anc = sel.getRangeAt(0).commonAncestorContainer;
+          const ancEl = anc && anc.nodeType === 1 ? anc : (anc && anc.parentElement);
+          if (!keepInsideEl || !ancEl || !keepInsideEl.contains(ancEl)) {
+            sel.removeAllRanges();
+          }
+        }
+      } catch (err) {}
+    }
+
     function selectEditorImage(imgEl) {
       if (selectedImageEl && selectedImageEl !== imgEl) {
         selectedImageEl.classList.remove('selected-editor-image');
       }
       selectedImageEl = imgEl || null;
       if (selectedImageEl) {
+        blurUnrelatedTextFocus();
         selectedImageEl.classList.add('selected-editor-image');
         renderImageOverlay();
       } else {
@@ -8261,6 +8279,7 @@
       } else {
         showToast('Forma inserida atrás do texto. Duplo clique para escrever dentro.');
       }
+      blurUnrelatedTextFocus();
     }
 
     function selectDomBlock(el) {
@@ -8269,6 +8288,7 @@
       }
       selectedDomBlock = el || null;
       if (selectedDomBlock) {
+        blurUnrelatedTextFocus(selectedDomBlock);
         selectedDomBlock.classList.add('dom-block-selected');
       }
     }
@@ -13632,6 +13652,7 @@
 
       // Conector dinâmico: se clicar perto de uma das extremidades, permite arrastar a ponta/origem
       if (hitShape.type === 'connector') {
+        blurUnrelatedTextFocus();
         const cGeom = computeConnectorGeometry(hitShape);
         if (cGeom) {
           const dFrom = Math.hypot(clickX - cGeom.p1.x, clickY - cGeom.p1.y);
@@ -13645,8 +13666,9 @@
         return;
       }
 
-      // Impede que o #page-editor (contenteditable) sequestre o arraste com seleção nativa de texto
+      // Impede que o #page-editor (contenteditable) sequestre o arraste ou mantenha foco preso em outro texto
       e.preventDefault();
+      blurUnrelatedTextFocus();
 
       // Arrastar em qualquer parte da forma (limiar de 4px para diferenciar clique de arraste)
       const tracker = createScrollAwareDragTracker(e);
@@ -13964,7 +13986,34 @@
         const dx = e.key === 'ArrowRight' ? step : (e.key === 'ArrowLeft' ? -step : 0);
         const dy = e.key === 'ArrowDown' ? step : (e.key === 'ArrowUp' ? -step : 0);
 
-        if (selectedShapeId && !isEditingTextNode && (!isTypingInField || ae === pageEditor)) {
+        if (typeof multiSelection !== 'undefined' && multiSelection.length > 1 && !isEditingTextNode && (!isTypingInField || ae === pageEditor)) {
+          e.preventDefault();
+          e.stopPropagation();
+          let movedShapes = false;
+          let movedDom = false;
+          multiSelection.forEach((it) => {
+            if (it.kind === 'shape') {
+              const sh = getCurrentShapes().find((s) => s.id === it.id);
+              if (sh && sh.type !== 'connector') {
+                sh.x = Math.max(0, (sh.x || 0) + dx);
+                sh.y = Math.max(0, (sh.y || 0) + dy);
+                ensureHorizontalCanvasSpace(sh.x + (sh.w || 0), sh.y + (sh.h || 0));
+                movedShapes = true;
+              }
+            } else if (it.el && it.el.isConnected) {
+              const curLeft = parseFloat(it.el.style.left) || it.el.offsetLeft || 0;
+              const curTop = parseFloat(it.el.style.top) || it.el.offsetTop || 0;
+              it.el.style.left = `${Math.max(0, Math.round(curLeft + dx))}px`;
+              it.el.style.top = `${Math.max(0, Math.round(curTop + dy))}px`;
+              movedDom = true;
+            }
+          });
+          if (movedShapes || getCurrentShapes().some((s) => s.type === 'connector')) renderShapes();
+          if (movedShapes) saveShapes();
+          if (movedDom) saveCurrentPageContent();
+          if (typeof renderMultiSelectionVisuals === 'function') renderMultiSelectionVisuals();
+          return;
+        } else if (selectedShapeId && !isEditingTextNode && (!isTypingInField || ae === pageEditor)) {
           const shape = getSelectedShapeObj();
           if (shape && shape.type !== 'connector') {
             e.preventDefault();
@@ -14910,6 +14959,14 @@
         dateTime: '27/12/2026 às 21:21',
         items: [
           'Corrigido o encaixe da função Conectar em formas de seta em linha: a conexão agora inicia/termina rente à linha/curva real da seta em vez de flutuar na borda invisível da caixa envolvente.'
+        ]
+      },
+      {
+        number: 5,
+        dateTime: '27/12/2026 às 21:30',
+        items: [
+          'Corrigido bug onde teclas direcionais e Delete paravam de funcionar ao selecionar formas, conectores, imagens ou blocos quando havia texto focado na página — agora o foco anterior é liberado imediatamente ao clicar no elemento.',
+          'Adicionado suporte às teclas direcionais para mover múltiplos elementos selecionados em conjunto.'
         ]
       }
     ];
