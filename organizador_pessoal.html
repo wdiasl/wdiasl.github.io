@@ -1674,6 +1674,15 @@
       display: none;
     }
 
+    .toggle-child-collapsed {
+      display: none !important;
+    }
+
+    .smart-toggle-item.toggle-drop-accept > .smart-toggle-body-wrap > .smart-toggle-body {
+      box-shadow: inset 0 0 0 2px rgba(59, 130, 246, 0.72), 0 0 0 3px rgba(59, 130, 246, 0.22), 0 12px 28px -10px rgba(37, 99, 235, 0.24) !important;
+      transition: box-shadow 140ms ease;
+    }
+
     .smart-toggle-body {
       margin: 0;
       min-width: 190px;
@@ -3223,6 +3232,9 @@
 
           <!-- Página em branco diretamente digitável (suporta texto formatado e imagens) -->
           <div id="page-editor" contenteditable="true" role="textbox" aria-multiline="true" aria-label="Área de texto da página" spellcheck="true" class="relative z-10 w-full flex-1 min-h-[70vh] bg-transparent border-0 text-base text-gray-800 dark:text-gray-100 leading-relaxed focus:outline-none p-0 pb-20"></div>
+
+          <!-- Camada de formas contidas dentro de toggles (acima do fundo dos toggles, abaixo das alças) -->
+          <div id="shapes-in-toggle-layer" class="absolute inset-0 z-[12] pointer-events-none overflow-visible"></div>
 
           <!-- Camada de controles da forma selecionada (alças de redimensionamento e barra rápida) -->
           <div id="shapes-overlay" class="absolute inset-0 z-20 pointer-events-none overflow-visible"></div>
@@ -4887,6 +4899,7 @@
     const workspaceScrollX = document.getElementById('workspace-scroll-x');
     const workspaceCanvas = document.getElementById('workspace-canvas');
     const shapesLayer = document.getElementById('shapes-layer');
+    const shapesInToggleLayer = document.getElementById('shapes-in-toggle-layer');
     const shapesOverlay = document.getElementById('shapes-overlay');
     const pageEditor = document.getElementById('page-editor');
     const createModal = document.getElementById('create-modal');
@@ -5369,7 +5382,8 @@
         pageEditor.innerHTML = snap.html;
         recalculateAllTablesInPage();
         if (typeof hydratePdfPageBlocks === 'function') hydratePdfPageBlocks(pageEditor);
-        renderShapes();
+        if (typeof syncAllTogglesChildrenVisibility === 'function') syncAllTogglesChildrenVisibility();
+        else renderShapes();
         syncCanvasWidthToContent();
         updateUndoRedoButtons();
       } finally {
@@ -5676,6 +5690,9 @@
         );
         imgEl.style.left = `${Math.round(snappedVis.x - cropOffsetX)}px`;
         imgEl.style.top = `${Math.round(snappedVis.y - cropOffsetY)}px`;
+        if (typeof findOpenToggleAtPoint === 'function') {
+          highlightHoveredToggleTarget(findOpenToggleAtPoint(snappedVis.x + vis0.w / 2, snappedVis.y + vis0.h / 2, imgEl));
+        }
         ensureHorizontalCanvasSpace(snappedVis.x + vis0.w, snappedVis.y + vis0.h);
         if (getCurrentShapes().some((s) => s.type === 'connector')) renderShapes();
         renderImageOverlay();
@@ -5685,7 +5702,9 @@
         window.removeEventListener('pointermove', onMove);
         window.removeEventListener('pointerup', onUp);
         clearSnapGuides();
+        if (typeof clearToggleDropHighlights === 'function') clearToggleDropHighlights();
         if (moved) {
+          if (typeof syncElementToggleMembership === 'function') syncElementToggleMembership('dom', imgEl);
           saveCurrentPageContent();
           renderImageOverlay();
         }
@@ -5737,6 +5756,21 @@
       }
       if (el.classList && el.classList.contains('smart-toggle-item')) {
         restoreToggleCollapsePush(el);
+        const delTid = el.getAttribute('data-toggle-id');
+        if (delTid) {
+          pageEditor.querySelectorAll(`[data-in-toggle="${delTid}"]`).forEach((child) => {
+            child.removeAttribute('data-in-toggle');
+            child.classList.remove('toggle-child-collapsed');
+          });
+          let detachedShape = false;
+          getCurrentShapes().forEach((sh) => {
+            if (sh && sh.inToggleId === delTid) {
+              delete sh.inToggleId;
+              detachedShape = true;
+            }
+          });
+          if (detachedShape) saveShapes();
+        }
       }
       const connId = el.getAttribute('data-conn-id');
       if (connId) {
@@ -9083,6 +9117,9 @@
         }
         block.style.left = `${nextLeft}px`;
         block.style.top = `${nextTop}px`;
+        if (typeof findOpenToggleAtPoint === 'function') {
+          highlightHoveredToggleTarget(findOpenToggleAtPoint(nextLeft + bw / 2, nextTop + bh / 2, block));
+        }
         ensureHorizontalCanvasSpace(nextLeft + bw, nextTop + bh);
         renderShapes();
       };
@@ -9092,9 +9129,11 @@
         window.removeEventListener('pointermove', onMove);
         window.removeEventListener('pointerup', onUp);
         window.removeEventListener('pointercancel', onUp);
+        if (typeof clearToggleDropHighlights === 'function') clearToggleDropHighlights();
         if (!started) return;
         block.classList.remove('dragging');
         if (typeof clearSnapGuides === 'function') clearSnapGuides();
+        if (typeof syncElementToggleMembership === 'function') syncElementToggleMembership('dom', block);
         block.classList.remove('element-drop-settle');
         void block.offsetWidth;
         block.classList.add('element-drop-settle');
@@ -10679,7 +10718,8 @@
       ensureToggleResizeHandles(pageEditor);
       recalculateAllTablesInPage();
       if (typeof hydratePdfPageBlocks === 'function') hydratePdfPageBlocks(pageEditor);
-      renderShapes();
+      if (typeof syncAllTogglesChildrenVisibility === 'function') syncAllTogglesChildrenVisibility();
+      else renderShapes();
       syncCanvasWidthToContent();
       updateFormatToolbarState();
       if (getPageUndoState(activeKey).stack.length === 0) {
@@ -12359,8 +12399,9 @@
         }
 
         // Atualiza SVG e controles do conector diretamente no DOM sem limpar guias magnéticas ou editores
-        if (shapesLayer) {
-          const existingEl = shapesLayer.querySelector(`[data-connector-id="${shape.id}"]`);
+        if (shapesLayer || shapesInToggleLayer) {
+          const existingEl = (shapesLayer && shapesLayer.querySelector(`[data-connector-id="${shape.id}"]`))
+            || (shapesInToggleLayer && shapesInToggleLayer.querySelector(`[data-connector-id="${shape.id}"]`));
           const rendered = renderConnectorElement(shape, true);
           if (existingEl && rendered) {
             existingEl.innerHTML = rendered.svgMarkup;
@@ -12760,6 +12801,9 @@
         const { dx, dy } = tracker.getDelta(ev);
         shape.x = Math.max(0, Math.round(origX + dx));
         shape.y = Math.max(0, Math.round(origY + dy));
+        if (typeof findOpenToggleAtPoint === 'function') {
+          highlightHoveredToggleTarget(findOpenToggleAtPoint(shape.x + (shape.w || 0) / 2, shape.y + (shape.h || 0) / 2, null));
+        }
         ensureHorizontalCanvasSpace(shape.x + (shape.w || 0));
         renderShapes();
       };
@@ -12769,7 +12813,10 @@
         window.removeEventListener('pointermove', onMove);
         window.removeEventListener('pointerup', onUp);
         unbindScroll();
+        if (typeof clearToggleDropHighlights === 'function') clearToggleDropHighlights();
+        if (typeof syncElementToggleMembership === 'function') syncElementToggleMembership('shape', shape);
         saveShapes();
+        saveCurrentPageContent();
       };
 
       window.addEventListener('pointermove', onMove);
@@ -12955,6 +13002,7 @@
     function renderShapes() {
       const shapes = getCurrentShapes();
       shapesLayer.innerHTML = '';
+      if (shapesInToggleLayer) shapesInToggleLayer.innerHTML = '';
       shapesOverlay.innerHTML = '';
 
       const activeConnIds = new Set();
@@ -12968,9 +13016,13 @@
       // Primeiro renderiza conectores dinâmicos para ficarem atrás das formas
       shapes.forEach((shape) => {
         if (shape.type !== 'connector') return;
+        if (typeof isShapeHiddenByToggle === 'function' && isShapeHiddenByToggle(shape)) return;
         const rendered = renderConnectorElement(shape);
         if (!rendered) return;
-        shapesLayer.appendChild(rendered.el);
+        const connTargetLayer = (shapesInToggleLayer && typeof isConnectorInsideAnyToggle === 'function' && isConnectorInsideAnyToggle(shape))
+          ? shapesInToggleLayer
+          : shapesLayer;
+        connTargetLayer.appendChild(rendered.el);
 
         if (shape.id === selectedShapeId) {
           const toolbar = document.createElement('div');
@@ -13022,6 +13074,7 @@
 
       shapes.forEach((shape) => {
         if (shape.type === 'connector') return;
+        if (typeof isShapeHiddenByToggle === 'function' && isShapeHiddenByToggle(shape)) return;
         const p = normalizeShapeProps(shape);
         const box = document.createElement('div');
         box.className = 'shape-box';
@@ -13049,7 +13102,8 @@
           }
         }
 
-        shapesLayer.appendChild(box);
+        const shapeTargetLayer = (shapesInToggleLayer && shape.inToggleId) ? shapesInToggleLayer : shapesLayer;
+        shapeTargetLayer.appendChild(box);
 
         if (shape.id === selectedShapeId) {
           const overlay = document.createElement('div');
@@ -13194,7 +13248,8 @@
           styleBtn.addEventListener('click', (e) => {
             e.stopPropagation();
             if (shape.type === 'checkbox') {
-              const checkboxEl = shapesLayer.querySelector(`[data-shape-checkbox-id="${shape.id}"]`);
+              const checkboxEl = shapesLayer.querySelector(`[data-shape-checkbox-id="${shape.id}"]`)
+                || (shapesInToggleLayer && shapesInToggleLayer.querySelector(`[data-shape-checkbox-id="${shape.id}"]`));
               if (checkboxEl) openListStylePopover(styleBtn, checkboxEl, 'todo');
             } else {
               openShapeStylePopover(styleBtn, shape);
@@ -13615,6 +13670,9 @@
         );
         tbEl.style.left = `${snapped.x}px`;
         tbEl.style.top = `${snapped.y}px`;
+        if (typeof findOpenToggleAtPoint === 'function') {
+          highlightHoveredToggleTarget(findOpenToggleAtPoint(snapped.x + (tbEl.offsetWidth || 200) / 2, snapped.y + (tbEl.offsetHeight || 60) / 2, tbEl));
+        }
         syncTextBoxActionsPosition(tbEl);
         ensureHorizontalCanvasSpace(snapped.x + (tbEl.offsetWidth || 200));
         if (getCurrentShapes().some((s) => s.type === 'connector')) renderShapes();
@@ -13627,6 +13685,8 @@
         window.removeEventListener('pointerup', onUp);
         unbindScroll();
         clearSnapGuides();
+        if (typeof clearToggleDropHighlights === 'function') clearToggleDropHighlights();
+        if (typeof syncElementToggleMembership === 'function') syncElementToggleMembership('dom', tbEl);
         syncTextBoxActionsPosition(tbEl);
         saveCurrentPageContent();
       };
@@ -14409,6 +14469,9 @@
         );
         tableEl.style.left = `${snapped.x}px`;
         tableEl.style.top = `${snapped.y}px`;
+        if (typeof findOpenToggleAtPoint === 'function') {
+          highlightHoveredToggleTarget(findOpenToggleAtPoint(snapped.x + (tableEl.offsetWidth || 300) / 2, snapped.y + (tableEl.offsetHeight || 160) / 2, tableEl));
+        }
         ensureHorizontalCanvasSpace(snapped.x + (tableEl.offsetWidth || 300));
         if (getCurrentShapes().some((s) => s.type === 'connector')) renderShapes();
       };
@@ -14420,6 +14483,8 @@
         window.removeEventListener('pointerup', onUp);
         unbindScroll();
         clearSnapGuides();
+        if (typeof clearToggleDropHighlights === 'function') clearToggleDropHighlights();
+        if (typeof syncElementToggleMembership === 'function') syncElementToggleMembership('dom', tableEl);
         saveCurrentPageContent();
       };
 
@@ -14739,9 +14804,14 @@
       const candidates = [];
       const seenKeys = new Set();
 
-      // Elementos DOM abaixo
-      pageEditor.querySelectorAll('.smart-toggle-item[data-free-pos="true"], .smart-table-block, .text-box-block, .free-text-block, img').forEach((el) => {
+      const currentToggleId = toggleItem.getAttribute('data-toggle-id');
+
+      // Elementos DOM abaixo (ignora elementos que estão contidos dentro deste toggle ou de sub-toggles dele)
+      pageEditor.querySelectorAll('.smart-toggle-item[data-free-pos="true"], .smart-table-block, .text-box-block, .free-text-block, .pdf-page-block, img').forEach((el) => {
         if (el === toggleItem || toggleItem.contains(el) || el.contains(toggleItem)) return;
+        const elInToggle = el.getAttribute('data-in-toggle');
+        if (elInToggle && currentToggleId && typeof isToggleDescendantOf === 'function' && isToggleDescendantOf(elInToggle, currentToggleId)) return;
+        if (el.classList.contains('toggle-child-collapsed')) return;
         if (el.tagName === 'IMG' && el.style.position !== 'absolute') return;
         const r = el.getBoundingClientRect();
         if (r.width === 0 && r.height === 0) return;
@@ -14769,9 +14839,11 @@
         });
       });
 
-      // Formas geométricas abaixo
+      // Formas geométricas abaixo (ignora formas contidas dentro deste toggle ou sub-toggles)
       shapes.forEach((shape) => {
         if (shape.type === 'connector') return;
+        if (shape.inToggleId && currentToggleId && typeof isToggleDescendantOf === 'function' && isToggleDescendantOf(shape.inToggleId, currentToggleId)) return;
+        if (typeof isShapeHiddenByToggle === 'function' && isShapeHiddenByToggle(shape)) return;
         const mapKey = `shape:${shape.id}`;
         const prevDy = prevMap.has(mapKey) ? prevMap.get(mapKey) : 0;
         const sLeft = shape.x || 0;
@@ -14892,11 +14964,353 @@
       syncTogglePushLayout(toggleItem, { animate, forceClosed: false });
     }
 
+    // ==========================================
+    // Contenção de elementos dentro de Toggles (caixas, formas, tabelas, PDFs, imagens e sub-toggles)
+    // ==========================================
+
+    function getToggleById(toggleId) {
+      if (!toggleId || !pageEditor) return null;
+      return pageEditor.querySelector(`.smart-toggle-item[data-toggle-id="${toggleId}"]`);
+    }
+
+    function getToggleNestingDepth(toggleId) {
+      let depth = 0;
+      let curId = toggleId;
+      const visited = new Set();
+      while (curId && !visited.has(curId)) {
+        visited.add(curId);
+        const tg = getToggleById(curId);
+        if (!tg) break;
+        const parentId = tg.getAttribute('data-in-toggle');
+        if (!parentId) break;
+        depth += 1;
+        curId = parentId;
+      }
+      return depth;
+    }
+
+    function isToggleDescendantOf(childToggleId, ancestorToggleId) {
+      if (!childToggleId || !ancestorToggleId) return false;
+      if (childToggleId === ancestorToggleId) return true;
+      let curId = childToggleId;
+      const visited = new Set();
+      while (curId && !visited.has(curId)) {
+        visited.add(curId);
+        const tg = getToggleById(curId);
+        if (!tg) break;
+        const parentId = tg.getAttribute('data-in-toggle');
+        if (!parentId) break;
+        if (parentId === ancestorToggleId) return true;
+        curId = parentId;
+      }
+      return false;
+    }
+
+    function isToggleOrAncestorCollapsed(toggleId) {
+      if (!toggleId) return false;
+      let curId = toggleId;
+      const visited = new Set();
+      while (curId && !visited.has(curId)) {
+        visited.add(curId);
+        const tg = getToggleById(curId);
+        if (!tg) return false;
+        if (tg.getAttribute('data-open') === 'false') return true;
+        curId = tg.getAttribute('data-in-toggle');
+      }
+      return false;
+    }
+
+    function isDomElementHiddenByToggle(el) {
+      if (!el || !el.getAttribute) return false;
+      const tid = el.getAttribute('data-in-toggle');
+      if (!tid) return false;
+      return isToggleOrAncestorCollapsed(tid);
+    }
+
+    function isShapeHiddenByToggle(shape) {
+      if (!shape) return false;
+      if (shape.type === 'connector') {
+        const shapes = getCurrentShapes();
+        const isRefHidden = (ref) => {
+          if (!ref) return false;
+          if (ref.kind === 'shape') {
+            const target = shapes.find((s) => s.id === ref.id);
+            return target ? isShapeHiddenByToggle(target) : false;
+          }
+          if (ref.kind === 'dom' && pageEditor) {
+            const targetEl = pageEditor.querySelector(`[data-conn-id="${ref.id}"]`);
+            return targetEl ? (targetEl.classList.contains('toggle-child-collapsed') || isDomElementHiddenByToggle(targetEl)) : false;
+          }
+          return false;
+        };
+        return isRefHidden(shape.fromRef) || isRefHidden(shape.toRef);
+      }
+      if (!shape.inToggleId) return false;
+      const tg = getToggleById(shape.inToggleId);
+      if (!tg) {
+        delete shape.inToggleId;
+        return false;
+      }
+      return isToggleOrAncestorCollapsed(shape.inToggleId);
+    }
+
+    function isConnectorInsideAnyToggle(shape) {
+      if (!shape || shape.type !== 'connector') return false;
+      const shapes = getCurrentShapes();
+      const isRefInToggle = (ref) => {
+        if (!ref) return false;
+        if (ref.kind === 'shape') {
+          const target = shapes.find((s) => s.id === ref.id);
+          return Boolean(target && target.inToggleId);
+        }
+        if (ref.kind === 'dom' && pageEditor) {
+          const targetEl = pageEditor.querySelector(`[data-conn-id="${ref.id}"]`);
+          return Boolean(targetEl && targetEl.getAttribute('data-in-toggle'));
+        }
+        return false;
+      };
+      return isRefInToggle(shape.fromRef) || isRefInToggle(shape.toRef);
+    }
+
+    function getElementCanvasRectForToggle(kind, target) {
+      if (kind === 'shape' && target) {
+        const x = Number(target.x) || 0;
+        const y = Number(target.y) || 0;
+        const w = Number(target.w) || 0;
+        const h = Number(target.h) || 0;
+        return { x, y, w, h, cx: x + w / 2, cy: y + h / 2 };
+      }
+      if (kind === 'dom' && target && workspaceCanvas) {
+        const z = typeof getPageZoom === 'function' ? getPageZoom() : 1;
+        const cr = workspaceCanvas.getBoundingClientRect();
+        const r = target.getBoundingClientRect();
+        const x = (r.left - cr.left) / z;
+        const y = (r.top - cr.top) / z;
+        const w = r.width / z;
+        const h = r.height / z;
+        return { x, y, w, h, cx: x + w / 2, cy: y + h / 2 };
+      }
+      return null;
+    }
+
+    function findOpenToggleAtPoint(canvasX, canvasY, excludeEl = null) {
+      if (!pageEditor || !workspaceCanvas) return null;
+      const z = typeof getPageZoom === 'function' ? getPageZoom() : 1;
+      const cr = workspaceCanvas.getBoundingClientRect();
+      const excludeTid = (excludeEl && excludeEl.classList && excludeEl.classList.contains('smart-toggle-item'))
+        ? excludeEl.getAttribute('data-toggle-id')
+        : null;
+
+      let best = null;
+      let bestDepth = -1;
+      let bestArea = Infinity;
+
+      pageEditor.querySelectorAll('.smart-toggle-item').forEach((tg) => {
+        if (tg === excludeEl) return;
+        if (tg.getAttribute('data-open') === 'false') return;
+        if (tg.classList.contains('toggle-child-collapsed') || isDomElementHiddenByToggle(tg)) return;
+        const tid = ensureToggleId(tg);
+        if (excludeTid && isToggleDescendantOf(tid, excludeTid)) return;
+
+        const bodyWrap = tg.querySelector('.smart-toggle-body-wrap') || tg.querySelector('.smart-toggle-body');
+        if (!bodyWrap) return;
+        const br = bodyWrap.getBoundingClientRect();
+        if (br.width < 10 || br.height < 10) return;
+
+        const left = (br.left - cr.left) / z - 4;
+        const top = (br.top - cr.top) / z - 4;
+        const right = (br.right - cr.left) / z + 4;
+        const bottom = (br.bottom - cr.top) / z + 4;
+
+        if (canvasX >= left && canvasX <= right && canvasY >= top && canvasY <= bottom) {
+          const depth = getToggleNestingDepth(tid);
+          const area = (right - left) * (bottom - top);
+          if (depth > bestDepth || (depth === bestDepth && area <= bestArea)) {
+            best = tg;
+            bestDepth = depth;
+            bestArea = area;
+          }
+        }
+      });
+
+      return best;
+    }
+
+    let currentHighlightedDropToggle = null;
+    function clearToggleDropHighlights() {
+      if (currentHighlightedDropToggle) {
+        currentHighlightedDropToggle.classList.remove('toggle-drop-accept');
+        currentHighlightedDropToggle = null;
+      }
+      if (pageEditor) {
+        pageEditor.querySelectorAll('.smart-toggle-item.toggle-drop-accept').forEach((el) => {
+          el.classList.remove('toggle-drop-accept');
+        });
+      }
+    }
+
+    function highlightHoveredToggleTarget(toggleEl) {
+      if (currentHighlightedDropToggle === toggleEl) return;
+      if (currentHighlightedDropToggle) {
+        currentHighlightedDropToggle.classList.remove('toggle-drop-accept');
+      }
+      currentHighlightedDropToggle = toggleEl || null;
+      if (currentHighlightedDropToggle) {
+        currentHighlightedDropToggle.classList.add('toggle-drop-accept');
+      }
+    }
+
+    function expandToggleBodyToFit(toggleItem, rect) {
+      if (!toggleItem || !rect || !workspaceCanvas) return;
+      const body = toggleItem.querySelector('.smart-toggle-body');
+      if (!body) return;
+      const z = typeof getPageZoom === 'function' ? getPageZoom() : 1;
+      const cr = workspaceCanvas.getBoundingClientRect();
+      const br = body.getBoundingClientRect();
+      const bodyLeft = (br.left - cr.left) / z;
+      const bodyTop = (br.top - cr.top) / z;
+      const bodyW = br.width / z;
+      const bodyH = br.height / z;
+
+      const neededH = Math.ceil((rect.y + rect.h) - bodyTop + 16);
+      const neededW = Math.ceil((rect.x + rect.w) - bodyLeft + 16);
+      let changed = false;
+
+      if (neededH > bodyH + 2) {
+        body.style.minHeight = `${Math.max(46, neededH)}px`;
+        body.style.height = 'auto';
+        changed = true;
+      }
+      if (neededW > bodyW + 2) {
+        body.style.width = `${Math.max(190, neededW)}px`;
+        changed = true;
+      }
+      if (changed) {
+        syncTogglePushLayout(toggleItem, { animate: false });
+      }
+    }
+
+    function syncElementToggleMembership(kind, target) {
+      if (!target) return;
+      const rect = getElementCanvasRectForToggle(kind, target);
+      if (!rect) return;
+      const targetToggle = findOpenToggleAtPoint(rect.cx, rect.cy, kind === 'dom' ? target : null);
+      if (targetToggle) {
+        const tid = ensureToggleId(targetToggle);
+        if (kind === 'dom') {
+          target.setAttribute('data-in-toggle', tid);
+        } else {
+          target.inToggleId = tid;
+        }
+        expandToggleBodyToFit(targetToggle, rect);
+      } else {
+        if (kind === 'dom') {
+          target.removeAttribute('data-in-toggle');
+          target.classList.remove('toggle-child-collapsed');
+          if (!target.classList.contains('pdf-page-block') && target.tagName !== 'IMG') {
+            target.style.zIndex = '';
+          }
+        } else {
+          delete target.inToggleId;
+        }
+      }
+      syncAllTogglesChildrenVisibility();
+    }
+
+    function collectToggleContainedItems(toggleId, out = { doms: [], shapes: [] }, visited = new Set()) {
+      if (!toggleId || visited.has(toggleId)) return out;
+      visited.add(toggleId);
+      if (pageEditor) {
+        pageEditor.querySelectorAll(`[data-in-toggle="${toggleId}"]`).forEach((el) => {
+          out.doms.push(el);
+          if (el.classList && el.classList.contains('smart-toggle-item')) {
+            const childTid = el.getAttribute('data-toggle-id');
+            if (childTid) collectToggleContainedItems(childTid, out, visited);
+          }
+        });
+      }
+      const shapes = getCurrentShapes();
+      shapes.forEach((sh) => {
+        if (sh && sh.type !== 'connector' && sh.inToggleId === toggleId) {
+          out.shapes.push(sh);
+        }
+      });
+      return out;
+    }
+
+    function shiftToggleContainedItems(toggleId, dx, dy, skipDoms = null, skipShapeIds = null) {
+      const res = { movedDom: false, movedShapes: false };
+      if (!toggleId || (!dx && !dy)) return res;
+      const { doms, shapes } = collectToggleContainedItems(toggleId);
+      doms.forEach((el) => {
+        if (!el || !el.isConnected) return;
+        if (skipDoms && skipDoms.has(el)) return;
+        const curL = parseFloat(el.style.left) || el.offsetLeft || 0;
+        const curT = parseFloat(el.style.top) || el.offsetTop || 0;
+        const nextL = Math.max(0, Math.round(curL + dx));
+        const nextT = Math.max(0, Math.round(curT + dy));
+        el.style.left = `${nextL}px`;
+        el.style.top = `${nextT}px`;
+        if (el.classList && el.classList.contains('text-box-block') && typeof syncTextBoxActionsPosition === 'function') {
+          syncTextBoxActionsPosition(el);
+        }
+        if (el === selectedImageEl && typeof renderImageOverlay === 'function') {
+          renderImageOverlay();
+        }
+        res.movedDom = true;
+      });
+      shapes.forEach((sh) => {
+        if (skipShapeIds && skipShapeIds.has(sh.id)) return;
+        sh.x = Math.max(0, Math.round((sh.x || 0) + dx));
+        sh.y = Math.max(0, Math.round((sh.y || 0) + dy));
+        res.movedShapes = true;
+      });
+      return res;
+    }
+
+    function syncAllTogglesChildrenVisibility() {
+      if (!pageEditor) return;
+      pageEditor.querySelectorAll('[data-in-toggle]').forEach((el) => {
+        const tid = el.getAttribute('data-in-toggle');
+        const parentTg = getToggleById(tid);
+        if (!parentTg) {
+          el.removeAttribute('data-in-toggle');
+          el.classList.remove('toggle-child-collapsed');
+          return;
+        }
+        const hidden = isToggleOrAncestorCollapsed(tid);
+        if (hidden) {
+          el.classList.add('toggle-child-collapsed');
+          if (selectedDomBlock === el) selectDomBlock(null);
+          if (selectedImageEl === el) selectEditorImage(null);
+        } else {
+          el.classList.remove('toggle-child-collapsed');
+          const depth = getToggleNestingDepth(tid) + 1;
+          el.style.zIndex = String(12 + depth * 4);
+        }
+      });
+
+      if (selectedShapeId) {
+        const selShape = getSelectedShapeObj();
+        if (selShape && isShapeHiddenByToggle(selShape)) {
+          selectedShapeId = null;
+          editingShapeTextId = null;
+          closeShapeStylePopover();
+        }
+      }
+
+      if (typeof renderShapes === 'function') {
+        renderShapes();
+      }
+    }
+
     function toggleSmartToggleOpen(toggleItem) {
       if (!toggleItem) return;
+      ensureToggleId(toggleItem);
       const isOpen = toggleItem.getAttribute('data-open') !== 'false';
       const nextOpen = !isOpen;
       MotionEngine.animateToggle(toggleItem, nextOpen, (shouldAnimateShift) => {
+        syncAllTogglesChildrenVisibility();
         syncTogglePushLayout(toggleItem, { animate: shouldAnimateShift, forceClosed: !nextOpen });
       });
       saveCurrentPageContent();
@@ -16517,6 +16931,7 @@
       for (let i = shapes.length - 1; i >= 0; i--) {
         const s = shapes[i];
         if (s.type === 'connector') continue;
+        if (typeof isShapeHiddenByToggle === 'function' && isShapeHiddenByToggle(s)) continue;
         const rot = Number(s.rotation) || 0;
         if (!rot) {
           if (clickX >= s.x && clickX <= s.x + s.w && clickY >= s.y && clickY <= s.y + s.h) {
@@ -16539,6 +16954,7 @@
       for (let i = shapes.length - 1; i >= 0; i--) {
         const s = shapes[i];
         if (s.type !== 'connector') continue;
+        if (typeof isShapeHiddenByToggle === 'function' && isShapeHiddenByToggle(s)) continue;
         const geom = computeConnectorGeometry(s);
         if (!geom) continue;
         if (distToCubicBezier(clickX, clickY, geom) <= 12) {
@@ -16650,7 +17066,16 @@
 
       // Toggle: clicar em qualquer lugar (quando não está editando o texto) seleciona e arrasta
       const clickedToggleItem = e.target.closest ? e.target.closest('.smart-toggle-item') : null;
-      if (clickedToggleItem && !e.target.closest('.smart-toggle-arrow')) {
+      let shapeInsideToggleHit = false;
+      if (clickedToggleItem && !e.target.closest('.smart-toggle-arrow') && getCurrentShapes().length > 0) {
+        const zCheck = typeof getPageZoom === 'function' ? getPageZoom() : 1;
+        const crCheck = workspaceCanvas.getBoundingClientRect();
+        const hitSh = findShapeAtPoint((e.clientX - crCheck.left) / zCheck, (e.clientY - crCheck.top) / zCheck);
+        if (hitSh && (hitSh.inToggleId || (hitSh.type === 'connector' && typeof isConnectorInsideAnyToggle === 'function' && isConnectorInsideAnyToggle(hitSh)))) {
+          shapeInsideToggleHit = true;
+        }
+      }
+      if (clickedToggleItem && !shapeInsideToggleHit && !e.target.closest('.smart-toggle-arrow')) {
         if (selectedShapeId) {
           selectedShapeId = null;
           closeShapeStylePopover();
@@ -16676,7 +17101,11 @@
         const origTop = (clickedToggleItem.getAttribute('data-free-pos') === 'true' && clickedToggleItem.parentElement === pageEditor)
           ? (parseFloat(clickedToggleItem.style.top) || 0)
           : ((itemRect.top - canvasRect.top) / z);
+        let lastLeft = origLeft;
+        let lastTop = origTop;
         let moved = false;
+        let movedContainedShapes = false;
+        const draggedToggleId = ensureToggleId(clickedToggleItem);
 
         // Previne foco automático no clique simples para que duplo clique entre em edição
         e.preventDefault();
@@ -16706,10 +17135,21 @@
             null,
             clickedToggleItem
           );
+          const stepDx = snapped.x - lastLeft;
+          const stepDy = snapped.y - lastTop;
+          lastLeft = snapped.x;
+          lastTop = snapped.y;
           clickedToggleItem.style.left = `${snapped.x}px`;
           clickedToggleItem.style.top = `${snapped.y}px`;
+          if ((stepDx || stepDy) && typeof shiftToggleContainedItems === 'function') {
+            const shifted = shiftToggleContainedItems(draggedToggleId, stepDx, stepDy);
+            if (shifted.movedShapes) movedContainedShapes = true;
+          }
+          if (typeof findOpenToggleAtPoint === 'function') {
+            highlightHoveredToggleTarget(findOpenToggleAtPoint(snapped.x + itemW / 2, snapped.y + itemH / 2, clickedToggleItem));
+          }
           ensureHorizontalCanvasSpace(snapped.x + itemW, snapped.y + itemH);
-          if (getCurrentShapes().some((s) => s.type === 'connector')) renderShapes();
+          if (movedContainedShapes || getCurrentShapes().some((s) => s.type === 'connector')) renderShapes();
         };
         const unbindScroll = tracker.bindScroll(() => onMove(null));
 
@@ -16718,9 +17158,12 @@
           window.removeEventListener('pointerup', onUp);
           unbindScroll();
           clearSnapGuides();
+          if (typeof clearToggleDropHighlights === 'function') clearToggleDropHighlights();
           if (moved) {
             clickedToggleItem.classList.remove('dragging');
+            if (typeof syncElementToggleMembership === 'function') syncElementToggleMembership('dom', clickedToggleItem);
             selectDomBlock(clickedToggleItem);
+            if (movedContainedShapes) saveShapes();
             saveCurrentPageContent();
           }
         };
@@ -16752,7 +17195,7 @@
         e.target.closest('.title-banner-block') ||
         e.target.closest('.smart-table-block') ||
         e.target.closest('.free-text-block') ||
-        e.target.closest('.smart-toggle-item') ||
+        (e.target.closest('.smart-toggle-item') && !shapeInsideToggleHit) ||
         e.target.closest('.pdf-page-block')
       ) {
         const domEl = e.target.closest('.smart-table-block, .text-box-block, .free-text-block, .smart-toggle-item, .pdf-page-block');
@@ -16870,6 +17313,17 @@
       }
       const toggleEditable = e.target.closest ? e.target.closest('.smart-toggle-title, .smart-toggle-body') : null;
       if (toggleEditable) {
+        if (toggleEditable.classList.contains('smart-toggle-body') && getCurrentShapes().length > 0) {
+          const zDblTg = typeof getPageZoom === 'function' ? getPageZoom() : 1;
+          const crDblTg = workspaceCanvas.getBoundingClientRect();
+          const hitShTg = findShapeAtPoint((e.clientX - crDblTg.left) / zDblTg, (e.clientY - crDblTg.top) / zDblTg);
+          if (hitShTg && hitShTg.inToggleId && hitShTg.type !== 'arrow' && hitShTg.type !== 'checkbox' && hitShTg.type !== 'connector') {
+            e.preventDefault();
+            e.stopPropagation();
+            enterShapeTextEdit(hitShTg);
+            return;
+          }
+        }
         e.preventDefault();
         e.stopPropagation();
         placeCaretInElement(toggleEditable, true);
@@ -17155,6 +17609,13 @@
             const nextTop = Math.max(0, Math.round(curTop + dy));
             el.style.left = `${nextLeft}px`;
             el.style.top = `${nextTop}px`;
+            if (el.classList && el.classList.contains('smart-toggle-item') && typeof shiftToggleContainedItems === 'function') {
+              const tid = el.getAttribute('data-toggle-id');
+              if (tid) {
+                const shifted = shiftToggleContainedItems(tid, nextLeft - curLeft, nextTop - curTop, multiSelectedDomBlocks, multiSelectedShapeIds);
+                if (shifted.movedShapes) movedShapes = true;
+              }
+            }
             ensureHorizontalCanvasSpace(nextLeft + (el.offsetWidth || 200), nextTop + (el.offsetHeight || 100));
             if (el.classList && el.classList.contains('text-box-block') && typeof syncTextBoxActionsPosition === 'function') {
               syncTextBoxActionsPosition(el);
@@ -17187,8 +17648,17 @@
           const nextTop = Math.max(0, Math.round(curTop + dy));
           selectedDomBlock.style.left = `${nextLeft}px`;
           selectedDomBlock.style.top = `${nextTop}px`;
+          let shiftedShapes = false;
+          if (selectedDomBlock.classList && selectedDomBlock.classList.contains('smart-toggle-item') && typeof shiftToggleContainedItems === 'function') {
+            const tid = selectedDomBlock.getAttribute('data-toggle-id');
+            if (tid) {
+              const shifted = shiftToggleContainedItems(tid, nextLeft - curLeft, nextTop - curTop);
+              shiftedShapes = shifted.movedShapes;
+            }
+          }
           ensureHorizontalCanvasSpace(nextLeft + (selectedDomBlock.offsetWidth || 200), nextTop + (selectedDomBlock.offsetHeight || 100));
-          if (getCurrentShapes().some((s) => s.type === 'connector')) renderShapes();
+          if (shiftedShapes || getCurrentShapes().some((s) => s.type === 'connector')) renderShapes();
+          if (shiftedShapes) saveShapes();
           saveCurrentPageContent();
           return;
         } else if (selectedImageEl && selectedImageEl.isConnected && !isEditingTextNode && (!isTypingInField || ae === pageEditor)) {
@@ -18387,6 +18857,14 @@
         items: [
           'Corrigido erro nos parâmetros do alinhamento magnético durante o arraste com o mouse do PDF fixado como elemento da página (agora arrasta normalmente com o mouse além das teclas direcionais).'
         ]
+      },
+      {
+        number: 17,
+        dateTime: '28/12/2026 às 20:19',
+        items: [
+          'Qualquer elemento da página (caixas de texto, formas geométricas, tabelas, PDFs fixados, imagens e até outros toggles aninhados) agora pode ser colocado dentro de um Toggle apenas arrastando-o para dentro da área de conteúdo (com destaque visual de encaixe e ajuste automático de tamanho).',
+          'Ao recolher um Toggle, todos os elementos contidos dentro dele (inclusive sub-toggles e conexões ligadas a eles) se recolhem juntos e reaparecem ao expandir; mover o Toggle pelo mouse ou teclas direcionais também desloca todos os elementos internos em conjunto.'
+        ]
       }
     ];
 
@@ -19404,6 +19882,10 @@
         window.removeEventListener('pointermove', onMove);
         window.removeEventListener('pointerup', onUp);
         if (moved) {
+          if (typeof syncElementToggleMembership === 'function') {
+            shapeOrigs.forEach(({ sh }) => syncElementToggleMembership('shape', sh));
+            domOrigs.forEach(({ el }) => syncElementToggleMembership('dom', el));
+          }
           saveShapes();
           saveCurrentPageContent();
         }
