@@ -5364,8 +5364,176 @@
       }, 120);
     }
 
+    function getCaretCharOffset(rootEl) {
+      if (!rootEl) return null;
+      const sel = window.getSelection();
+      if (!sel || sel.rangeCount === 0) return null;
+      const range = sel.getRangeAt(0);
+      if (!rootEl.contains(range.endContainer)) return null;
+      try {
+        const pre = document.createRange();
+        pre.selectNodeContents(rootEl);
+        pre.setEnd(range.endContainer, range.endOffset);
+        return pre.toString().length;
+      } catch (err) {
+        return null;
+      }
+    }
+
+    function setCaretCharOffset(rootEl, charOffset) {
+      if (!rootEl) return;
+      rootEl.focus({ preventScroll: true });
+      const sel = window.getSelection();
+      if (!sel) return;
+      if (charOffset === null || !Number.isFinite(charOffset)) {
+        placeCaretInElement(rootEl, true);
+        return;
+      }
+      const walker = document.createTreeWalker(rootEl, NodeFilter.SHOW_TEXT, null);
+      let remaining = Math.max(0, charOffset);
+      let lastText = null;
+      let node = walker.nextNode();
+      while (node) {
+        lastText = node;
+        const len = node.nodeValue ? node.nodeValue.length : 0;
+        if (remaining <= len) {
+          const r = document.createRange();
+          r.setStart(node, remaining);
+          r.collapse(true);
+          sel.removeAllRanges();
+          sel.addRange(r);
+          savedSelectionRange = r.cloneRange();
+          return;
+        }
+        remaining -= len;
+        node = walker.nextNode();
+      }
+      if (lastText) {
+        const r = document.createRange();
+        r.setStart(lastText, lastText.nodeValue ? lastText.nodeValue.length : 0);
+        r.collapse(true);
+        sel.removeAllRanges();
+        sel.addRange(r);
+        savedSelectionRange = r.cloneRange();
+      } else {
+        placeCaretInElement(rootEl, true);
+      }
+    }
+
+    function captureActiveEditContext() {
+      const ae = document.activeElement;
+      if (editingShapeTextId) {
+        const ed = shapesOverlay ? shapesOverlay.querySelector('.shape-text-editor') : null;
+        return { kind: 'shape', shapeId: editingShapeTextId, offset: getCaretCharOffset(ed) };
+      }
+      const shapeEd = ae && ae.closest ? ae.closest('.shape-text-editor') : null;
+      if (shapeEd && selectedShapeId) {
+        return { kind: 'shape', shapeId: selectedShapeId, offset: getCaretCharOffset(shapeEd) };
+      }
+      if (!ae || !pageEditor || !pageEditor.contains(ae)) return null;
+
+      const toggleField = ae.closest('.smart-toggle-title, .smart-toggle-body');
+      if (toggleField) {
+        const tg = toggleField.closest('.smart-toggle-item');
+        const subSelector = toggleField.classList.contains('smart-toggle-title') ? '.smart-toggle-title' : '.smart-toggle-body';
+        const toggleId = tg ? tg.getAttribute('data-toggle-id') : null;
+        const allToggles = Array.from(pageEditor.querySelectorAll('.smart-toggle-item'));
+        const toggleIdx = tg ? allToggles.indexOf(tg) : -1;
+        return { kind: 'toggle', toggleId, toggleIdx, subSelector, offset: getCaretCharOffset(toggleField) };
+      }
+
+      const tbContent = ae.closest('.text-box-content');
+      if (tbContent) {
+        const tb = tbContent.closest('.text-box-block');
+        const connId = tb ? tb.getAttribute('data-conn-id') : null;
+        const allTbs = Array.from(pageEditor.querySelectorAll('.text-box-block'));
+        const idx = tb ? allTbs.indexOf(tb) : -1;
+        return { kind: 'textbox', connId, idx, offset: getCaretCharOffset(tbContent) };
+      }
+
+      const cellContent = ae.closest('.smart-table-cell-content');
+      if (cellContent) {
+        const tbl = cellContent.closest('.smart-table-block');
+        const allTbls = Array.from(pageEditor.querySelectorAll('.smart-table-block'));
+        const tblIdx = tbl ? allTbls.indexOf(tbl) : -1;
+        const allCells = tbl ? Array.from(tbl.querySelectorAll('.smart-table-cell-content')) : [];
+        const cellIdx = allCells.indexOf(cellContent);
+        return { kind: 'tableCell', tblIdx, cellIdx, offset: getCaretCharOffset(cellContent) };
+      }
+
+      const freeContent = ae.closest('.free-text-content');
+      if (freeContent) {
+        const fb = freeContent.closest('.free-text-block');
+        const allFbs = Array.from(pageEditor.querySelectorAll('.free-text-block'));
+        const idx = fb ? allFbs.indexOf(fb) : -1;
+        return { kind: 'freeText', idx, offset: getCaretCharOffset(freeContent) };
+      }
+
+      const listContent = ae.closest('.smart-list-content');
+      if (listContent) {
+        const allItems = Array.from(pageEditor.querySelectorAll('.smart-list-content'));
+        const idx = allItems.indexOf(listContent);
+        return { kind: 'listItem', idx, offset: getCaretCharOffset(listContent) };
+      }
+
+      if (ae === pageEditor) {
+        return { kind: 'pageEditor', offset: getCaretCharOffset(pageEditor) };
+      }
+      return null;
+    }
+
+    function restoreActiveEditContext(ctx) {
+      if (!ctx) return;
+      if (ctx.kind === 'shape') {
+        const shape = getCurrentShapes().find((s) => s.id === ctx.shapeId);
+        if (shape && typeof enterShapeTextEdit === 'function') {
+          enterShapeTextEdit(shape);
+          const ed = shapesOverlay ? shapesOverlay.querySelector('.shape-text-editor') : null;
+          if (ed && ctx.offset !== null) {
+            setCaretCharOffset(ed, ctx.offset);
+          }
+        }
+        return;
+      }
+      if (!pageEditor) return;
+
+      let targetEl = null;
+      if (ctx.kind === 'toggle') {
+        let tg = ctx.toggleId ? pageEditor.querySelector(`.smart-toggle-item[data-toggle-id="${ctx.toggleId}"]`) : null;
+        if (!tg && ctx.toggleIdx >= 0) {
+          tg = pageEditor.querySelectorAll('.smart-toggle-item')[ctx.toggleIdx] || null;
+        }
+        targetEl = tg ? tg.querySelector(ctx.subSelector) : null;
+      } else if (ctx.kind === 'textbox') {
+        let tb = ctx.connId ? pageEditor.querySelector(`.text-box-block[data-conn-id="${ctx.connId}"]`) : null;
+        if (!tb && ctx.idx >= 0) {
+          tb = pageEditor.querySelectorAll('.text-box-block')[ctx.idx] || null;
+        }
+        targetEl = tb ? tb.querySelector('.text-box-content') : null;
+        if (targetEl) targetEl.contentEditable = 'true';
+      } else if (ctx.kind === 'tableCell') {
+        const tbl = ctx.tblIdx >= 0 ? pageEditor.querySelectorAll('.smart-table-block')[ctx.tblIdx] : null;
+        targetEl = (tbl && ctx.cellIdx >= 0) ? tbl.querySelectorAll('.smart-table-cell-content')[ctx.cellIdx] : null;
+      } else if (ctx.kind === 'freeText') {
+        const fb = ctx.idx >= 0 ? pageEditor.querySelectorAll('.free-text-block')[ctx.idx] : null;
+        targetEl = fb ? fb.querySelector('.free-text-content') : null;
+      } else if (ctx.kind === 'listItem') {
+        targetEl = ctx.idx >= 0 ? pageEditor.querySelectorAll('.smart-list-content')[ctx.idx] : null;
+      } else if (ctx.kind === 'pageEditor') {
+        targetEl = pageEditor;
+      }
+
+      if (targetEl && targetEl.isConnected) {
+        if (targetEl !== pageEditor && targetEl.getAttribute('contenteditable') === 'false') {
+          targetEl.setAttribute('contenteditable', 'true');
+        }
+        setCaretCharOffset(targetEl, ctx.offset);
+      }
+    }
+
     function applyUndoSnapshot(snap) {
       if (!snap) return;
+      const editCtx = captureActiveEditContext();
       isRestoringHistory = true;
       try {
         const key = getActiveContentKey();
@@ -5389,6 +5557,9 @@
         updateUndoRedoButtons();
       } finally {
         isRestoringHistory = false;
+      }
+      if (editCtx) {
+        restoreActiveEditContext(editCtx);
       }
     }
 
@@ -18949,6 +19120,14 @@
         items: [
           'Atualizado o estilo de borda dos Toggles (título e conteúdo) para ficar semelhante ao das demais formas: contorno uniforme nos 4 lados e controle de Estilo (Sólida, Tracejada, Pontilhada ou Sem borda), Espessura (0 a 14 px com controle deslizante) e Cor no menu do botão direito.'
         ]
+      },
+      {
+        number: 21,
+        dateTime: '28/12/2026 às 23:08',
+        items: [
+          'Corrigido Ctrl+Z / Ctrl+Y durante a digitação (em formas, caixas de texto, toggles, células de tabela e texto livre): agora mantém o modo de edição ativo e preserva o cursor no lugar para continuar digitando sem precisar entrar novamente.',
+          'Habilitado o atalho Ctrl+A dentro do título e do conteúdo de Toggles (além de células de tabela e texto solto) para selecionar todo o texto interno.'
+        ]
       }
     ];
 
@@ -20030,19 +20209,25 @@
       const keyLower = (e.key || '').toLowerCase();
       const hasDialogOpen = Boolean(document.querySelector('[role="dialog"][aria-modal="true"]:not(.hidden)'));
 
-      // Ctrl + A dentro de caixa de texto ou texto dentro de formas
+      // Ctrl + A dentro de caixa de texto, texto de formas, toggles, células de tabela ou texto solto
       if ((e.ctrlKey || e.metaKey) && !e.altKey && keyLower === 'a') {
         const ae = document.activeElement;
-        const innerTarget = ae && ae.closest ? ae.closest('.text-box-content, .shape-text-editor') : null;
+        const selA = window.getSelection();
+        const anchorNode = selA && selA.anchorNode ? selA.anchorNode : null;
+        const anchorEl = anchorNode ? (anchorNode.nodeType === 1 ? anchorNode : anchorNode.parentElement) : null;
+        const innerSelectors = '.text-box-content, .shape-text-editor, .smart-toggle-title, .smart-toggle-body, .smart-table-cell-content, .free-text-content';
+        const innerTarget = (ae && ae.closest && ae.closest(innerSelectors))
+          || (anchorEl && anchorEl.closest && anchorEl.closest(innerSelectors))
+          || null;
         if (innerTarget) {
           e.preventDefault();
           e.stopPropagation();
-          const sel = window.getSelection();
-          if (sel) {
+          if (selA) {
             const range = document.createRange();
             range.selectNodeContents(innerTarget);
-            sel.removeAllRanges();
-            sel.addRange(range);
+            selA.removeAllRanges();
+            selA.addRange(range);
+            savedSelectionRange = range.cloneRange();
           }
           return;
         }
