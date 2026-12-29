@@ -1533,7 +1533,9 @@
       max-width: none;
       padding: 7px 18px 7px 15px;
       border-radius: 12px;
-      border: 1.5px solid var(--toggle-custom-title-border, var(--sc-dark, #312e81));
+      border-style: solid;
+      border-width: var(--toggle-title-border-width, 1.5px);
+      border-color: var(--toggle-title-border-color, var(--toggle-custom-title-border, var(--sc-dark, #312e81)));
       background: var(--toggle-custom-title-bg, linear-gradient(135deg, var(--sc-primary, #4f46e5), var(--sc-dark, #312e81)));
       color: var(--toggle-custom-title-fg, var(--sc-fg, #ffffff));
       outline: none !important;
@@ -1548,11 +1550,11 @@
       cursor: grab;
       user-select: none;
       box-shadow: 0 4px 14px -4px var(--sc-glow, rgba(49, 46, 129, 0.34)), inset 0 1px 0 rgba(255, 255, 255, 0.16);
-      transition: transform 0.2s var(--motion-spring), box-shadow 0.2s var(--motion-smooth), filter 0.18s ease, background 0.22s ease;
+      transition: transform 0.2s var(--motion-spring), box-shadow 0.2s var(--motion-smooth), filter 0.18s ease, background 0.22s ease, border-color 0.2s ease, border-width 0.15s ease;
     }
 
     html.dark .smart-toggle-title {
-      border-color: var(--toggle-custom-title-border, var(--sc-light, #818cf8));
+      border-color: var(--toggle-title-border-color, var(--toggle-custom-title-border, var(--sc-light, #818cf8)));
       background: var(--toggle-custom-title-bg, linear-gradient(135deg, var(--sc-primary, #4f46e5), var(--sc-dark, #312e81)));
       color: var(--toggle-custom-title-fg, var(--sc-fg, #ffffff));
       box-shadow: 0 5px 16px -4px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.14);
@@ -1690,8 +1692,11 @@
       max-width: none;
       padding: 13px 18px 15px 16px;
       border-radius: 14px;
-      border: 1px solid var(--toggle-custom-body-border, var(--sc-border, rgba(99, 102, 241, 0.34)));
-      border-top: 3px solid var(--toggle-custom-body-border, var(--toggle-custom-title-border, var(--sc-primary, #4f46e5)));
+      border-style: solid;
+      border-width: var(--toggle-body-border-width, 1.5px);
+      border-top-width: var(--toggle-body-border-top-width, var(--toggle-body-border-width, 3px));
+      border-color: var(--toggle-body-border-color, var(--toggle-custom-body-border, var(--sc-border, rgba(99, 102, 241, 0.34))));
+      border-top-color: var(--toggle-body-border-color, var(--toggle-custom-body-border, var(--toggle-custom-title-border, var(--sc-primary, #4f46e5))));
       background: var(--toggle-custom-body-bg, var(--sc-soft-bg, rgba(99, 102, 241, 0.11)));
       color: var(--toggle-custom-body-fg, #1e293b);
       box-shadow: 0 10px 26px -10px rgba(15, 23, 42, 0.16), 0 2px 6px rgba(15, 23, 42, 0.04);
@@ -1705,7 +1710,7 @@
       box-sizing: border-box;
       cursor: grab;
       user-select: none;
-      transition: background 0.22s ease, border-color 0.22s ease, box-shadow 0.2s ease;
+      transition: background 0.22s ease, border-color 0.22s ease, border-width 0.15s ease, box-shadow 0.2s ease;
     }
 
     .smart-toggle-body:focus {
@@ -1715,8 +1720,8 @@
     }
 
     html.dark .smart-toggle-body {
-      border-color: var(--toggle-custom-body-border, var(--sc-border, rgba(129, 140, 248, 0.38)));
-      border-top-color: var(--toggle-custom-body-border, var(--toggle-custom-title-border, var(--sc-light, #818cf8)));
+      border-color: var(--toggle-body-border-color, var(--toggle-custom-body-border, var(--sc-border, rgba(129, 140, 248, 0.38))));
+      border-top-color: var(--toggle-body-border-color, var(--toggle-custom-body-border, var(--toggle-custom-title-border, var(--sc-light, #818cf8))));
       background: var(--toggle-custom-body-bg, var(--sc-soft-bg, rgba(99, 102, 241, 0.18)));
       color: var(--toggle-custom-body-fg, #f1f5f9);
       box-shadow: 0 12px 28px -8px rgba(0, 0, 0, 0.52);
@@ -1730,7 +1735,7 @@
        Toggle com paleta de cores — título forte, conteúdo suave (respeita overrides individuais)
        ========================================== */
     .smart-toggle-item[data-stylish="true"] .smart-toggle-title {
-      border-color: var(--toggle-custom-title-border, var(--sc-dark));
+      border-color: var(--toggle-title-border-color, var(--toggle-custom-title-border, var(--sc-dark)));
       background: var(--toggle-custom-title-bg, linear-gradient(135deg, var(--sc-primary), var(--sc-dark)));
       color: var(--toggle-custom-title-fg, var(--sc-fg));
       box-shadow: 0 4px 14px -4px var(--sc-glow), inset 0 1px 0 rgba(255, 255, 255, 0.16);
@@ -1742,8 +1747,8 @@
     }
 
     .smart-toggle-item[data-stylish="true"] .smart-toggle-body {
-      border-color: var(--toggle-custom-body-border, var(--sc-border));
-      border-top-color: var(--toggle-custom-body-border, var(--toggle-custom-title-border, var(--sc-primary)));
+      border-color: var(--toggle-body-border-color, var(--toggle-custom-body-border, var(--sc-border)));
+      border-top-color: var(--toggle-body-border-color, var(--toggle-custom-body-border, var(--toggle-custom-title-border, var(--sc-primary))));
       background: var(--toggle-custom-body-bg, var(--sc-soft-bg));
       color: var(--toggle-custom-body-fg, #1e293b);
     }
@@ -5889,6 +5894,7 @@
       if (elementClipboard.kind === 'shape') {
         const clone = JSON.parse(JSON.stringify(elementClipboard.data));
         clone.id = `shape_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+        delete clone.inToggleId;
         clone.x = (clone.x || 0) + 24;
         clone.y = (clone.y || 0) + 24;
         const shapes = getCurrentShapes();
@@ -5898,6 +5904,7 @@
         selectedShapeId = clone.id;
         editingShapeTextId = null;
         ensureHorizontalCanvasSpace(clone.x + (clone.w || 0), clone.y + (clone.h || 0));
+        if (typeof syncElementToggleMembership === 'function') syncElementToggleMembership('shape', clone);
         saveShapes();
         renderShapes();
         recordUndoSnapshot(false);
@@ -5911,7 +5918,10 @@
         if (!el) return false;
         el.removeAttribute('data-conn-id');
         el.removeAttribute('data-pdf-bound');
-        el.classList.remove('dom-block-selected', 'dragging');
+        el.removeAttribute('data-in-toggle');
+        el.removeAttribute('data-toggle-id');
+        el.removeAttribute('data-pushed-refs');
+        el.classList.remove('dom-block-selected', 'dragging', 'toggle-child-collapsed');
 
         const isToggle = Boolean(elementClipboard.data.isToggle || el.classList.contains('smart-toggle-item'));
         const origLeft = Number.isFinite(elementClipboard.data.originX)
@@ -5938,6 +5948,9 @@
         pageEditor.appendChild(el);
         if (el.classList.contains('pdf-page-block') && typeof hydratePdfPageBlocks === 'function') {
           hydratePdfPageBlocks(pageEditor);
+        }
+        if (typeof syncElementToggleMembership === 'function') {
+          syncElementToggleMembership('dom', el);
         }
         selectedShapeId = null;
         selectEditorImage(null);
@@ -14607,6 +14620,37 @@
         toggleEl.style.removeProperty('--toggle-custom-body-border');
         toggleEl.style.removeProperty('--toggle-custom-body-fg');
       }
+
+      const titleBorderColor = toggleEl.getAttribute('data-title-border-color') || '';
+      const titleBorderWidth = toggleEl.getAttribute('data-title-border-width');
+      const bodyBorderColor = toggleEl.getAttribute('data-body-border-color') || '';
+      const bodyBorderWidth = toggleEl.getAttribute('data-body-border-width');
+
+      if (titleBorderColor) {
+        toggleEl.style.setProperty('--toggle-title-border-color', resolveHex(titleBorderColor));
+      } else {
+        toggleEl.style.removeProperty('--toggle-title-border-color');
+      }
+      if (titleBorderWidth !== null && titleBorderWidth !== '' && Number.isFinite(Number(titleBorderWidth))) {
+        const w = Math.max(0, Math.min(12, Number(titleBorderWidth)));
+        toggleEl.style.setProperty('--toggle-title-border-width', `${w}px`);
+      } else {
+        toggleEl.style.removeProperty('--toggle-title-border-width');
+      }
+
+      if (bodyBorderColor) {
+        toggleEl.style.setProperty('--toggle-body-border-color', resolveHex(bodyBorderColor));
+      } else {
+        toggleEl.style.removeProperty('--toggle-body-border-color');
+      }
+      if (bodyBorderWidth !== null && bodyBorderWidth !== '' && Number.isFinite(Number(bodyBorderWidth))) {
+        const w = Math.max(0, Math.min(12, Number(bodyBorderWidth)));
+        toggleEl.style.setProperty('--toggle-body-border-width', `${w}px`);
+        toggleEl.style.setProperty('--toggle-body-border-top-width', `${w}px`);
+      } else {
+        toggleEl.style.removeProperty('--toggle-body-border-width');
+        toggleEl.style.removeProperty('--toggle-body-border-top-width');
+      }
     }
 
     const toggleBodyResizeObserver = typeof ResizeObserver !== 'undefined'
@@ -16902,8 +16946,9 @@
         !e.target.closest('.text-box-resize-e, .text-box-resize-s, .text-box-resize-se')
       ) {
         if (typeof findShapeAtPoint === 'function' && workspaceCanvas) {
+          const zTb = typeof getPageZoom === 'function' ? getPageZoom() : 1;
           const cr = workspaceCanvas.getBoundingClientRect();
-          const topShape = findShapeAtPoint(e.clientX - cr.left, e.clientY - cr.top);
+          const topShape = findShapeAtPoint((e.clientX - cr.left) / zTb, (e.clientY - cr.top) / zTb);
           if (topShape && shouldShapeBeatTextBox(topShape, clickedTextBox)) return;
         }
         const innerContent = clickedTextBox.querySelector('.text-box-content');
@@ -17275,6 +17320,9 @@
         const snapped = applyMagneticSnap(rawX, rawY, hitShape.w || 0, hitShape.h || 0, hitShape.id, null);
         hitShape.x = snapped.x;
         hitShape.y = snapped.y;
+        if (typeof findOpenToggleAtPoint === 'function') {
+          highlightHoveredToggleTarget(findOpenToggleAtPoint(hitShape.x + (hitShape.w || 0) / 2, hitShape.y + (hitShape.h || 0) / 2, null));
+        }
         ensureHorizontalCanvasSpace(hitShape.x + (hitShape.w || 0), hitShape.y + (hitShape.h || 0));
         renderShapes();
         // renderShapes() limpa shapesOverlay, então redesenha as linhas-guia ativas por cima
@@ -17290,8 +17338,11 @@
         window.removeEventListener('pointercancel', onUp);
         unbindScroll();
         clearSnapGuides();
+        if (typeof clearToggleDropHighlights === 'function') clearToggleDropHighlights();
         if (moved) {
+          if (typeof syncElementToggleMembership === 'function') syncElementToggleMembership('shape', hitShape);
           saveShapes();
+          saveCurrentPageContent();
         } else if (hitShape.type === 'checkbox') {
           hitShape.checked = !hitShape.checked;
           saveShapes();
@@ -17635,8 +17686,10 @@
             shape.x = Math.max(0, (shape.x || 0) + dx);
             shape.y = Math.max(0, (shape.y || 0) + dy);
             ensureHorizontalCanvasSpace(shape.x + (shape.w || 0), shape.y + (shape.h || 0));
-            renderShapes();
+            if (typeof syncElementToggleMembership === 'function') syncElementToggleMembership('shape', shape);
+            else renderShapes();
             saveShapes();
+            saveCurrentPageContent();
             return;
           }
         } else if (selectedDomBlock && selectedDomBlock.isConnected && !isEditingTextNode && (!isTypingInField || ae === pageEditor)) {
@@ -17656,6 +17709,7 @@
               shiftedShapes = shifted.movedShapes;
             }
           }
+          if (typeof syncElementToggleMembership === 'function') syncElementToggleMembership('dom', selectedDomBlock);
           ensureHorizontalCanvasSpace(nextLeft + (selectedDomBlock.offsetWidth || 200), nextTop + (selectedDomBlock.offsetHeight || 100));
           if (shiftedShapes || getCurrentShapes().some((s) => s.type === 'connector')) renderShapes();
           if (shiftedShapes) saveShapes();
@@ -17682,6 +17736,7 @@
           const nextTop = Math.max(0, Math.round(curTop + dy));
           selectedImageEl.style.left = `${nextLeft}px`;
           selectedImageEl.style.top = `${nextTop}px`;
+          if (typeof syncElementToggleMembership === 'function') syncElementToggleMembership('dom', selectedImageEl);
           ensureHorizontalCanvasSpace(nextLeft + (selectedImageEl.offsetWidth || imgRect.width), nextTop + (selectedImageEl.offsetHeight || imgRect.height));
           renderImageOverlay();
           if (getCurrentShapes().some((s) => s.type === 'connector')) renderShapes();
@@ -18864,6 +18919,14 @@
         items: [
           'Qualquer elemento da página (caixas de texto, formas geométricas, tabelas, PDFs fixados, imagens e até outros toggles aninhados) agora pode ser colocado dentro de um Toggle apenas arrastando-o para dentro da área de conteúdo (com destaque visual de encaixe e ajuste automático de tamanho).',
           'Ao recolher um Toggle, todos os elementos contidos dentro dele (inclusive sub-toggles e conexões ligadas a eles) se recolhem juntos e reaparecem ao expandir; mover o Toggle pelo mouse ou teclas direcionais também desloca todos os elementos internos em conjunto.'
+        ]
+      },
+      {
+        number: 18,
+        dateTime: '28/12/2026 às 21:24',
+        items: [
+          'Corrigido o arraste direto de todas as formas geométricas (retângulos, círculos, triângulos, losangos, setas, caixas de marcação estilosas e as 6 formas especiais), o movimento por teclas direcionais e o copiar/colar (Ctrl+C/V) para que TODOS os tipos de formas e elementos se encaixem dentro de Toggles e se recolham juntos corretamente.',
+          'Adicionadas bordas personalizáveis para Toggles, tanto no título quanto no conteúdo (menu do botão direito), com ajuste independente de espessura (0 a 12 px, com botões − / + ou digitação manual) e cor da borda (paleta básica, adaptativa preto/branco ou seletor livre "+").'
         ]
       }
     ];
@@ -20459,6 +20522,139 @@
             resetTitle: 'Usar cor da paleta no conteúdo',
             onReset: () => {
               tg.removeAttribute('data-body-bg');
+              applyToggleCustomColors(tg);
+              saveCurrentPageContent();
+              openElementContextMenu(hit, clientX, clientY);
+            }
+          }
+        );
+
+        const curTitleBorderColor = tg.getAttribute('data-title-border-color') || '';
+        const curTitleBorderWidth = tg.hasAttribute('data-title-border-width') ? Number(tg.getAttribute('data-title-border-width')) : 2;
+        const curBodyBorderColor = tg.getAttribute('data-body-border-color') || '';
+        const curBodyBorderWidth = tg.hasAttribute('data-body-border-width') ? Number(tg.getAttribute('data-body-border-width')) : 2;
+
+        const addCtxBorderWidthRow = (labelText, curVal, onUpdate) => {
+          const row = document.createElement('div');
+          row.className = 'flex items-center justify-between gap-2 px-2 py-1';
+          const lbl = document.createElement('span');
+          lbl.className = 'text-[11px] font-medium text-gray-600 dark:text-gray-300';
+          lbl.textContent = labelText;
+          const ctrl = document.createElement('div');
+          ctrl.className = 'flex items-center gap-1';
+          const minusBtn = document.createElement('button');
+          minusBtn.type = 'button';
+          minusBtn.textContent = '−';
+          minusBtn.className = 'w-6 h-6 rounded-md border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-[#23252a] text-gray-700 dark:text-gray-200 text-xs font-bold hover:bg-gray-100 dark:hover:bg-gray-700 cursor-pointer flex items-center justify-center';
+          const inp = document.createElement('input');
+          inp.type = 'number';
+          inp.min = '0';
+          inp.max = '12';
+          inp.step = '1';
+          inp.value = String(Number.isFinite(curVal) ? curVal : 2);
+          inp.className = 'w-11 h-6 px-1 text-center text-[11px] font-semibold rounded-md border border-gray-200 dark:border-gray-700 bg-white dark:bg-[#1e2025] text-gray-800 dark:text-gray-100 focus:outline-none focus:ring-1 focus:ring-blue-500';
+          const plusBtn = document.createElement('button');
+          plusBtn.type = 'button';
+          plusBtn.textContent = '+';
+          plusBtn.className = 'w-6 h-6 rounded-md border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-[#23252a] text-gray-700 dark:text-gray-200 text-xs font-bold hover:bg-gray-100 dark:hover:bg-gray-700 cursor-pointer flex items-center justify-center';
+          const unit = document.createElement('span');
+          unit.className = 'text-[10px] text-gray-400 dark:text-gray-500';
+          unit.textContent = 'px';
+
+          const commit = (val) => {
+            const clamped = Math.max(0, Math.min(12, Math.round(Number(val) || 0)));
+            inp.value = String(clamped);
+            onUpdate(clamped);
+          };
+          minusBtn.addEventListener('click', (ev) => {
+            ev.stopPropagation();
+            commit((Number(inp.value) || 0) - 1);
+          });
+          plusBtn.addEventListener('click', (ev) => {
+            ev.stopPropagation();
+            commit((Number(inp.value) || 0) + 1);
+          });
+          inp.addEventListener('input', (ev) => {
+            ev.stopPropagation();
+            const parsed = Number(inp.value);
+            if (Number.isFinite(parsed)) onUpdate(Math.max(0, Math.min(12, parsed)));
+          });
+          inp.addEventListener('change', (ev) => {
+            ev.stopPropagation();
+            commit(inp.value);
+          });
+          inp.addEventListener('pointerdown', (ev) => ev.stopPropagation());
+
+          ctrl.appendChild(minusBtn);
+          ctrl.appendChild(inp);
+          ctrl.appendChild(plusBtn);
+          ctrl.appendChild(unit);
+          row.appendChild(lbl);
+          row.appendChild(ctrl);
+          elCtxContent.appendChild(row);
+        };
+
+        addCtxSectionLabel('Borda do título');
+        addCtxBorderWidthRow('Espessura', curTitleBorderWidth, (w) => {
+          tg.setAttribute('data-title-border-width', String(w));
+          applyToggleCustomColors(tg);
+          saveCurrentPageContent();
+        });
+        addCtxColorRow(
+          BASIC_CHART_HEX_COLORS.map((c) => c.value),
+          (hex) => {
+            tg.setAttribute('data-title-border-color', hex);
+            applyToggleCustomColors(tg);
+            saveCurrentPageContent();
+            openElementContextMenu(hit, clientX, clientY);
+          },
+          {
+            includeAdaptive: true,
+            activeValue: curTitleBorderColor,
+            defaultCustomHex: (curTitleBorderColor && curTitleBorderColor.startsWith('#')) ? curTitleBorderColor : '#407EC9',
+            onCustom: (hex) => {
+              tg.setAttribute('data-title-border-color', hex);
+              applyToggleCustomColors(tg);
+              saveCurrentPageContent();
+            },
+            resetTitle: 'Usar borda padrão no título',
+            onReset: () => {
+              tg.removeAttribute('data-title-border-color');
+              tg.removeAttribute('data-title-border-width');
+              applyToggleCustomColors(tg);
+              saveCurrentPageContent();
+              openElementContextMenu(hit, clientX, clientY);
+            }
+          }
+        );
+
+        addCtxSectionLabel('Borda do conteúdo');
+        addCtxBorderWidthRow('Espessura', curBodyBorderWidth, (w) => {
+          tg.setAttribute('data-body-border-width', String(w));
+          applyToggleCustomColors(tg);
+          saveCurrentPageContent();
+        });
+        addCtxColorRow(
+          BASIC_CHART_HEX_COLORS.map((c) => c.value),
+          (hex) => {
+            tg.setAttribute('data-body-border-color', hex);
+            applyToggleCustomColors(tg);
+            saveCurrentPageContent();
+            openElementContextMenu(hit, clientX, clientY);
+          },
+          {
+            includeAdaptive: true,
+            activeValue: curBodyBorderColor,
+            defaultCustomHex: (curBodyBorderColor && curBodyBorderColor.startsWith('#')) ? curBodyBorderColor : '#407EC9',
+            onCustom: (hex) => {
+              tg.setAttribute('data-body-border-color', hex);
+              applyToggleCustomColors(tg);
+              saveCurrentPageContent();
+            },
+            resetTitle: 'Usar borda padrão no conteúdo',
+            onReset: () => {
+              tg.removeAttribute('data-body-border-color');
+              tg.removeAttribute('data-body-border-width');
               applyToggleCustomColors(tg);
               saveCurrentPageContent();
               openElementContextMenu(hit, clientX, clientY);
