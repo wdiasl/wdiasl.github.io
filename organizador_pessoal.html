@@ -1533,8 +1533,8 @@
       max-width: none;
       padding: 7px 18px 7px 15px;
       border-radius: 12px;
-      border-style: solid;
-      border-width: var(--toggle-title-border-width, 1.5px);
+      border-style: var(--toggle-title-border-style, solid);
+      border-width: var(--toggle-title-border-width, 2px);
       border-color: var(--toggle-title-border-color, var(--toggle-custom-title-border, var(--sc-dark, #312e81)));
       background: var(--toggle-custom-title-bg, linear-gradient(135deg, var(--sc-primary, #4f46e5), var(--sc-dark, #312e81)));
       color: var(--toggle-custom-title-fg, var(--sc-fg, #ffffff));
@@ -1692,11 +1692,9 @@
       max-width: none;
       padding: 13px 18px 15px 16px;
       border-radius: 14px;
-      border-style: solid;
-      border-width: var(--toggle-body-border-width, 1.5px);
-      border-top-width: var(--toggle-body-border-top-width, var(--toggle-body-border-width, 3px));
-      border-color: var(--toggle-body-border-color, var(--toggle-custom-body-border, var(--sc-border, rgba(99, 102, 241, 0.34))));
-      border-top-color: var(--toggle-body-border-color, var(--toggle-custom-body-border, var(--toggle-custom-title-border, var(--sc-primary, #4f46e5))));
+      border-style: var(--toggle-body-border-style, solid);
+      border-width: var(--toggle-body-border-width, 2px);
+      border-color: var(--toggle-body-border-color, var(--toggle-custom-body-border, var(--sc-border, rgba(99, 102, 241, 0.45))));
       background: var(--toggle-custom-body-bg, var(--sc-soft-bg, rgba(99, 102, 241, 0.11)));
       color: var(--toggle-custom-body-fg, #1e293b);
       box-shadow: 0 10px 26px -10px rgba(15, 23, 42, 0.16), 0 2px 6px rgba(15, 23, 42, 0.04);
@@ -1720,8 +1718,7 @@
     }
 
     html.dark .smart-toggle-body {
-      border-color: var(--toggle-body-border-color, var(--toggle-custom-body-border, var(--sc-border, rgba(129, 140, 248, 0.38))));
-      border-top-color: var(--toggle-body-border-color, var(--toggle-custom-body-border, var(--toggle-custom-title-border, var(--sc-light, #818cf8))));
+      border-color: var(--toggle-body-border-color, var(--toggle-custom-body-border, var(--sc-border, rgba(129, 140, 248, 0.48))));
       background: var(--toggle-custom-body-bg, var(--sc-soft-bg, rgba(99, 102, 241, 0.18)));
       color: var(--toggle-custom-body-fg, #f1f5f9);
       box-shadow: 0 12px 28px -8px rgba(0, 0, 0, 0.52);
@@ -1748,7 +1745,6 @@
 
     .smart-toggle-item[data-stylish="true"] .smart-toggle-body {
       border-color: var(--toggle-body-border-color, var(--toggle-custom-body-border, var(--sc-border)));
-      border-top-color: var(--toggle-body-border-color, var(--toggle-custom-body-border, var(--toggle-custom-title-border, var(--sc-primary))));
       background: var(--toggle-custom-body-bg, var(--sc-soft-bg));
       color: var(--toggle-custom-body-fg, #1e293b);
     }
@@ -14623,16 +14619,24 @@
 
       const titleBorderColor = toggleEl.getAttribute('data-title-border-color') || '';
       const titleBorderWidth = toggleEl.getAttribute('data-title-border-width');
+      const titleBorderStyle = toggleEl.getAttribute('data-title-border-style') || '';
       const bodyBorderColor = toggleEl.getAttribute('data-body-border-color') || '';
       const bodyBorderWidth = toggleEl.getAttribute('data-body-border-width');
+      const bodyBorderStyle = toggleEl.getAttribute('data-body-border-style') || '';
+      const validBorderStyles = new Set(['solid', 'dashed', 'dotted', 'none']);
 
       if (titleBorderColor) {
         toggleEl.style.setProperty('--toggle-title-border-color', resolveHex(titleBorderColor));
       } else {
         toggleEl.style.removeProperty('--toggle-title-border-color');
       }
+      if (validBorderStyles.has(titleBorderStyle)) {
+        toggleEl.style.setProperty('--toggle-title-border-style', titleBorderStyle);
+      } else {
+        toggleEl.style.removeProperty('--toggle-title-border-style');
+      }
       if (titleBorderWidth !== null && titleBorderWidth !== '' && Number.isFinite(Number(titleBorderWidth))) {
-        const w = Math.max(0, Math.min(12, Number(titleBorderWidth)));
+        const w = Math.max(0, Math.min(14, Number(titleBorderWidth)));
         toggleEl.style.setProperty('--toggle-title-border-width', `${w}px`);
       } else {
         toggleEl.style.removeProperty('--toggle-title-border-width');
@@ -14643,13 +14647,16 @@
       } else {
         toggleEl.style.removeProperty('--toggle-body-border-color');
       }
+      if (validBorderStyles.has(bodyBorderStyle)) {
+        toggleEl.style.setProperty('--toggle-body-border-style', bodyBorderStyle);
+      } else {
+        toggleEl.style.removeProperty('--toggle-body-border-style');
+      }
       if (bodyBorderWidth !== null && bodyBorderWidth !== '' && Number.isFinite(Number(bodyBorderWidth))) {
-        const w = Math.max(0, Math.min(12, Number(bodyBorderWidth)));
+        const w = Math.max(0, Math.min(14, Number(bodyBorderWidth)));
         toggleEl.style.setProperty('--toggle-body-border-width', `${w}px`);
-        toggleEl.style.setProperty('--toggle-body-border-top-width', `${w}px`);
       } else {
         toggleEl.style.removeProperty('--toggle-body-border-width');
-        toggleEl.style.removeProperty('--toggle-body-border-top-width');
       }
     }
 
@@ -18935,6 +18942,13 @@
         items: [
           'Corrigido erro de referência no menu flutuante do botão direito dos Toggles que impedia o menu de abrir após a adição dos controles de borda.'
         ]
+      },
+      {
+        number: 20,
+        dateTime: '28/12/2026 às 22:52',
+        items: [
+          'Atualizado o estilo de borda dos Toggles (título e conteúdo) para ficar semelhante ao das demais formas: contorno uniforme nos 4 lados e controle de Estilo (Sólida, Tracejada, Pontilhada ou Sem borda), Espessura (0 a 14 px com controle deslizante) e Cor no menu do botão direito.'
+        ]
       }
     ];
 
@@ -20538,75 +20552,94 @@
 
         const curTitleBorderColor = tg.getAttribute('data-title-border-color') || '';
         const curTitleBorderWidth = tg.hasAttribute('data-title-border-width') ? Number(tg.getAttribute('data-title-border-width')) : 2;
+        const curTitleBorderStyle = tg.getAttribute('data-title-border-style') || 'solid';
         const curBodyBorderColor = tg.getAttribute('data-body-border-color') || '';
         const curBodyBorderWidth = tg.hasAttribute('data-body-border-width') ? Number(tg.getAttribute('data-body-border-width')) : 2;
+        const curBodyBorderStyle = tg.getAttribute('data-body-border-style') || 'solid';
 
-        const addCtxBorderWidthRow = (labelText, curVal, onUpdate) => {
-          const row = document.createElement('div');
-          row.className = 'flex items-center justify-between gap-2 px-2 py-1';
-          const lbl = document.createElement('span');
-          lbl.className = 'text-[11px] font-medium text-gray-600 dark:text-gray-300';
-          lbl.textContent = labelText;
-          const ctrl = document.createElement('div');
-          ctrl.className = 'flex items-center gap-1';
-          const minusBtn = document.createElement('button');
-          minusBtn.type = 'button';
-          minusBtn.textContent = '−';
-          minusBtn.className = 'w-6 h-6 rounded-md border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-[#23252a] text-gray-700 dark:text-gray-200 text-xs font-bold hover:bg-gray-100 dark:hover:bg-gray-700 cursor-pointer flex items-center justify-center';
-          const inp = document.createElement('input');
-          inp.type = 'number';
-          inp.min = '0';
-          inp.max = '12';
-          inp.step = '1';
-          inp.value = String(Number.isFinite(curVal) ? curVal : 2);
-          inp.className = 'w-11 h-6 px-1 text-center text-[11px] font-semibold rounded-md border border-gray-200 dark:border-gray-700 bg-white dark:bg-[#1e2025] text-gray-800 dark:text-gray-100 focus:outline-none focus:ring-1 focus:ring-blue-500';
-          const plusBtn = document.createElement('button');
-          plusBtn.type = 'button';
-          plusBtn.textContent = '+';
-          plusBtn.className = 'w-6 h-6 rounded-md border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-[#23252a] text-gray-700 dark:text-gray-200 text-xs font-bold hover:bg-gray-100 dark:hover:bg-gray-700 cursor-pointer flex items-center justify-center';
-          const unit = document.createElement('span');
-          unit.className = 'text-[10px] text-gray-400 dark:text-gray-500';
-          unit.textContent = 'px';
+        const addCtxBorderControlsRow = (curStyle, curWidth, onStyleChange, onWidthChange) => {
+          const grid = document.createElement('div');
+          grid.className = 'grid grid-cols-2 gap-2 px-1.5 py-1';
 
-          const commit = (val) => {
-            const clamped = Math.max(0, Math.min(12, Math.round(Number(val) || 0)));
-            inp.value = String(clamped);
-            onUpdate(clamped);
-          };
-          minusBtn.addEventListener('click', (ev) => {
-            ev.stopPropagation();
-            commit((Number(inp.value) || 0) - 1);
+          const styleCol = document.createElement('div');
+          const styleLbl = document.createElement('div');
+          styleLbl.className = 'text-[10px] font-medium text-gray-500 dark:text-gray-400 mb-1';
+          styleLbl.textContent = 'Estilo';
+          const sel = document.createElement('select');
+          sel.className = 'w-full px-2 py-1 text-[11px] text-gray-900 dark:text-gray-100 bg-gray-50 dark:bg-[#1a1c1f] border border-gray-200 dark:border-gray-700 rounded-lg focus:outline-none focus:ring-1 focus:ring-blue-500 cursor-pointer';
+          [
+            { v: 'solid', label: 'Sólida' },
+            { v: 'dashed', label: 'Tracejada' },
+            { v: 'dotted', label: 'Pontilhada' },
+            { v: 'none', label: 'Sem borda' }
+          ].forEach((opt) => {
+            const o = document.createElement('option');
+            o.value = opt.v;
+            o.textContent = opt.label;
+            if (opt.v === curStyle) o.selected = true;
+            sel.appendChild(o);
           });
-          plusBtn.addEventListener('click', (ev) => {
+          sel.addEventListener('pointerdown', (ev) => ev.stopPropagation());
+          sel.addEventListener('change', (ev) => {
             ev.stopPropagation();
-            commit((Number(inp.value) || 0) + 1);
+            onStyleChange(sel.value);
           });
-          inp.addEventListener('input', (ev) => {
-            ev.stopPropagation();
-            const parsed = Number(inp.value);
-            if (Number.isFinite(parsed)) onUpdate(Math.max(0, Math.min(12, parsed)));
-          });
-          inp.addEventListener('change', (ev) => {
-            ev.stopPropagation();
-            commit(inp.value);
-          });
-          inp.addEventListener('pointerdown', (ev) => ev.stopPropagation());
+          styleCol.appendChild(styleLbl);
+          styleCol.appendChild(sel);
 
-          ctrl.appendChild(minusBtn);
-          ctrl.appendChild(inp);
-          ctrl.appendChild(plusBtn);
-          ctrl.appendChild(unit);
-          row.appendChild(lbl);
-          row.appendChild(ctrl);
-          elCtxBody.appendChild(row);
+          const widthCol = document.createElement('div');
+          const widthHead = document.createElement('div');
+          widthHead.className = 'flex items-center justify-between text-[10px] mb-1';
+          const widthLbl = document.createElement('span');
+          widthLbl.className = 'font-medium text-gray-500 dark:text-gray-400';
+          widthLbl.textContent = 'Espessura';
+          const widthVal = document.createElement('span');
+          widthVal.className = 'font-semibold text-blue-600 dark:text-blue-300 tabular-nums';
+          const safeW = Number.isFinite(curWidth) ? Math.max(0, Math.min(14, curWidth)) : 2;
+          widthVal.textContent = `${safeW}px`;
+          widthHead.appendChild(widthLbl);
+          widthHead.appendChild(widthVal);
+
+          const range = document.createElement('input');
+          range.type = 'range';
+          range.min = '0';
+          range.max = '14';
+          range.step = '1';
+          range.value = String(safeW);
+          range.className = 'w-full accent-blue-600 cursor-pointer mt-1';
+          range.addEventListener('pointerdown', (ev) => ev.stopPropagation());
+          range.addEventListener('input', (ev) => {
+            ev.stopPropagation();
+            const w = Math.max(0, Math.min(14, Number(range.value) || 0));
+            widthVal.textContent = `${w}px`;
+            onWidthChange(w);
+          });
+          widthCol.appendChild(widthHead);
+          widthCol.appendChild(range);
+
+          grid.appendChild(styleCol);
+          grid.appendChild(widthCol);
+          elCtxBody.appendChild(grid);
         };
 
         addCtxSectionLabel('Borda do título');
-        addCtxBorderWidthRow('Espessura', curTitleBorderWidth, (w) => {
-          tg.setAttribute('data-title-border-width', String(w));
-          applyToggleCustomColors(tg);
-          saveCurrentPageContent();
-        });
+        addCtxBorderControlsRow(
+          curTitleBorderStyle,
+          curTitleBorderWidth,
+          (styleVal) => {
+            tg.setAttribute('data-title-border-style', styleVal);
+            applyToggleCustomColors(tg);
+            saveCurrentPageContent();
+          },
+          (w) => {
+            tg.setAttribute('data-title-border-width', String(w));
+            if (w > 0 && tg.getAttribute('data-title-border-style') === 'none') {
+              tg.setAttribute('data-title-border-style', 'solid');
+            }
+            applyToggleCustomColors(tg);
+            saveCurrentPageContent();
+          }
+        );
         addCtxColorRow(
           BASIC_CHART_HEX_COLORS.map((c) => c.value),
           (hex) => {
@@ -20628,6 +20661,7 @@
             onReset: () => {
               tg.removeAttribute('data-title-border-color');
               tg.removeAttribute('data-title-border-width');
+              tg.removeAttribute('data-title-border-style');
               applyToggleCustomColors(tg);
               saveCurrentPageContent();
               openElementContextMenu(hit, clientX, clientY);
@@ -20636,11 +20670,23 @@
         );
 
         addCtxSectionLabel('Borda do conteúdo');
-        addCtxBorderWidthRow('Espessura', curBodyBorderWidth, (w) => {
-          tg.setAttribute('data-body-border-width', String(w));
-          applyToggleCustomColors(tg);
-          saveCurrentPageContent();
-        });
+        addCtxBorderControlsRow(
+          curBodyBorderStyle,
+          curBodyBorderWidth,
+          (styleVal) => {
+            tg.setAttribute('data-body-border-style', styleVal);
+            applyToggleCustomColors(tg);
+            saveCurrentPageContent();
+          },
+          (w) => {
+            tg.setAttribute('data-body-border-width', String(w));
+            if (w > 0 && tg.getAttribute('data-body-border-style') === 'none') {
+              tg.setAttribute('data-body-border-style', 'solid');
+            }
+            applyToggleCustomColors(tg);
+            saveCurrentPageContent();
+          }
+        );
         addCtxColorRow(
           BASIC_CHART_HEX_COLORS.map((c) => c.value),
           (hex) => {
@@ -20662,6 +20708,7 @@
             onReset: () => {
               tg.removeAttribute('data-body-border-color');
               tg.removeAttribute('data-body-border-width');
+              tg.removeAttribute('data-body-border-style');
               applyToggleCustomColors(tg);
               saveCurrentPageContent();
               openElementContextMenu(hit, clientX, clientY);
