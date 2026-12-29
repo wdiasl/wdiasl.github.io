@@ -18928,6 +18928,13 @@
           'Corrigido o arraste direto de todas as formas geométricas (retângulos, círculos, triângulos, losangos, setas, caixas de marcação estilosas e as 6 formas especiais), o movimento por teclas direcionais e o copiar/colar (Ctrl+C/V) para que TODOS os tipos de formas e elementos se encaixem dentro de Toggles e se recolham juntos corretamente.',
           'Adicionadas bordas personalizáveis para Toggles, tanto no título quanto no conteúdo (menu do botão direito), com ajuste independente de espessura (0 a 12 px, com botões − / + ou digitação manual) e cor da borda (paleta básica, adaptativa preto/branco ou seletor livre "+").'
         ]
+      },
+      {
+        number: 19,
+        dateTime: '28/12/2026 às 21:53',
+        items: [
+          'Corrigido erro de referência no menu flutuante do botão direito dos Toggles que impedia o menu de abrir após a adição dos controles de borda.'
+        ]
       }
     ];
 
@@ -20591,7 +20598,7 @@
           ctrl.appendChild(unit);
           row.appendChild(lbl);
           row.appendChild(ctrl);
-          elCtxContent.appendChild(row);
+          elCtxBody.appendChild(row);
         };
 
         addCtxSectionLabel('Borda do título');
