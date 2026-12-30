@@ -10828,6 +10828,7 @@
     }
 
     let canvasExtraRightPx = 600;
+    let canvasExtraBottomPx = 600;
 
     function ensureHorizontalCanvasSpace(targetRightX = 0, targetBottomY = 0) {
       if (!workspaceScrollX || !workspaceCanvas) return;
@@ -10840,7 +10841,7 @@
       }
       if (targetBottomY > 0) {
         const currentMinH = parseFloat(workspaceCanvas.style.minHeight) || 0;
-        const neededH = Math.ceil(targetBottomY) + 220;
+        const neededH = Math.ceil(targetBottomY) + canvasExtraBottomPx;
         if (neededH > currentMinH) {
           workspaceCanvas.style.minHeight = `${neededH}px`;
           pageEditor.style.minHeight = `${neededH}px`;
@@ -10854,7 +10855,7 @@
       let maxBottom = 0;
 
       // Verifica blocos posicionados dentro do editor
-      pageEditor.querySelectorAll('.smart-table-block, .text-box-block, .free-text-block, .pdf-page-block').forEach((el) => {
+      pageEditor.querySelectorAll('.smart-table-block, .text-box-block, .free-text-block, .pdf-page-block, .smart-toggle-item[data-free-pos="true"]').forEach((el) => {
         const left = parseFloat(el.style.left) || el.offsetLeft || 0;
         const top = parseFloat(el.style.top) || el.offsetTop || 0;
         const right = left + (el.offsetWidth || 0);
@@ -10878,7 +10879,8 @@
       workspaceCanvas.style.minWidth = `${targetWidth}px`;
       pageEditor.style.minWidth = `${targetWidth}px`;
 
-      const targetHeight = Math.max(Math.ceil(window.innerHeight * 0.72), Math.ceil(maxBottom) + 220);
+      const baseHeight = Math.ceil((pageView && pageView.clientHeight) || window.innerHeight * 0.78);
+      const targetHeight = Math.max(baseHeight + canvasExtraBottomPx, Math.ceil(maxBottom) + canvasExtraBottomPx);
       workspaceCanvas.style.minHeight = `${targetHeight}px`;
       pageEditor.style.minHeight = `${targetHeight}px`;
     }
@@ -17146,6 +17148,16 @@
         }
       }, { passive: true });
     }
+    // Rolagem vertical infinita para baixo
+    if (pageView) {
+      pageView.addEventListener('scroll', () => {
+        if (pageView.scrollTop + pageView.clientHeight >= pageView.scrollHeight - 280) {
+          const nextHeight = Math.max(pageView.scrollHeight, parseFloat(workspaceCanvas.style.minHeight) || 0) + 800;
+          workspaceCanvas.style.minHeight = `${nextHeight}px`;
+          pageEditor.style.minHeight = `${nextHeight}px`;
+        }
+      }, { passive: true });
+    }
     window.addEventListener('resize', syncCanvasWidthToContent);
 
     function findShapeAtPoint(clickX, clickY) {
@@ -19146,6 +19158,13 @@
         dateTime: '30/12/2026 às 02:17',
         items: [
           'Agora é possível criar/anexar novos arquivos (PDFs, documentos e outros) simplesmente arrastando e soltando diretamente na página. Soltar qualquer arquivo (inclusive imagens) sobre a área de módulos/arquivos também o adiciona como arquivo anexo.'
+        ]
+      },
+      {
+        number: 23,
+        dateTime: '30/12/2026 às 02:22',
+        items: [
+          'Implementada rolagem infinita vertical: ao descer até próximo do fim da página, o espaço vertical do editor expande automaticamente (+800px), nos mesmos moldes da rolagem infinita horizontal.'
         ]
       }
     ];
