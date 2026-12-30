@@ -17609,7 +17609,7 @@
       }
     });
 
-    // Arrastar e soltar imagens na página
+    // Arrastar e soltar imagens (no editor) e quaisquer arquivos (PDFs, documentos, etc.) na página
     pageView.addEventListener('dragover', (e) => {
       if (e.dataTransfer && Array.from(e.dataTransfer.types || []).includes('Files')) {
         e.preventDefault();
@@ -17626,10 +17626,22 @@
     pageView.addEventListener('drop', (e) => {
       pageView.classList.remove('drag-over');
       if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files.length > 0) {
-        const hasImage = Array.from(e.dataTransfer.files).some((f) => f.type && f.type.startsWith('image/'));
-        if (hasImage) {
-          e.preventDefault();
-          handleImageFiles(e.dataTransfer.files, { clientX: e.clientX, clientY: e.clientY });
+        e.preventDefault();
+        const droppedFiles = Array.from(e.dataTransfer.files);
+        const droppedOnModulesBar = Boolean(
+          foldersContainer && (e.target === foldersContainer || foldersContainer.contains(e.target))
+        );
+        if (droppedOnModulesBar) {
+          handleModuleFilesSelected(droppedFiles);
+          return;
+        }
+        const imageFiles = droppedFiles.filter((f) => f.type && f.type.startsWith('image/'));
+        const otherFiles = droppedFiles.filter((f) => !(f.type && f.type.startsWith('image/')));
+        if (imageFiles.length > 0) {
+          handleImageFiles(imageFiles, { clientX: e.clientX, clientY: e.clientY });
+        }
+        if (otherFiles.length > 0) {
+          handleModuleFilesSelected(otherFiles);
         }
       }
     });
@@ -19127,6 +19139,13 @@
         items: [
           'Corrigido Ctrl+Z / Ctrl+Y durante a digitação (em formas, caixas de texto, toggles, células de tabela e texto livre): agora mantém o modo de edição ativo e preserva o cursor no lugar para continuar digitando sem precisar entrar novamente.',
           'Habilitado o atalho Ctrl+A dentro do título e do conteúdo de Toggles (além de células de tabela e texto solto) para selecionar todo o texto interno.'
+        ]
+      },
+      {
+        number: 22,
+        dateTime: '30/12/2026 às 02:17',
+        items: [
+          'Agora é possível criar/anexar novos arquivos (PDFs, documentos e outros) simplesmente arrastando e soltando diretamente na página. Soltar qualquer arquivo (inclusive imagens) sobre a área de módulos/arquivos também o adiciona como arquivo anexo.'
         ]
       }
     ];
