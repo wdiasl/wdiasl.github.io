@@ -4318,6 +4318,7 @@
             <div class="flex items-center justify-between gap-4 px-3.5 py-2.5"><kbd class="px-2 py-1 text-xs font-bold font-mono rounded-lg bg-indigo-600 text-white shadow-sm shrink-0">&gt; </kbd><span class="text-xs text-gray-700 dark:text-gray-200 text-right">Criar novo Toggle</span></div>
             <div class="flex items-center justify-between gap-4 px-3.5 py-2.5 bg-gray-50/70 dark:bg-[#23252a]"><kbd class="px-2 py-1 text-xs font-bold font-mono rounded-lg bg-indigo-600 text-white shadow-sm shrink-0">&amp;texto&amp;</kbd><span class="text-xs text-gray-700 dark:text-gray-200 text-right">Aplicar marca-texto no trecho digitado</span></div>
             <div class="flex items-center justify-between gap-4 px-3.5 py-2.5"><kbd class="px-2 py-1 text-xs font-bold font-mono rounded-lg bg-indigo-600 text-white shadow-sm shrink-0">==fórmula</kbd><span class="text-xs text-gray-700 dark:text-gray-200 text-right">Fórmula em forma ou faixa de título (clique em outra forma/faixa para referenciar)</span></div>
+            <div class="flex items-center justify-between gap-4 px-3.5 py-2.5 bg-gray-50/70 dark:bg-[#23252a]"><kbd class="px-2 py-1 text-xs font-bold font-mono rounded-lg bg-indigo-600 text-white shadow-sm shrink-0">,.</kbd><span class="text-xs text-gray-700 dark:text-gray-200 text-right">Transformar em "R$ " em formas e faixas de título</span></div>
           </div>
         </div>
       </div>
@@ -13877,6 +13878,7 @@
             };
 
             textEditor.addEventListener('input', () => {
+              if (typeof checkCurrencyShortcutInEditor === 'function') checkCurrencyShortcutInEditor(textEditor);
               if (typeof syncFormulaPickModeClass === 'function') syncFormulaPickModeClass();
               const convertedBanner = checkPercentBannerShortcut();
               if (!convertedBanner) {
@@ -15213,9 +15215,34 @@
       return code;
     }
 
+    function checkCurrencyShortcutInEditor(editorEl) {
+      if (!editorEl) return false;
+      const sel = window.getSelection();
+      if (!sel || sel.rangeCount === 0 || !sel.isCollapsed) return false;
+      const range = sel.getRangeAt(0);
+      if (!editorEl.contains(range.startContainer)) return false;
+      if (range.startContainer.nodeType !== Node.TEXT_NODE) return false;
+      const node = range.startContainer;
+      const offset = range.startOffset;
+      const text = node.nodeValue || '';
+      if (offset < 2 || text.slice(offset - 2, offset) !== ',.') return false;
+      const before = text.slice(0, offset - 2);
+      const after = text.slice(offset);
+      node.nodeValue = `${before}R$ ${after}`;
+      const nextOffset = before.length + 3;
+      const nextRange = document.createRange();
+      nextRange.setStart(node, nextOffset);
+      nextRange.collapse(true);
+      sel.removeAllRanges();
+      sel.addRange(nextRange);
+      savedSelectionRange = nextRange.cloneRange();
+      return true;
+    }
+
     function parseFormulaNumericValue(rawText) {
-      const cleaned = String(rawText || '')
-        .replace(/\u200B/g, '')
+      const rawStr = String(rawText || '').replace(/\u200B/g, '');
+      const hasCurrency = /R\$/i.test(rawStr);
+      const cleaned = rawStr
         .replace(/R\$/gi, '')
         .replace(/%/g, '')
         .trim();
@@ -15223,11 +15250,78 @@
       let normalized = cleaned;
       if (/^-?\d{1,3}(\.\d{3})+(,\d+)?$/.test(normalized)) {
         normalized = normalized.replace(/\./g, '').replace(',', '.');
+      } else if (hasCurrency && /^-?\d{1,3}(\.\d{3})+$/.test(normalized)) {
+        normalized = normalized.replace(/\./g, '');
       } else if (/^-?\d+,\d+$/.test(normalized)) {
         normalized = normalized.replace(',', '.');
       }
       const num = Number(normalized);
       return Number.isFinite(num) ? num : NaN;
+    }
+
+    function extractRefsFormatInfo(expr, rawRefMap) {
+      const refs = (expr.match(/\b[FT]\d+\b/gi) || []).map((r) => r.toUpperCase());
+      let hasCurrency = false;
+      let hasPercent = false;
+      let usesCommaDecimal = false;
+      let usesThousandsSep = false;
+      let maxDecimals = 0;
+
+      refs.forEach((code) => {
+        const raw = rawRefMap.get(code);
+        if (typeof raw !== 'string' || !raw.trim()) return;
+        const cleanRaw = raw.replace(/\u200B/g, '').trim();
+        const isCurr = /R\$/i.test(cleanRaw);
+        if (isCurr) hasCurrency = true;
+        if (/%/.test(cleanRaw)) hasPercent = true;
+
+        const numPart = cleanRaw.replace(/R\$/gi, '').replace(/%/g, '').trim();
+        let m;
+        if ((m = numPart.match(/^-?\d{1,3}(?:\.\d{3})+,(\d+)$/))) {
+          usesThousandsSep = true;
+          usesCommaDecimal = true;
+          maxDecimals = Math.max(maxDecimals, m[1].length);
+        } else if ((m = numPart.match(/^-?\d+,(\d+)$/))) {
+          usesCommaDecimal = true;
+          maxDecimals = Math.max(maxDecimals, m[1].length);
+        } else if (isCurr && /^-?\d{1,3}(?:\.\d{3})+$/.test(numPart)) {
+          usesThousandsSep = true;
+          usesCommaDecimal = true;
+        } else if ((m = numPart.match(/^-?\d+\.(\d+)$/))) {
+          maxDecimals = Math.max(maxDecimals, m[1].length);
+        }
+      });
+
+      if (hasCurrency && maxDecimals > 0) {
+        usesCommaDecimal = true;
+      }
+      return { hasCurrency, hasPercent, usesCommaDecimal, usesThousandsSep, maxDecimals };
+    }
+
+    function formatFormulaNumericResult(num, fmt) {
+      if (!Number.isFinite(num)) return String(num);
+      const isNeg = num < 0;
+      const absNum = Math.abs(num);
+      let rawFixed;
+      if (fmt && fmt.maxDecimals > 0) {
+        rawFixed = absNum.toFixed(fmt.maxDecimals);
+      } else {
+        rawFixed = String(Math.round(absNum * 1e6) / 1e6);
+      }
+      let [intPart, decPart] = rawFixed.split('.');
+      if (fmt && fmt.usesThousandsSep) {
+        intPart = intPart.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+      }
+      const decSep = (fmt && (fmt.usesCommaDecimal || fmt.hasCurrency)) ? ',' : '.';
+      const formattedNum = decPart !== undefined ? `${intPart}${decSep}${decPart}` : intPart;
+
+      if (fmt && fmt.hasCurrency) {
+        return isNeg ? `-R$ ${formattedNum}` : `R$ ${formattedNum}`;
+      }
+      if (fmt && fmt.hasPercent) {
+        return isNeg ? `-${formattedNum}%` : `${formattedNum}%`;
+      }
+      return isNeg ? `-${formattedNum}` : formattedNum;
     }
 
     function getShapePlainTextValue(shape) {
@@ -15258,7 +15352,11 @@
 
       // Expressão matemática usando F1, T1, +, -, *, /, parênteses e números
       const result = evaluateTableFormula(`=${expr}`, numRefMap);
-      return result === '' ? '' : String(result);
+      if (result === '' || typeof result !== 'number' || !Number.isFinite(result)) {
+        return result === '' ? '' : String(result);
+      }
+      const fmt = extractRefsFormatInfo(expr, rawRefMap);
+      return formatFormulaNumericResult(result, fmt);
     }
 
     function recalculatePageElementFormulas(shouldRenderShapes = false) {
@@ -17812,7 +17910,9 @@
     });
 
     pageEditor.addEventListener('input', (e) => {
-      if (e.target && e.target.closest && e.target.closest('.title-banner-text')) {
+      const bannerTextTarget = e.target && e.target.closest ? e.target.closest('.title-banner-text') : null;
+      if (bannerTextTarget) {
+        if (typeof checkCurrencyShortcutInEditor === 'function') checkCurrencyShortcutInEditor(bannerTextTarget);
         if (typeof syncFormulaPickModeClass === 'function') syncFormulaPickModeClass();
       }
       const contentEl = e.target.closest ? e.target.closest('.smart-table-cell-content') : null;
@@ -20160,6 +20260,14 @@
         items: [
           'Adicionado suporte a fórmulas dinâmicas iniciadas por "==" em formas geométricas e faixas de título (semelhante às tabelas), aceitando referências diretas de texto/valor (ex: ==F1 ou ==T1) e expressões matemáticas (+, −, *, /, parênteses).',
           'Durante a edição de uma fórmula com "==", basta clicar em qualquer outra forma ou faixa de título da página para inserir automaticamente seu código de referência (F1, F2... para formas; T1, T2... para faixas de título), com recálculo automático sempre que os valores de origem forem alterados (documentado em Atalhos e sintaxe).'
+        ]
+      },
+      {
+        number: 35,
+        dateTime: '02/01/2027 às 03:15',
+        items: [
+          'Digitar ",." dentro de uma forma geométrica ou faixa de título transforma automaticamente em "R$ " (documentado em Atalhos e sintaxe).',
+          'Fórmulas "==" em formas e faixas de título agora herdam automaticamente a formatação dos elementos referenciados (prefixo "R$ ", quantidade exata de casas decimais, separador decimal vírgula/ponto e separador de milhar).'
         ]
       }
     ];
