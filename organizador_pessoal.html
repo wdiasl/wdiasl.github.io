@@ -10772,47 +10772,77 @@
 
     function layoutJustifiedTabRows(listEl, addBtn) {
       if (!listEl) return;
+      // 1) Remove quebras artificiais anteriores e reseta estilos inline para medir o encaixe natural
+      listEl.querySelectorAll(':scope > .tabs-row-break').forEach((br) => br.remove());
       const tabs = Array.from(listEl.querySelectorAll(':scope > .page-tab'));
       if (tabs.length === 0) return;
 
-      // 1) Reseta estilos inline para medir o encaixe natural
       tabs.forEach((t) => {
         t.style.flexGrow = '';
         t.style.flexShrink = '';
         t.style.flexBasis = '';
         t.style.minWidth = '';
+        t.style.maxWidth = '';
         t.style.justifyContent = '';
+        const lbl = t.querySelector('.page-tab-label');
+        if (lbl) {
+          lbl.style.overflow = '';
+          lbl.style.textOverflow = '';
+        }
       });
+
+      const groupRows = () => {
+        const res = [];
+        tabs.forEach((t) => {
+          const top = t.offsetTop;
+          let row = res.find((r) => Math.abs(r.top - top) <= 6);
+          if (!row) {
+            row = { top, items: [] };
+            res.push(row);
+          }
+          row.items.push(t);
+        });
+        return res;
+      };
 
       // 2) Agrupa guias por linha (offsetTop)
-      const rows = [];
-      tabs.forEach((t) => {
-        const top = t.offsetTop;
-        let row = rows.find((r) => Math.abs(r.top - top) <= 6);
-        if (!row) {
-          row = { top, items: [] };
-          rows.push(row);
-        }
-        row.items.push(t);
-      });
+      let rows = groupRows();
+      let lastRow = rows[rows.length - 1];
+      let btnWrappedAlone = Boolean(addBtn && lastRow && (addBtn.offsetTop - lastRow.top) > 6);
 
-      const lastRow = rows[rows.length - 1];
-      const btnWrappedAlone = Boolean(addBtn && lastRow && (addBtn.offsetTop - lastRow.top) > 6);
+      // 3) Jamais permite que o botão "+" fique sozinho em uma linha:
+      // se ele quebrou sozinho e há 2+ guias na linha acima, traz a última guia para acompanhá-lo na nova linha
+      if (btnWrappedAlone && lastRow && lastRow.items.length >= 2) {
+        const lastTab = lastRow.items[lastRow.items.length - 1];
+        const rowBreak = document.createElement('div');
+        rowBreak.className = 'tabs-row-break';
+        rowBreak.setAttribute('aria-hidden', 'true');
+        rowBreak.style.cssText = 'flex: 0 0 100%; width: 100%; height: 0; margin: -6px 0 0 0; padding: 0; pointer-events: none;';
+        listEl.insertBefore(rowBreak, lastTab);
+
+        rows = groupRows();
+        lastRow = rows[rows.length - 1];
+        btnWrappedAlone = Boolean(addBtn && lastRow && (addBtn.offsetTop - lastRow.top) > 6);
+      }
+
+      // Fallback raro: se uma única guia for mais larga que a linha inteira menos o botão "+", limita só o necessário para manter o "+" ao lado
+      if (btnWrappedAlone && lastRow && lastRow.items.length === 1) {
+        const onlyTab = lastRow.items[0];
+        onlyTab.style.maxWidth = 'calc(100% - 40px)';
+        onlyTab.style.flexShrink = '1';
+        const lbl = onlyTab.querySelector('.page-tab-label');
+        if (lbl) {
+          lbl.style.overflow = 'hidden';
+          lbl.style.textOverflow = 'ellipsis';
+        }
+      }
 
       // Se todas as guias e o botão "+" cabem na primeira linha, mantém tamanho natural com "+" ao lado da última
-      if (rows.length <= 1 && !btnWrappedAlone) return;
+      if (rows.length <= 1) return;
 
       // Justifica todas as linhas superiores (0 .. rows.length - 2) para preencher 100% da largura
       for (let i = 0; i < rows.length - 1; i++) {
         rows[i].items.forEach((t) => {
-          t.style.flexGrow = '1';
-          t.style.justifyContent = 'space-between';
-        });
-      }
-
-      // Se o botão "+" caiu para a próxima linha, apenas justifica a linha de cima sem encolher nem cortar o título das guias
-      if (btnWrappedAlone && lastRow && lastRow.items.length > 0) {
-        lastRow.items.forEach((t) => {
           t.style.flexGrow = '1';
           t.style.justifyContent = 'space-between';
         });
@@ -19534,6 +19564,13 @@
         dateTime: '02/01/2027 às 02:01',
         items: [
           'Guias agora exibem sempre o título completo (sem limite de 180px nem reticências "..."), priorizando a leitura integral do nome antes de quebrar para a linha abaixo.'
+        ]
+      },
+      {
+        number: 29,
+        dateTime: '02/01/2027 às 02:14',
+        items: [
+          'O botão "+" de nova guia agora nunca fica sozinho em uma linha: quando faltar espaço para ele no final da linha, a última guia desce junto para acompanhá-lo e a linha superior é automaticamente justificada (mantendo os títulos completos).'
         ]
       }
     ];
