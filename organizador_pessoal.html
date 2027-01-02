@@ -421,6 +421,18 @@
       box-shadow: 0 4px 14px rgba(0, 0, 0, 0.12);
     }
 
+    #workspace-canvas.formula-pick-mode .title-banner-block:hover {
+      outline: 2px dashed #2563eb;
+      outline-offset: 2px;
+      cursor: crosshair !important;
+    }
+
+    .formula-ref-flash {
+      outline: 2.5px solid #2563eb !important;
+      outline-offset: 2px;
+      transition: outline-color 0.25s ease;
+    }
+
     .title-banner-text {
       display: inline-block;
       width: auto;
@@ -4305,6 +4317,7 @@
             <div class="flex items-center justify-between gap-4 px-3.5 py-2.5 bg-gray-50/70 dark:bg-[#23252a]"><kbd class="px-2 py-1 text-xs font-bold font-mono rounded-lg bg-indigo-600 text-white shadow-sm shrink-0">-&gt; </kbd><span class="text-xs text-gray-700 dark:text-gray-200 text-right">Criar lista to-do (-&gt;* para estilosa)</span></div>
             <div class="flex items-center justify-between gap-4 px-3.5 py-2.5"><kbd class="px-2 py-1 text-xs font-bold font-mono rounded-lg bg-indigo-600 text-white shadow-sm shrink-0">&gt; </kbd><span class="text-xs text-gray-700 dark:text-gray-200 text-right">Criar novo Toggle</span></div>
             <div class="flex items-center justify-between gap-4 px-3.5 py-2.5 bg-gray-50/70 dark:bg-[#23252a]"><kbd class="px-2 py-1 text-xs font-bold font-mono rounded-lg bg-indigo-600 text-white shadow-sm shrink-0">&amp;texto&amp;</kbd><span class="text-xs text-gray-700 dark:text-gray-200 text-right">Aplicar marca-texto no trecho digitado</span></div>
+            <div class="flex items-center justify-between gap-4 px-3.5 py-2.5"><kbd class="px-2 py-1 text-xs font-bold font-mono rounded-lg bg-indigo-600 text-white shadow-sm shrink-0">==fórmula</kbd><span class="text-xs text-gray-700 dark:text-gray-200 text-right">Fórmula em forma ou faixa de título (clique em outra forma/faixa para referenciar)</span></div>
           </div>
         </div>
       </div>
@@ -5630,6 +5643,7 @@
         if (typeof destroyPdfPageBlocks === 'function') destroyPdfPageBlocks(pageEditor);
         pageEditor.innerHTML = snap.html;
         recalculateAllTablesInPage();
+        if (typeof recalculatePageElementFormulas === 'function') recalculatePageElementFormulas(false);
         if (typeof hydratePdfPageBlocks === 'function') hydratePdfPageBlocks(pageEditor);
         if (typeof syncAllTogglesChildrenVisibility === 'function') syncAllTogglesChildrenVisibility();
         else renderShapes();
@@ -6269,6 +6283,7 @@
         const clone = JSON.parse(JSON.stringify(orig));
         clone.id = `shape_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
         delete clone.inToggleId;
+        delete clone.formulaRef;
         clone.x = Math.round(orig.x || 0);
         clone.y = Math.round((orig.y || 0) + (orig.h || 0) + GAP_Y);
         shapes.push(clone);
@@ -6322,6 +6337,7 @@
 
         const clone = targetDom.cloneNode(true);
         clone.removeAttribute('data-conn-id');
+        clone.removeAttribute('data-formula-ref');
         clone.removeAttribute('data-pdf-bound');
         clone.removeAttribute('data-in-toggle');
         clone.removeAttribute('data-toggle-id');
@@ -11312,6 +11328,7 @@
       syncSmartListItemMetrics(pageEditor);
       ensureToggleResizeHandles(pageEditor);
       recalculateAllTablesInPage();
+      if (typeof recalculatePageElementFormulas === 'function') recalculatePageElementFormulas(false);
       if (typeof hydratePdfPageBlocks === 'function') hydratePdfPageBlocks(pageEditor);
       if (typeof syncAllTogglesChildrenVisibility === 'function') syncAllTogglesChildrenVisibility();
       else renderShapes();
@@ -13838,7 +13855,12 @@
             textEditor.contentEditable = 'true';
             textEditor.setAttribute('data-valign', p.textVAlign || 'middle');
             textEditor.style.textAlign = p.textAlign || 'center';
-            textEditor.innerHTML = p.textHtml || '';
+            textEditor.innerHTML = (typeof shape.formula === 'string' && shape.formula.startsWith('=='))
+              ? escapeHtml(shape.formula)
+              : (p.textHtml || '');
+            requestAnimationFrame(() => {
+              if (typeof syncFormulaPickModeClass === 'function') syncFormulaPickModeClass();
+            });
 
             editorWrap.addEventListener('mousedown', (ev) => {
               if (ev.target === editorWrap) {
@@ -13855,6 +13877,7 @@
             };
 
             textEditor.addEventListener('input', () => {
+              if (typeof syncFormulaPickModeClass === 'function') syncFormulaPickModeClass();
               const convertedBanner = checkPercentBannerShortcut();
               if (!convertedBanner) {
                 const convertedSize = checkFontSizeShortcut();
@@ -13916,10 +13939,19 @@
             });
 
             textEditor.addEventListener('blur', () => {
-              syncShapeHtml();
+              const rawVal = (textEditor.innerText || textEditor.textContent || '').replace(/\u200B/g, '').trim();
+              if (rawVal.startsWith('==')) {
+                shape.formula = rawVal;
+              } else {
+                delete shape.formula;
+                syncShapeHtml();
+              }
               if (!textEditor.isConnected) return;
               if (!bannerModal.classList.contains('hidden')) return;
               editingShapeTextId = null;
+              if (typeof syncFormulaPickModeClass === 'function') syncFormulaPickModeClass();
+              if (typeof recalculatePageElementFormulas === 'function') recalculatePageElementFormulas(false);
+              saveShapes();
               renderShapes();
             });
 
@@ -15144,6 +15176,210 @@
         ensureTableControls(tbl);
         recalculateTableFormulas(tbl);
       });
+    }
+
+    // ==========================================
+    // Fórmulas dinâmicas (==) em Formas (F1, F2...) e Faixas de Título (T1, T2...)
+    // ==========================================
+
+    function ensureShapeFormulaRef(shape) {
+      if (!shape || shape.type === 'connector') return '';
+      if (shape.formulaRef && /^F\d+$/.test(shape.formulaRef)) return shape.formulaRef;
+      const used = new Set();
+      getCurrentShapes().forEach((s) => {
+        if (s && s.formulaRef && /^F\d+$/.test(s.formulaRef)) used.add(s.formulaRef);
+      });
+      let n = 1;
+      while (used.has(`F${n}`)) n += 1;
+      shape.formulaRef = `F${n}`;
+      return shape.formulaRef;
+    }
+
+    function ensureBannerFormulaRef(bannerEl) {
+      if (!bannerEl) return '';
+      const existing = bannerEl.getAttribute('data-formula-ref');
+      if (existing && /^T\d+$/.test(existing)) return existing;
+      const used = new Set();
+      if (pageEditor) {
+        pageEditor.querySelectorAll('.title-banner-block[data-formula-ref]').forEach((el) => {
+          const ref = el.getAttribute('data-formula-ref');
+          if (ref && /^T\d+$/.test(ref)) used.add(ref);
+        });
+      }
+      let n = 1;
+      while (used.has(`T${n}`)) n += 1;
+      const code = `T${n}`;
+      bannerEl.setAttribute('data-formula-ref', code);
+      return code;
+    }
+
+    function parseFormulaNumericValue(rawText) {
+      const cleaned = String(rawText || '')
+        .replace(/\u200B/g, '')
+        .replace(/R\$/gi, '')
+        .replace(/%/g, '')
+        .trim();
+      if (!cleaned) return 0;
+      let normalized = cleaned;
+      if (/^-?\d{1,3}(\.\d{3})+(,\d+)?$/.test(normalized)) {
+        normalized = normalized.replace(/\./g, '').replace(',', '.');
+      } else if (/^-?\d+,\d+$/.test(normalized)) {
+        normalized = normalized.replace(',', '.');
+      }
+      const num = Number(normalized);
+      return Number.isFinite(num) ? num : NaN;
+    }
+
+    function getShapePlainTextValue(shape) {
+      if (!shape) return '';
+      if (typeof shape.text === 'string' && shape.text.trim() !== '') {
+        return shape.text.replace(/\u200B/g, '').trim();
+      }
+      if (typeof shape.textHtml === 'string' && shape.textHtml.trim() !== '') {
+        const tmp = document.createElement('div');
+        tmp.innerHTML = shape.textHtml;
+        return (tmp.textContent || '').replace(/\u200B/g, '').trim();
+      }
+      return '';
+    }
+
+    function evaluateCanvasElementFormula(formulaStr, rawRefMap, numRefMap) {
+      const trimmed = (formulaStr || '').replace(/\u200B/g, '').trim();
+      if (!trimmed.startsWith('==')) return trimmed;
+      const expr = trimmed.slice(2).trim();
+      if (!expr) return '';
+
+      // Referência direta única (ex: ==F1 ou ==T2): retorna o texto/valor exato do elemento referenciado
+      if (/^[FT]\d+$/i.test(expr)) {
+        const code = expr.toUpperCase();
+        if (!rawRefMap.has(code)) return '#REF!';
+        return rawRefMap.get(code);
+      }
+
+      // Expressão matemática usando F1, T1, +, -, *, /, parênteses e números
+      const result = evaluateTableFormula(`=${expr}`, numRefMap);
+      return result === '' ? '' : String(result);
+    }
+
+    function recalculatePageElementFormulas(shouldRenderShapes = false) {
+      const shapes = getCurrentShapes();
+      const banners = pageEditor ? Array.from(pageEditor.querySelectorAll('.title-banner-block')) : [];
+      const hasAnyFormula =
+        shapes.some((s) => s && s.type !== 'connector' && typeof s.formula === 'string' && s.formula.startsWith('==')) ||
+        banners.some((b) => (b.getAttribute('data-formula') || '').startsWith('=='));
+      if (!hasAnyFormula) return false;
+
+      let shapesChanged = false;
+      let domChanged = false;
+
+      // Até 5 passagens para resolver fórmulas encadeadas (ex: F1 -> F2 -> T1)
+      for (let pass = 0; pass < 5; pass++) {
+        const rawRefMap = new Map();
+        const numRefMap = new Map();
+
+        shapes.forEach((s) => {
+          if (!s || s.type === 'connector' || !s.formulaRef) return;
+          const txt = getShapePlainTextValue(s);
+          rawRefMap.set(s.formulaRef.toUpperCase(), txt);
+          numRefMap.set(s.formulaRef.toUpperCase(), parseFormulaNumericValue(txt));
+        });
+
+        banners.forEach((b) => {
+          const code = b.getAttribute('data-formula-ref');
+          if (!code) return;
+          const span = b.querySelector('.title-banner-text');
+          const txt = span ? (span.textContent || '').replace(/\u200B/g, '').trim() : '';
+          rawRefMap.set(code.toUpperCase(), txt);
+          numRefMap.set(code.toUpperCase(), parseFormulaNumericValue(txt));
+        });
+
+        let passChanged = false;
+
+        shapes.forEach((s) => {
+          if (!s || s.type === 'connector' || typeof s.formula !== 'string' || !s.formula.startsWith('==')) return;
+          if (editingShapeTextId === s.id) return;
+          const val = evaluateCanvasElementFormula(s.formula, rawRefMap, numRefMap);
+          const nextText = String(val);
+          const nextHtml = escapeHtml(nextText);
+          if (s.text !== nextText || s.textHtml !== nextHtml) {
+            s.text = nextText;
+            s.textHtml = nextHtml;
+            shapesChanged = true;
+            passChanged = true;
+          }
+        });
+
+        banners.forEach((b) => {
+          const formula = b.getAttribute('data-formula') || '';
+          if (!formula.startsWith('==')) return;
+          const span = b.querySelector('.title-banner-text');
+          if (!span || document.activeElement === span) return;
+          const val = evaluateCanvasElementFormula(formula, rawRefMap, numRefMap);
+          const nextText = String(val);
+          if (span.textContent !== nextText) {
+            span.textContent = nextText;
+            domChanged = true;
+            passChanged = true;
+          }
+        });
+
+        if (!passChanged) break;
+      }
+
+      if (shapesChanged) {
+        saveShapes();
+        if (shouldRenderShapes) renderShapes();
+      }
+      if (domChanged) {
+        saveCurrentPageContent();
+      }
+      return shapesChanged || domChanged;
+    }
+
+    function getActiveFormulaEditorEl() {
+      const ae = document.activeElement;
+      if (editingShapeTextId && shapesOverlay) {
+        const ed = shapesOverlay.querySelector('.shape-text-editor');
+        if (ed && (ed.innerText || ed.textContent || '').replace(/\u200B/g, '').trim().startsWith('==')) {
+          return { kind: 'shape', el: ed, shapeId: editingShapeTextId };
+        }
+      }
+      if (ae && ae.classList && ae.classList.contains('title-banner-text')) {
+        if ((ae.textContent || '').replace(/\u200B/g, '').trim().startsWith('==')) {
+          return { kind: 'banner', el: ae, bannerEl: ae.closest('.title-banner-block') };
+        }
+      }
+      return null;
+    }
+
+    function syncFormulaPickModeClass() {
+      if (!workspaceCanvas) return;
+      const active = getActiveFormulaEditorEl();
+      workspaceCanvas.classList.toggle('formula-pick-mode', Boolean(active));
+    }
+
+    function insertFormulaRefIntoEditor(editorEl, refCode) {
+      if (!editorEl || !refCode) return;
+      editorEl.focus({ preventScroll: true });
+      const sel = window.getSelection();
+      if (!sel) return;
+      let range = null;
+      if (sel.rangeCount > 0 && editorEl.contains(sel.getRangeAt(0).startContainer)) {
+        range = sel.getRangeAt(0).cloneRange();
+      } else {
+        range = document.createRange();
+        range.selectNodeContents(editorEl);
+        range.collapse(false);
+      }
+      range.deleteContents();
+      const textNode = document.createTextNode(refCode);
+      range.insertNode(textNode);
+      range.setStartAfter(textNode);
+      range.collapse(true);
+      sel.removeAllRanges();
+      sel.addRange(range);
+      savedSelectionRange = range.cloneRange();
+      editorEl.dispatchEvent(new Event('input', { bubbles: true }));
     }
 
     function startTableDrag(e, tableEl) {
@@ -17466,8 +17702,19 @@
       placeCaretInElement(targetContent, false);
     });
 
-    // Fórmulas em células da tabela: ao focar mostra a fórmula bruta; ao sair ou dar Enter calcula
+    // Fórmulas em células da tabela e em faixas de título (==): ao focar mostra a fórmula bruta; ao sair ou dar Enter calcula
     pageEditor.addEventListener('focusin', (e) => {
+      const bannerText = e.target.closest ? e.target.closest('.title-banner-text') : null;
+      if (bannerText) {
+        const bannerEl = bannerText.closest('.title-banner-block');
+        const bFormula = bannerEl ? (bannerEl.getAttribute('data-formula') || '') : '';
+        if (bFormula.startsWith('==')) {
+          bannerText.textContent = bFormula;
+        }
+        if (typeof syncFormulaPickModeClass === 'function') syncFormulaPickModeClass();
+        return;
+      }
+
       const contentEl = e.target.closest('.smart-table-cell-content');
       if (!contentEl) return;
       const cell = contentEl.closest('.smart-table-cell');
@@ -17479,6 +17726,23 @@
     });
 
     pageEditor.addEventListener('focusout', (e) => {
+      const bannerText = e.target.closest ? e.target.closest('.title-banner-text') : null;
+      if (bannerText) {
+        const bannerEl = bannerText.closest('.title-banner-block');
+        if (bannerEl) {
+          const raw = (bannerText.textContent || '').replace(/\u200B/g, '').trim();
+          if (raw.startsWith('==')) {
+            bannerEl.setAttribute('data-formula', raw);
+          } else {
+            bannerEl.removeAttribute('data-formula');
+          }
+          if (typeof syncFormulaPickModeClass === 'function') syncFormulaPickModeClass();
+          if (typeof recalculatePageElementFormulas === 'function') recalculatePageElementFormulas(true);
+          saveCurrentPageContent();
+        }
+        return;
+      }
+
       const freeContent = e.target.closest('.free-text-content');
       if (freeContent) {
         const freeBlock = freeContent.closest('.free-text-block');
@@ -17548,6 +17812,9 @@
     });
 
     pageEditor.addEventListener('input', (e) => {
+      if (e.target && e.target.closest && e.target.closest('.title-banner-text')) {
+        if (typeof syncFormulaPickModeClass === 'function') syncFormulaPickModeClass();
+      }
       const contentEl = e.target.closest ? e.target.closest('.smart-table-cell-content') : null;
       if (!contentEl) return;
       const tableEl = contentEl.closest('.smart-table-block');
@@ -17811,6 +18078,42 @@
       if (e.target.closest && e.target.closest('#canvas-ruler')) {
         return;
       }
+
+      // Modo fórmula (==): ao clicar em outra forma ou faixa de título, insere o código de referência (F1, T1...) no editor sem perder o foco
+      if (e.button === 0 && typeof getActiveFormulaEditorEl === 'function') {
+        const activeFormula = getActiveFormulaEditorEl();
+        if (activeFormula && activeFormula.el && !activeFormula.el.contains(e.target)) {
+          const clickedBanner = e.target.closest ? e.target.closest('.title-banner-block') : null;
+          if (clickedBanner && clickedBanner !== activeFormula.bannerEl && !e.target.closest('.title-banner-actions')) {
+            e.preventDefault();
+            e.stopPropagation();
+            e.stopImmediatePropagation();
+            const code = ensureBannerFormulaRef(clickedBanner);
+            insertFormulaRefIntoEditor(activeFormula.el, code);
+            clickedBanner.classList.add('formula-ref-flash');
+            setTimeout(() => clickedBanner.classList.remove('formula-ref-flash'), 380);
+            saveCurrentPageContent();
+            showToast(`Referência ${code} inserida na fórmula.`);
+            return;
+          }
+          if (typeof findShapeAtPoint === 'function') {
+            const zF = typeof getPageZoom === 'function' ? getPageZoom() : 1;
+            const crF = workspaceCanvas.getBoundingClientRect();
+            const hitShF = findShapeAtPoint((e.clientX - crF.left) / zF, (e.clientY - crF.top) / zF);
+            if (hitShF && hitShF.type !== 'connector' && hitShF.id !== activeFormula.shapeId) {
+              e.preventDefault();
+              e.stopPropagation();
+              e.stopImmediatePropagation();
+              const code = ensureShapeFormulaRef(hitShF);
+              insertFormulaRefIntoEditor(activeFormula.el, code);
+              saveShapes();
+              showToast(`Referência ${code} inserida na fórmula.`);
+              return;
+            }
+          }
+        }
+      }
+
       if (pendingConnector) {
         if (e.target.closest('.shape-floating-toolbar') || e.target.closest('#connector-side-popover')) {
           return;
@@ -19849,6 +20152,14 @@
         dateTime: '02/01/2027 às 02:48',
         items: [
           'Definido o tamanho padrão de fonte do texto dentro de formas geométricas para o tamanho 4 (24px).'
+        ]
+      },
+      {
+        number: 34,
+        dateTime: '02/01/2027 às 03:03',
+        items: [
+          'Adicionado suporte a fórmulas dinâmicas iniciadas por "==" em formas geométricas e faixas de título (semelhante às tabelas), aceitando referências diretas de texto/valor (ex: ==F1 ou ==T1) e expressões matemáticas (+, −, *, /, parênteses).',
+          'Durante a edição de uma fórmula com "==", basta clicar em qualquer outra forma ou faixa de título da página para inserir automaticamente seu código de referência (F1, F2... para formas; T1, T2... para faixas de título), com recálculo automático sempre que os valores de origem forem alterados (documentado em Atalhos e sintaxe).'
         ]
       }
     ];
