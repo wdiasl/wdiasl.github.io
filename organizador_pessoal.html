@@ -10770,9 +10770,65 @@
 
     let suppressTabClickUntil = 0;
 
+    function layoutJustifiedTabRows(listEl, addBtn) {
+      if (!listEl) return;
+      const tabs = Array.from(listEl.querySelectorAll(':scope > .page-tab'));
+      if (tabs.length === 0) return;
+
+      // 1) Reseta estilos inline para medir o encaixe natural
+      tabs.forEach((t) => {
+        t.style.flexGrow = '';
+        t.style.flexShrink = '';
+        t.style.flexBasis = '';
+        t.style.minWidth = '';
+        t.style.justifyContent = '';
+      });
+
+      // 2) Agrupa guias por linha (offsetTop)
+      const rows = [];
+      tabs.forEach((t) => {
+        const top = t.offsetTop;
+        let row = rows.find((r) => Math.abs(r.top - top) <= 6);
+        if (!row) {
+          row = { top, items: [] };
+          rows.push(row);
+        }
+        row.items.push(t);
+      });
+
+      const lastRow = rows[rows.length - 1];
+      const btnWrappedAlone = Boolean(addBtn && lastRow && (addBtn.offsetTop - lastRow.top) > 6);
+
+      // Se todas as guias e o botão "+" cabem na primeira linha, mantém tamanho natural com "+" ao lado da última
+      if (rows.length <= 1 && !btnWrappedAlone) return;
+
+      // Justifica todas as linhas superiores (0 .. rows.length - 2) para preencher 100% da largura
+      for (let i = 0; i < rows.length - 1; i++) {
+        rows[i].items.forEach((t) => {
+          t.style.flexGrow = '1';
+          t.style.justifyContent = 'space-between';
+        });
+      }
+
+      // Se o botão "+" caiu sozinho para uma linha abaixo da última guia, adapta suavemente a última linha para mantê-lo ao lado
+      if (btnWrappedAlone && lastRow && lastRow.items.length > 0) {
+        lastRow.items.forEach((t) => {
+          t.style.flexGrow = '1';
+          t.style.flexShrink = '1';
+          t.style.flexBasis = '0px';
+          t.style.minWidth = '68px';
+          t.style.justifyContent = 'space-between';
+        });
+      }
+    }
+
     function renderTabs(instantIndicator = false) {
       const pageKey = getCurrentPageKey();
       const tabState = pageTabs[pageKey];
+      // Preserva #add-tab-btn fora de #tabs-list antes de limpar
+      if (addTabBtn && addTabBtn.parentElement === tabsList) {
+        tabsBar.appendChild(addTabBtn);
+      }
       tabsList.innerHTML = '';
 
       if (!tabState || !tabState.tabs || tabState.tabs.length === 0) {
@@ -10816,7 +10872,8 @@
           tab.name = trimmed || tab.name;
           labelSpan.textContent = tab.name;
           saveTabs();
-          MotionEngine.syncTabIndicator(tabsList, pageKey);
+          layoutJustifiedTabRows(tabsList, addTabBtn);
+          MotionEngine.syncTabIndicator(tabsList, pageKey, true);
         };
 
         labelSpan.addEventListener('blur', finishRename);
@@ -10962,8 +11019,21 @@
         tabsList.appendChild(tabEl);
       });
 
+      // Mantém o botão "+" sempre logo ao lado da última guia
+      if (addTabBtn) {
+        tabsList.appendChild(addTabBtn);
+      }
+
+      layoutJustifiedTabRows(tabsList, addTabBtn);
       MotionEngine.syncTabIndicator(tabsList, pageKey, instantIndicator);
     }
+
+    window.addEventListener('resize', () => {
+      if (tabsBar && !tabsBar.classList.contains('hidden')) {
+        layoutJustifiedTabRows(tabsList, addTabBtn);
+        MotionEngine.syncTabIndicator(tabsList, getCurrentPageKey(), true);
+      }
+    });
 
     let canvasExtraRightPx = 600;
     let canvasExtraBottomPx = 600;
@@ -19452,6 +19522,14 @@
         items: [
           'Corrigida a barra de Guias para que as guias nunca sobreponham o botão "+" quando houver muitas abas abertas.',
           'Adicionada quebra automática de linha para as Guias (deslocamento dinâmico para novas linhas abaixo quando faltar espaço horizontal), com indicador ativo animado em duas dimensões (horizontal e vertical).'
+        ]
+      },
+      {
+        number: 27,
+        dateTime: '02/01/2027 às 01:53',
+        items: [
+          'Botão "+" de nova guia agora permanece sempre imediatamente ao lado da última guia (inclusive quando há múltiplas linhas).',
+          'As linhas superiores de guias adaptam automaticamente a largura para ficarem justificadas de ponta a ponta quando há quebra de linha, sem desperdiçar espaço nem deixar o botão "+" isolado.'
         ]
       }
     ];
