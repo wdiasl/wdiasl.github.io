@@ -15228,7 +15228,7 @@
       if (offset < 2 || text.slice(offset - 2, offset) !== ',.') return false;
       const before = text.slice(0, offset - 2);
       const after = text.slice(offset);
-      node.nodeValue = `${before}R$ ${after}`;
+      node.nodeValue = `${before}R$\u00A0${after}`;
       const nextOffset = before.length + 3;
       const nextRange = document.createRange();
       nextRange.setStart(node, nextOffset);
@@ -20268,6 +20268,13 @@
         items: [
           'Digitar ",." dentro de uma forma geométrica ou faixa de título transforma automaticamente em "R$ " (documentado em Atalhos e sintaxe).',
           'Fórmulas "==" em formas e faixas de título agora herdam automaticamente a formatação dos elementos referenciados (prefixo "R$ ", quantidade exata de casas decimais, separador decimal vírgula/ponto e separador de milhar).'
+        ]
+      },
+      {
+        number: 36,
+        dateTime: '02/01/2027 às 03:19',
+        items: [
+          'Corrigida a sintaxe ",." em formas e faixas de título para inserir espaço não-quebrável (R$ ) preservado imediatamente após o cifrão ao digitar.'
         ]
       }
     ];
