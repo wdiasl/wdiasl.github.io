@@ -4284,6 +4284,7 @@
             <div class="flex items-center justify-between gap-4 px-3.5 py-2.5"><kbd class="px-2 py-1 text-xs font-bold font-mono rounded-lg bg-blue-600 text-white shadow-sm shrink-0">Ctrl + X</kbd><span class="text-xs text-gray-700 dark:text-gray-200 text-right">Recortar texto ou elemento selecionado</span></div>
             <div class="flex items-center justify-between gap-4 px-3.5 py-2.5 bg-gray-50/70 dark:bg-[#23252a]"><kbd class="px-2 py-1 text-xs font-bold font-mono rounded-lg bg-blue-600 text-white shadow-sm shrink-0">Ctrl + V</kbd><span class="text-xs text-gray-700 dark:text-gray-200 text-right">Colar texto, imagem ou elemento</span></div>
             <div class="flex items-center justify-between gap-4 px-3.5 py-2.5"><kbd class="px-2 py-1 text-xs font-bold font-mono rounded-lg bg-blue-600 text-white shadow-sm shrink-0">Ctrl + M</kbd><span class="text-xs text-gray-700 dark:text-gray-200 text-right">Duplicar elemento selecionado imediatamente abaixo</span></div>
+            <div class="flex items-center justify-between gap-4 px-3.5 py-2.5"><kbd class="px-2 py-1 text-xs font-bold font-mono rounded-lg bg-blue-600 text-white shadow-sm shrink-0">Ctrl + N</kbd><span class="text-xs text-gray-700 dark:text-gray-200 text-right">Duplicar elemento selecionado imediatamente à direita</span></div>
             <div class="flex items-center justify-between gap-4 px-3.5 py-2.5 bg-gray-50/70 dark:bg-[#23252a]"><kbd class="px-2 py-1 text-xs font-bold font-mono rounded-lg bg-blue-600 text-white shadow-sm shrink-0">Ctrl + A</kbd><span class="text-xs text-gray-700 dark:text-gray-200 text-right">Selecionar todo o texto dentro do bloco atual</span></div>
             <div class="flex items-center justify-between gap-4 px-3.5 py-2.5 bg-gray-50/70 dark:bg-[#23252a]"><kbd class="px-2 py-1 text-xs font-bold font-mono rounded-lg bg-blue-600 text-white shadow-sm shrink-0">Delete</kbd><span class="text-xs text-gray-700 dark:text-gray-200 text-right">Excluir elemento(s) ou imagem selecionada</span></div>
             <div class="flex items-center justify-between gap-4 px-3.5 py-2.5"><kbd class="px-2 py-1 text-xs font-bold font-mono rounded-lg bg-blue-600 text-white shadow-sm shrink-0">F2</kbd><span class="text-xs text-gray-700 dark:text-gray-200 text-right">Editar texto da forma ou caixa selecionada</span></div>
@@ -6260,15 +6261,18 @@
       return false;
     }
 
-    function makeSpaceBelowForDuplicate(origRect, newRect, gapY = 12, options = {}) {
+    function makeSpaceForDuplicate(origRect, newRect, gap = 12, direction = 'below', options = {}) {
       const result = { movedDom: false, movedShapes: false };
       if (!origRect || !newRect || !workspaceCanvas) return result;
 
+      const isRight = direction === 'right';
       const { excludeDom = null, excludeShapeId = null, parentToggleId = null } = options || {};
       const z = typeof getPageZoom === 'function' ? getPageZoom() : 1;
       const cr = workspaceCanvas.getBoundingClientRect();
+      const origW = Math.max(1, (origRect.right || 0) - (origRect.left || 0));
       const origH = Math.max(1, (origRect.bottom || 0) - (origRect.top || 0));
       const minBelowTop = (origRect.top || 0) + Math.min(origH * 0.5, origH - 4);
+      const minRightLeft = (origRect.left || 0) + Math.min(origW * 0.5, origW - 4);
 
       const isAncestorOfParentToggle = (tid) => {
         if (!tid || !parentToggleId) return false;
@@ -6301,7 +6305,7 @@
           const top = isAbs ? (parseFloat(el.style.top) || 0) : ((r.top - cr.top) / z);
           const w = r.width / z;
           const h = r.height / z;
-          if (top < minBelowTop) return;
+          if (isRight ? (left < minRightLeft) : (top < minBelowTop)) return;
 
           candidates.push({
             kind: 'dom',
@@ -6327,7 +6331,7 @@
         const top = sh.y || 0;
         const w = sh.w || 0;
         const h = sh.h || 0;
-        if (top < minBelowTop) return;
+        if (isRight ? (left < minRightLeft) : (top < minBelowTop)) return;
 
         candidates.push({
           kind: 'shape',
@@ -6343,13 +6347,14 @@
 
       if (candidates.length === 0) return result;
 
-      candidates.sort((a, b) => a.top - b.top);
+      candidates.sort((a, b) => (isRight ? (a.left - b.left) : (a.top - b.top)));
 
       const blockedRects = [
         { left: newRect.left, top: newRect.top, right: newRect.right, bottom: newRect.bottom }
       ];
       const movedDoms = new Set();
       const movedShapeIds = new Set();
+      let maxRightX = newRect.right;
       let maxBottomY = newRect.bottom;
 
       for (let i = 0; i < candidates.length; i++) {
@@ -6357,25 +6362,41 @@
         if (item.kind === 'dom' && movedDoms.has(item.el)) continue;
         if (item.kind === 'shape' && movedShapeIds.has(item.shape.id)) continue;
 
-        let neededTop = null;
+        let neededPos = null;
         for (let j = 0; j < blockedRects.length; j++) {
           const b = blockedRects[j];
-          const horizOverlap = item.right > b.left + 2 && item.left < b.right - 2;
-          if (!horizOverlap) continue;
-          if (item.top < b.bottom + gapY && item.bottom > b.top - gapY) {
-            const targetTop = Math.ceil(b.bottom + gapY);
-            if (neededTop === null || targetTop > neededTop) {
-              neededTop = targetTop;
+          if (isRight) {
+            const vertOverlap = item.bottom > b.top + 2 && item.top < b.bottom - 2;
+            if (!vertOverlap) continue;
+            if (item.left < b.right + gap && item.right > b.left - gap) {
+              const targetLeft = Math.ceil(b.right + gap);
+              if (neededPos === null || targetLeft > neededPos) {
+                neededPos = targetLeft;
+              }
+            }
+          } else {
+            const horizOverlap = item.right > b.left + 2 && item.left < b.right - 2;
+            if (!horizOverlap) continue;
+            if (item.top < b.bottom + gap && item.bottom > b.top - gap) {
+              const targetTop = Math.ceil(b.bottom + gap);
+              if (neededPos === null || targetTop > neededPos) {
+                neededPos = targetTop;
+              }
             }
           }
         }
 
-        if (neededTop === null || neededTop <= item.top) continue;
+        const currentAxisPos = isRight ? item.left : item.top;
+        if (neededPos === null || neededPos <= currentAxisPos) continue;
 
-        const dy = Math.round(neededTop - item.top);
-        if (dy <= 0) continue;
+        const delta = Math.round(neededPos - currentAxisPos);
+        if (delta <= 0) continue;
 
+        const dx = isRight ? delta : 0;
+        const dy = isRight ? 0 : delta;
+        const nextLeft = Math.max(0, Math.round(item.left + dx));
         const nextTop = Math.max(0, Math.round(item.top + dy));
+        const nextRight = nextLeft + item.w;
         const nextBottom = nextTop + item.h;
 
         if (item.kind === 'dom') {
@@ -6387,8 +6408,10 @@
             el.style.position = 'absolute';
             el.style.margin = '0';
             el.style.left = `${Math.max(0, Math.round(item.left))}px`;
+            el.style.top = `${Math.max(0, Math.round(item.top))}px`;
           }
-          el.style.top = `${nextTop}px`;
+          if (isRight) el.style.left = `${nextLeft}px`;
+          else el.style.top = `${nextTop}px`;
           movedDoms.add(el);
           result.movedDom = true;
 
@@ -6403,7 +6426,7 @@
               const contained = typeof collectToggleContainedItems === 'function'
                 ? collectToggleContainedItems(tid)
                 : { doms: [], shapes: [] };
-              const shiftRes = shiftToggleContainedItems(tid, 0, dy, movedDoms, movedShapeIds);
+              const shiftRes = shiftToggleContainedItems(tid, dx, dy, movedDoms, movedShapeIds);
               contained.doms.forEach((cEl) => movedDoms.add(cEl));
               contained.shapes.forEach((cSh) => movedShapeIds.add(cSh.id));
               if (shiftRes.movedDom) result.movedDom = true;
@@ -6416,40 +6439,43 @@
           if (inTid && pageEditor && typeof expandToggleBodyToFit === 'function') {
             const ownerToggle = pageEditor.querySelector(`.smart-toggle-item[data-toggle-id="${inTid}"]`);
             if (ownerToggle) {
-              expandToggleBodyToFit(ownerToggle, { x: item.left, y: nextTop, w: item.w, h: item.h });
+              expandToggleBodyToFit(ownerToggle, { x: nextLeft, y: nextTop, w: item.w, h: item.h });
             }
           }
         } else if (item.kind === 'shape') {
-          item.shape.y = nextTop;
+          if (isRight) item.shape.x = nextLeft;
+          else item.shape.y = nextTop;
           movedShapeIds.add(item.shape.id);
           result.movedShapes = true;
 
           if (item.shape.inToggleId && pageEditor && typeof expandToggleBodyToFit === 'function') {
             const ownerToggle = pageEditor.querySelector(`.smart-toggle-item[data-toggle-id="${item.shape.inToggleId}"]`);
             if (ownerToggle) {
-              expandToggleBodyToFit(ownerToggle, { x: item.left, y: nextTop, w: item.w, h: item.h });
+              expandToggleBodyToFit(ownerToggle, { x: nextLeft, y: nextTop, w: item.w, h: item.h });
             }
           }
         }
 
+        if (nextRight > maxRightX) maxRightX = nextRight;
         if (nextBottom > maxBottomY) maxBottomY = nextBottom;
         blockedRects.push({
-          left: item.left,
+          left: nextLeft,
           top: nextTop,
-          right: item.right,
+          right: nextRight,
           bottom: nextBottom
         });
       }
 
       if (result.movedDom || result.movedShapes) {
-        ensureHorizontalCanvasSpace(0, maxBottomY);
+        ensureHorizontalCanvasSpace(maxRightX, maxBottomY);
       }
 
       return result;
     }
 
-    function duplicateSelectedElementBelow() {
-      const GAP_Y = 12;
+    function duplicateSelectedElement(direction = 'below') {
+      const GAP = 12;
+      const isRight = direction === 'right';
       const ae = document.activeElement;
 
       // 1) Forma selecionada (ou em edição de texto)
@@ -6473,8 +6499,12 @@
         clone.id = `shape_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
         delete clone.inToggleId;
         delete clone.formulaRef;
-        clone.x = Math.round(orig.x || 0);
-        clone.y = Math.round((orig.y || 0) + (orig.h || 0) + GAP_Y);
+        clone.x = isRight
+          ? Math.round((orig.x || 0) + (orig.w || 0) + GAP)
+          : Math.round(orig.x || 0);
+        clone.y = isRight
+          ? Math.round(orig.y || 0)
+          : Math.round((orig.y || 0) + (orig.h || 0) + GAP);
 
         const origRect = {
           left: orig.x || 0,
@@ -6488,7 +6518,7 @@
           right: clone.x + (clone.w || 0),
           bottom: clone.y + (clone.h || 0)
         };
-        const shiftRes = makeSpaceBelowForDuplicate(origRect, newRect, GAP_Y, {
+        const shiftRes = makeSpaceForDuplicate(origRect, newRect, GAP, direction, {
           excludeShapeId: orig.id,
           parentToggleId: orig.inToggleId || null
         });
@@ -6543,11 +6573,11 @@
         const origW = rect.width / z;
         const origH = rect.height / z;
 
-        const newLeft = Math.max(0, Math.round(origLeft));
-        const newTop = Math.max(0, Math.round(origTop + origH + GAP_Y));
+        const newLeft = Math.max(0, Math.round(isRight ? (origLeft + origW + GAP) : origLeft));
+        const newTop = Math.max(0, Math.round(isRight ? origTop : (origTop + origH + GAP)));
         const origRect = { left: origLeft, top: origTop, right: origLeft + origW, bottom: origTop + origH };
         const newRect = { left: newLeft, top: newTop, right: newLeft + origW, bottom: newTop + origH };
-        const shiftRes = makeSpaceBelowForDuplicate(origRect, newRect, GAP_Y, {
+        const shiftRes = makeSpaceForDuplicate(origRect, newRect, GAP, direction, {
           excludeDom: targetDom,
           parentToggleId: targetDom.getAttribute('data-in-toggle') || null
         });
@@ -6620,11 +6650,11 @@
         const origW = rect.width / z;
         const origH = rect.height / z;
 
-        const newLeft = Math.max(0, Math.round(origLeft));
-        const newTop = Math.max(0, Math.round(origTop + origH + GAP_Y));
+        const newLeft = Math.max(0, Math.round(isRight ? (origLeft + origW + GAP) : origLeft));
+        const newTop = Math.max(0, Math.round(isRight ? origTop : (origTop + origH + GAP)));
         const origRect = { left: origLeft, top: origTop, right: origLeft + origW, bottom: origTop + origH };
         const newRect = { left: newLeft, top: newTop, right: newLeft + origW, bottom: newTop + origH };
-        const shiftRes = makeSpaceBelowForDuplicate(origRect, newRect, GAP_Y, {
+        const shiftRes = makeSpaceForDuplicate(origRect, newRect, GAP, direction, {
           excludeDom: selectedImageEl,
           parentToggleId: selectedImageEl.getAttribute('data-in-toggle') || null
         });
@@ -6660,6 +6690,14 @@
       }
 
       return false;
+    }
+
+    function duplicateSelectedElementBelow() {
+      return duplicateSelectedElement('below');
+    }
+
+    function duplicateSelectedElementRight() {
+      return duplicateSelectedElement('right');
     }
 
     function saveShapes() {
@@ -20513,6 +20551,13 @@
         items: [
           'Corrigido o atalho Ctrl + M: quando já existir outro elemento abaixo do item selecionado, os elementos abaixo são deslocados automaticamente para baixo (em cascata, acompanhando conteúdo interno de toggles) para abrir espaço ao novo elemento duplicado.'
         ]
+      },
+      {
+        number: 38,
+        dateTime: '02/01/2027 às 03:37',
+        items: [
+          'Adicionado o atalho Ctrl + N para duplicar o elemento selecionado imediatamente à direita, com deslocamento automático em cascata dos elementos à direita para abrir espaço e edição imediata com texto selecionado em formas com texto e faixas de título (documentado em Atalhos e sintaxe).'
+        ]
       }
     ];
 
@@ -22681,6 +22726,19 @@
             e.preventDefault();
             e.stopPropagation();
             duplicateSelectedElementBelow();
+            return;
+          }
+        }
+
+        // Ctrl + N = duplicar elemento selecionado imediatamente à direita
+        if (!e.shiftKey && (k === 'n' || code === 'KeyN')) {
+          if (hasOpenDialog) return;
+          const aeN = document.activeElement;
+          const isFormInputN = aeN && (aeN.tagName === 'INPUT' || aeN.tagName === 'TEXTAREA' || aeN.tagName === 'SELECT');
+          if (!isFormInputN && typeof duplicateSelectedElementRight === 'function') {
+            e.preventDefault();
+            e.stopPropagation();
+            duplicateSelectedElementRight();
             return;
           }
         }
