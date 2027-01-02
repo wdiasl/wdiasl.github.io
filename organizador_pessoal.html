@@ -4271,7 +4271,8 @@
             <div class="flex items-center justify-between gap-4 px-3.5 py-2.5 bg-gray-50/70 dark:bg-[#23252a]"><kbd class="px-2 py-1 text-xs font-bold font-mono rounded-lg bg-blue-600 text-white shadow-sm shrink-0">Ctrl + C</kbd><span class="text-xs text-gray-700 dark:text-gray-200 text-right">Copiar texto ou elemento(s) selecionado(s)</span></div>
             <div class="flex items-center justify-between gap-4 px-3.5 py-2.5"><kbd class="px-2 py-1 text-xs font-bold font-mono rounded-lg bg-blue-600 text-white shadow-sm shrink-0">Ctrl + X</kbd><span class="text-xs text-gray-700 dark:text-gray-200 text-right">Recortar texto ou elemento selecionado</span></div>
             <div class="flex items-center justify-between gap-4 px-3.5 py-2.5 bg-gray-50/70 dark:bg-[#23252a]"><kbd class="px-2 py-1 text-xs font-bold font-mono rounded-lg bg-blue-600 text-white shadow-sm shrink-0">Ctrl + V</kbd><span class="text-xs text-gray-700 dark:text-gray-200 text-right">Colar texto, imagem ou elemento</span></div>
-            <div class="flex items-center justify-between gap-4 px-3.5 py-2.5"><kbd class="px-2 py-1 text-xs font-bold font-mono rounded-lg bg-blue-600 text-white shadow-sm shrink-0">Ctrl + A</kbd><span class="text-xs text-gray-700 dark:text-gray-200 text-right">Selecionar todo o texto dentro do bloco atual</span></div>
+            <div class="flex items-center justify-between gap-4 px-3.5 py-2.5"><kbd class="px-2 py-1 text-xs font-bold font-mono rounded-lg bg-blue-600 text-white shadow-sm shrink-0">Ctrl + M</kbd><span class="text-xs text-gray-700 dark:text-gray-200 text-right">Duplicar elemento selecionado imediatamente abaixo</span></div>
+            <div class="flex items-center justify-between gap-4 px-3.5 py-2.5 bg-gray-50/70 dark:bg-[#23252a]"><kbd class="px-2 py-1 text-xs font-bold font-mono rounded-lg bg-blue-600 text-white shadow-sm shrink-0">Ctrl + A</kbd><span class="text-xs text-gray-700 dark:text-gray-200 text-right">Selecionar todo o texto dentro do bloco atual</span></div>
             <div class="flex items-center justify-between gap-4 px-3.5 py-2.5 bg-gray-50/70 dark:bg-[#23252a]"><kbd class="px-2 py-1 text-xs font-bold font-mono rounded-lg bg-blue-600 text-white shadow-sm shrink-0">Delete</kbd><span class="text-xs text-gray-700 dark:text-gray-200 text-right">Excluir elemento(s) ou imagem selecionada</span></div>
             <div class="flex items-center justify-between gap-4 px-3.5 py-2.5"><kbd class="px-2 py-1 text-xs font-bold font-mono rounded-lg bg-blue-600 text-white shadow-sm shrink-0">F2</kbd><span class="text-xs text-gray-700 dark:text-gray-200 text-right">Editar texto da forma ou caixa selecionada</span></div>
             <div class="flex items-center justify-between gap-4 px-3.5 py-2.5 bg-gray-50/70 dark:bg-[#23252a]"><kbd class="px-2 py-1 text-xs font-bold font-mono rounded-lg bg-blue-600 text-white shadow-sm shrink-0">Setas ↑↓←→</kbd><span class="text-xs text-gray-700 dark:text-gray-200 text-right">Mover elemento(s) selecionado(s) (Shift: passo maior)</span></div>
@@ -6239,6 +6240,176 @@
         showToast('Imagem colada.');
         return true;
       }
+      return false;
+    }
+
+    function duplicateSelectedElementBelow() {
+      const GAP_Y = 12;
+      const ae = document.activeElement;
+
+      // 1) Forma selecionada (ou em edição de texto)
+      const activeShapeId = editingShapeTextId || selectedShapeId;
+      if (activeShapeId) {
+        const shapes = getCurrentShapes();
+        const orig = shapes.find((s) => s.id === activeShapeId);
+        if (!orig || orig.type === 'connector') return false;
+
+        // Se estava editando texto da forma, garante que o conteúdo atual esteja salvo na forma original
+        if (editingShapeTextId === orig.id && shapesOverlay) {
+          const curEd = shapesOverlay.querySelector('.shape-text-editor');
+          if (curEd) {
+            orig.textHtml = curEd.innerHTML;
+            orig.text = curEd.innerText || '';
+          }
+          editingShapeTextId = null;
+        }
+
+        const clone = JSON.parse(JSON.stringify(orig));
+        clone.id = `shape_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+        delete clone.inToggleId;
+        clone.x = Math.round(orig.x || 0);
+        clone.y = Math.round((orig.y || 0) + (orig.h || 0) + GAP_Y);
+        shapes.push(clone);
+
+        selectDomBlock(null);
+        selectEditorImage(null);
+        selectedShapeId = clone.id;
+        editingShapeTextId = null;
+        ensureHorizontalCanvasSpace(clone.x + (clone.w || 0), clone.y + (clone.h || 0));
+        if (typeof syncElementToggleMembership === 'function') syncElementToggleMembership('shape', clone);
+        saveShapes();
+        renderShapes();
+        recordUndoSnapshot(false);
+
+        const plainText = (clone.text || '').trim() || (clone.textHtml || '').replace(/<[^>]+>/g, '').trim();
+        const canHaveText = clone.type !== 'arrow' && clone.type !== 'checkbox' && clone.type !== 'connector';
+        if (canHaveText && plainText && typeof enterShapeTextEdit === 'function') {
+          enterShapeTextEdit(clone);
+          requestAnimationFrame(() => {
+            const ed = shapesOverlay ? shapesOverlay.querySelector('.shape-text-editor') : null;
+            if (ed) {
+              ed.focus({ preventScroll: true });
+              const sel = window.getSelection();
+              if (sel) {
+                const r = document.createRange();
+                r.selectNodeContents(ed);
+                sel.removeAllRanges();
+                sel.addRange(r);
+                savedSelectionRange = r.cloneRange();
+              }
+            }
+          });
+        }
+        return true;
+      }
+
+      // 2) Bloco DOM selecionado (Faixa de Título, Caixa de Texto, Tabela, Toggle, PDF fixado, Texto livre)
+      const targetDom = (selectedDomBlock && selectedDomBlock.isConnected)
+        ? selectedDomBlock
+        : (ae && ae.closest ? ae.closest('.title-banner-block, .text-box-block, .smart-table-block, .smart-toggle-item, .pdf-page-block, .free-text-block') : null);
+
+      if (targetDom && targetDom.isConnected && pageEditor) {
+        const z = typeof getPageZoom === 'function' ? getPageZoom() : 1;
+        const cr = workspaceCanvas ? workspaceCanvas.getBoundingClientRect() : { left: 0, top: 0 };
+        const rect = targetDom.getBoundingClientRect();
+        const isAbs = targetDom.style.position === 'absolute' && targetDom.parentElement === pageEditor;
+        const origLeft = isAbs ? (parseFloat(targetDom.style.left) || 0) : ((rect.left - cr.left) / z);
+        const origTop = isAbs ? (parseFloat(targetDom.style.top) || 0) : ((rect.top - cr.top) / z);
+        const origW = rect.width / z;
+        const origH = rect.height / z;
+
+        const clone = targetDom.cloneNode(true);
+        clone.removeAttribute('data-conn-id');
+        clone.removeAttribute('data-pdf-bound');
+        clone.removeAttribute('data-in-toggle');
+        clone.removeAttribute('data-toggle-id');
+        clone.removeAttribute('data-pushed-refs');
+        clone.classList.remove('dom-block-selected', 'dragging', 'toggle-child-collapsed');
+
+        const isBanner = clone.classList.contains('title-banner-block');
+        const isToggle = clone.classList.contains('smart-toggle-item');
+        if (isBanner || isToggle) {
+          clone.setAttribute('data-free-pos', 'true');
+          clone.style.position = 'absolute';
+          clone.style.margin = '0';
+          if (isBanner && !clone.style.zIndex) clone.style.zIndex = '14';
+        }
+        clone.style.left = `${Math.max(0, Math.round(origLeft))}px`;
+        clone.style.top = `${Math.max(0, Math.round(origTop + origH + GAP_Y))}px`;
+
+        pageEditor.appendChild(clone);
+        if (clone.classList.contains('pdf-page-block') && typeof hydratePdfPageBlocks === 'function') {
+          hydratePdfPageBlocks(pageEditor);
+        }
+        if (typeof syncElementToggleMembership === 'function') {
+          syncElementToggleMembership('dom', clone);
+        }
+        selectedShapeId = null;
+        selectEditorImage(null);
+        selectDomBlock(clone);
+        ensureHorizontalCanvasSpace(origLeft + origW, origTop + origH * 2 + GAP_Y);
+        saveCurrentPageContent();
+        renderShapes();
+        recordUndoSnapshot(false);
+
+        // Se for Faixa de Título, entra em edição imediatamente com todo o texto selecionado
+        if (isBanner) {
+          const textSpan = clone.querySelector('.title-banner-text');
+          if (textSpan) {
+            textSpan.contentEditable = 'true';
+            requestAnimationFrame(() => {
+              textSpan.focus({ preventScroll: true });
+              const sel = window.getSelection();
+              if (sel) {
+                const r = document.createRange();
+                r.selectNodeContents(textSpan);
+                sel.removeAllRanges();
+                sel.addRange(r);
+                savedSelectionRange = r.cloneRange();
+              }
+            });
+          }
+        }
+        return true;
+      }
+
+      // 3) Imagem selecionada
+      if (selectedImageEl && selectedImageEl.isConnected && pageEditor) {
+        const z = typeof getPageZoom === 'function' ? getPageZoom() : 1;
+        const cr = workspaceCanvas ? workspaceCanvas.getBoundingClientRect() : { left: 0, top: 0 };
+        const rect = selectedImageEl.getBoundingClientRect();
+        const isAbs = selectedImageEl.style.position === 'absolute';
+        const origLeft = isAbs ? (parseFloat(selectedImageEl.style.left) || 0) : ((rect.left - cr.left) / z);
+        const origTop = isAbs ? (parseFloat(selectedImageEl.style.top) || 0) : ((rect.top - cr.top) / z);
+        const origW = rect.width / z;
+        const origH = rect.height / z;
+
+        const clone = selectedImageEl.cloneNode(true);
+        clone.removeAttribute('data-conn-id');
+        clone.removeAttribute('data-in-toggle');
+        clone.classList.remove('toggle-child-collapsed');
+        clone.draggable = false;
+        clone.setAttribute('data-free-img', 'true');
+        clone.style.position = 'absolute';
+        clone.style.margin = '0';
+        clone.style.maxWidth = 'none';
+        clone.style.zIndex = '15';
+        clone.style.left = `${Math.max(0, Math.round(origLeft))}px`;
+        clone.style.top = `${Math.max(0, Math.round(origTop + origH + GAP_Y))}px`;
+
+        pageEditor.appendChild(clone);
+        if (typeof syncElementToggleMembership === 'function') {
+          syncElementToggleMembership('dom', clone);
+        }
+        selectedShapeId = null;
+        selectDomBlock(null);
+        selectEditorImage(clone);
+        ensureHorizontalCanvasSpace(origLeft + origW, origTop + origH * 2 + GAP_Y);
+        saveCurrentPageContent();
+        recordUndoSnapshot(false);
+        return true;
+      }
+
       return false;
     }
 
@@ -11468,7 +11639,63 @@
       };
     }
 
+    function getActiveCaretCanvasPoint() {
+      if (!workspaceCanvas || !pageEditor) return null;
+      const z = typeof getPageZoom === 'function' ? getPageZoom() : 1;
+      let range = null;
+      const sel = window.getSelection();
+      if (sel && sel.rangeCount > 0) {
+        const liveRange = sel.getRangeAt(0);
+        if (liveRange.startContainer && pageEditor.contains(liveRange.startContainer)) {
+          range = liveRange;
+        }
+      }
+      if (!range && typeof savedSelectionRange !== 'undefined' && savedSelectionRange) {
+        if (savedSelectionRange.startContainer && savedSelectionRange.startContainer.isConnected && pageEditor.contains(savedSelectionRange.startContainer)) {
+          range = savedSelectionRange;
+        }
+      }
+      if (!range) return null;
+
+      let clientX = null;
+      let clientY = null;
+      try {
+        const r = range.cloneRange();
+        r.collapse(false);
+        const rects = r.getClientRects();
+        if (rects && rects.length > 0 && (rects[0].left > 0 || rects[0].top > 0)) {
+          clientX = rects[0].left;
+          clientY = rects[0].top;
+        } else {
+          const br = r.getBoundingClientRect();
+          if (br && (br.left > 0 || br.top > 0)) {
+            clientX = br.left;
+            clientY = br.top;
+          } else if (r.startContainer && r.startContainer.nodeType === 1 && r.startContainer !== pageEditor) {
+            const elRect = r.startContainer.getBoundingClientRect();
+            if (elRect && (elRect.left > 0 || elRect.top > 0)) {
+              clientX = elRect.left;
+              clientY = elRect.top;
+            }
+          }
+        }
+      } catch (err) {
+        return null;
+      }
+
+      if (!Number.isFinite(clientX) || !Number.isFinite(clientY)) return null;
+      const cr = workspaceCanvas.getBoundingClientRect();
+      return {
+        x: Math.max(16, Math.round((clientX - cr.left) / z)),
+        y: Math.max(16, Math.round((clientY - cr.top) / z))
+      };
+    }
+
     function getVisibleCanvasCenter(w = 180, h = 120, offset = 0) {
+      const caretPt = getActiveCaretCanvasPoint();
+      if (caretPt) {
+        return caretPt;
+      }
       const z = typeof getPageZoom === 'function' ? getPageZoom() : 1;
       if (!workspaceCanvas || !pageView) {
         return { x: 40 + offset, y: 40 + offset };
@@ -19579,6 +19806,14 @@
         items: [
           'Régua de medição movida para camada flutuante global (position: fixed), permitindo sobrepor livremente não apenas a página, mas também as seções de módulos/arquivos e a barra de guias.'
         ]
+      },
+      {
+        number: 31,
+        dateTime: '02/01/2027 às 02:40',
+        items: [
+          'Novos elementos inseridos (formas, caixas de texto, tabelas, PDFs fixados, etc.) agora são criados exatamente na posição atual do cursor de texto quando ele estiver posicionado na página.',
+          'Adicionado atalho Ctrl+M para duplicar o elemento selecionado imediatamente abaixo; quando for forma com texto ou faixa de título, a cópia já abre pronta para edição imediata com todo o texto selecionado (atalho adicionado ao menu Atalhos e sintaxe).'
+        ]
       }
     ];
 
@@ -21645,7 +21880,7 @@
 
       // 4) Atalhos próprios de zoom e disposição + bloqueio de atalhos conflitantes do navegador
       const BLOCKED_BROWSER_CTRL_KEYS = new Set([
-        'w', 't', 'n', 'r', 'p', 's', 'o', 'l', 'd', 'f', 'g', 'h', 'j', 'k', 'e', 'q'
+        'w', 't', 'n', 'r', 'p', 's', 'o', 'l', 'd', 'f', 'g', 'h', 'j', 'k', 'e', 'q', 'm'
       ]);
       window.addEventListener('keydown', (e) => {
         const k = (e.key || '').toLowerCase();
@@ -21736,6 +21971,19 @@
             addNewTabToCurrentPage();
           }
           return;
+        }
+
+        // Ctrl + M = duplicar elemento selecionado imediatamente abaixo
+        if (!e.shiftKey && (k === 'm' || code === 'KeyM')) {
+          if (hasOpenDialog) return;
+          const aeM = document.activeElement;
+          const isFormInputM = aeM && (aeM.tagName === 'INPUT' || aeM.tagName === 'TEXTAREA' || aeM.tagName === 'SELECT');
+          if (!isFormInputM && typeof duplicateSelectedElementBelow === 'function') {
+            e.preventDefault();
+            e.stopPropagation();
+            duplicateSelectedElementBelow();
+            return;
+          }
         }
 
         // Ctrl + Q = diminuir zoom
