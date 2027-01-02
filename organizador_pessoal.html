@@ -4275,6 +4275,8 @@
             <div class="flex items-center justify-between gap-4 px-3.5 py-2.5 bg-gray-50/70 dark:bg-[#23252a]"><kbd class="px-2 py-1 text-xs font-bold font-mono rounded-lg bg-blue-600 text-white shadow-sm shrink-0">Ctrl + A</kbd><span class="text-xs text-gray-700 dark:text-gray-200 text-right">Selecionar todo o texto dentro do bloco atual</span></div>
             <div class="flex items-center justify-between gap-4 px-3.5 py-2.5 bg-gray-50/70 dark:bg-[#23252a]"><kbd class="px-2 py-1 text-xs font-bold font-mono rounded-lg bg-blue-600 text-white shadow-sm shrink-0">Delete</kbd><span class="text-xs text-gray-700 dark:text-gray-200 text-right">Excluir elemento(s) ou imagem selecionada</span></div>
             <div class="flex items-center justify-between gap-4 px-3.5 py-2.5"><kbd class="px-2 py-1 text-xs font-bold font-mono rounded-lg bg-blue-600 text-white shadow-sm shrink-0">F2</kbd><span class="text-xs text-gray-700 dark:text-gray-200 text-right">Editar texto da forma ou caixa selecionada</span></div>
+            <div class="flex items-center justify-between gap-4 px-3.5 py-2.5 bg-gray-50/70 dark:bg-[#23252a]"><kbd class="px-2 py-1 text-xs font-bold font-mono rounded-lg bg-blue-600 text-white shadow-sm shrink-0">Enter</kbd><span class="text-xs text-gray-700 dark:text-gray-200 text-right">Nova linha em caixa de texto/texto solto; sai da edição nos demais elementos</span></div>
+            <div class="flex items-center justify-between gap-4 px-3.5 py-2.5"><kbd class="px-2 py-1 text-xs font-bold font-mono rounded-lg bg-blue-600 text-white shadow-sm shrink-0">Shift + Enter</kbd><span class="text-xs text-gray-700 dark:text-gray-200 text-right">Quebrar linha dentro de formas, toggles, faixas de título e tabelas</span></div>
             <div class="flex items-center justify-between gap-4 px-3.5 py-2.5 bg-gray-50/70 dark:bg-[#23252a]"><kbd class="px-2 py-1 text-xs font-bold font-mono rounded-lg bg-blue-600 text-white shadow-sm shrink-0">Setas ↑↓←→</kbd><span class="text-xs text-gray-700 dark:text-gray-200 text-right">Mover elemento(s) selecionado(s) (Shift: passo maior)</span></div>
             <div class="flex items-center justify-between gap-4 px-3.5 py-2.5"><kbd class="px-2 py-1 text-xs font-bold font-mono rounded-lg bg-blue-600 text-white shadow-sm shrink-0">Ctrl + Clique</kbd><span class="text-xs text-gray-700 dark:text-gray-200 text-right">Selecionar múltiplos elementos</span></div>
           </div>
@@ -7532,15 +7534,22 @@
       }
 
       // 3) Dentro do conteúdo de uma Toggle List (.smart-toggle-body):
-      // detecta padrão de formatação da linha atual e aplica automaticamente na linha abaixo
+      // Enter puro sai da edição; Shift+Enter troca de linha (mantendo padrão de formatação)
       if (host.classList.contains('smart-toggle-body')) {
         if (e.key === 'Enter' && !e.shiftKey) {
+          e.preventDefault();
+          e.stopPropagation();
+          host.blur();
+          saveCurrentPageContent();
+          return true;
+        }
+        if (e.key === 'Enter' && e.shiftKey) {
           const anchorEl = range.startContainer.nodeType === Node.TEXT_NODE
             ? range.startContainer.parentElement
             : range.startContainer;
           const pendingEl = anchorEl && anchorEl.closest ? anchorEl.closest('[data-pending-pattern="true"]') : null;
 
-          // Se pressionar Enter novamente em uma linha vazia com padrão pendente, limpa o padrão e volta ao normal
+          // Se pressionar Shift+Enter novamente em uma linha vazia com padrão pendente, limpa o padrão e volta ao normal
           if (pendingEl && host.contains(pendingEl) && pendingEl.textContent.replace(/\u200B/g, '').trim().length === 0) {
             e.preventDefault();
             const br = document.createElement('br');
@@ -7598,18 +7607,16 @@
         }
       }
 
-      // 2) Dentro do título de uma Toggle List (.smart-toggle-title)
+      // 2) Dentro do título de uma Toggle List (.smart-toggle-title):
+      // Enter puro sai da edição; Shift+Enter troca de linha
       if (host.classList.contains('smart-toggle-title')) {
         const toggleItem = host.closest('.smart-toggle-item');
         if (!toggleItem) return false;
 
         if (e.key === 'Enter' && !e.shiftKey) {
           e.preventDefault();
-          toggleItem.setAttribute('data-open', 'true');
-          const bodyEl = toggleItem.querySelector('.smart-toggle-body');
-          if (bodyEl) {
-            placeCaretInElement(bodyEl, false);
-          }
+          e.stopPropagation();
+          host.blur();
           saveCurrentPageContent();
           return true;
         }
@@ -13878,6 +13885,13 @@
                   return;
                 }
               }
+              // Enter puro sai da edição de texto da forma; Shift+Enter quebra linha normalmente
+              if (e.key === 'Enter' && !e.shiftKey) {
+                e.preventDefault();
+                e.stopPropagation();
+                textEditor.blur();
+                return;
+              }
               if (e.key === 'Escape') {
                 e.preventDefault();
                 e.stopPropagation();
@@ -17502,6 +17516,14 @@
         if (e.target.closest && e.target.closest('.smart-list-content, .smart-toggle-title, .smart-toggle-body')) {
           return;
         }
+        const bannerTextEl = e.target.closest ? e.target.closest('.title-banner-text') : null;
+        if (bannerTextEl) {
+          e.preventDefault();
+          e.stopPropagation();
+          bannerTextEl.blur();
+          saveCurrentPageContent();
+          return;
+        }
         const contentEl = e.target.closest ? e.target.closest('.smart-table-cell-content') : null;
         if (contentEl) {
           e.preventDefault();
@@ -19813,6 +19835,13 @@
         items: [
           'Novos elementos inseridos (formas, caixas de texto, tabelas, PDFs fixados, etc.) agora são criados exatamente na posição atual do cursor de texto quando ele estiver posicionado na página.',
           'Adicionado atalho Ctrl+M para duplicar o elemento selecionado imediatamente abaixo; quando for forma com texto ou faixa de título, a cópia já abre pronta para edição imediata com todo o texto selecionado (atalho adicionado ao menu Atalhos e sintaxe).'
+        ]
+      },
+      {
+        number: 32,
+        dateTime: '02/01/2027 às 02:45',
+        items: [
+          'A tecla Enter agora quebra linha somente dentro de caixas de texto e texto solto; nos demais elementos (formas, toggles, faixas de título e tabelas), Enter sai da edição e Shift+Enter realiza a quebra de linha (documentado em Atalhos e sintaxe).'
         ]
       }
     ];
