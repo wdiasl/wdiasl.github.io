@@ -6260,6 +6260,194 @@
       return false;
     }
 
+    function makeSpaceBelowForDuplicate(origRect, newRect, gapY = 12, options = {}) {
+      const result = { movedDom: false, movedShapes: false };
+      if (!origRect || !newRect || !workspaceCanvas) return result;
+
+      const { excludeDom = null, excludeShapeId = null, parentToggleId = null } = options || {};
+      const z = typeof getPageZoom === 'function' ? getPageZoom() : 1;
+      const cr = workspaceCanvas.getBoundingClientRect();
+      const origH = Math.max(1, (origRect.bottom || 0) - (origRect.top || 0));
+      const minBelowTop = (origRect.top || 0) + Math.min(origH * 0.5, origH - 4);
+
+      const isAncestorOfParentToggle = (tid) => {
+        if (!tid || !parentToggleId) return false;
+        if (tid === parentToggleId) return true;
+        return typeof isToggleDescendantOf === 'function' && isToggleDescendantOf(parentToggleId, tid);
+      };
+
+      const candidates = [];
+
+      // 1) Elementos DOM candidatos
+      if (pageEditor) {
+        pageEditor.querySelectorAll('.title-banner-block, .text-box-block, .smart-table-block, .smart-toggle-item, .pdf-page-block, .free-text-block, img').forEach((el) => {
+          if (!el || !el.isConnected) return;
+          if (excludeDom && (el === excludeDom || excludeDom.contains(el) || el.contains(excludeDom))) return;
+          if (el.classList.contains('toggle-child-collapsed')) return;
+          if (el.tagName === 'IMG' && el.style.position !== 'absolute') return;
+          // Evita pegar sub-elementos internos de outro bloco (ex: img ou banner dentro de caixa/tabela)
+          if (el.parentElement !== pageEditor) return;
+
+          if (el.classList.contains('smart-toggle-item')) {
+            const tid = el.getAttribute('data-toggle-id');
+            if (isAncestorOfParentToggle(tid)) return;
+          }
+
+          const r = el.getBoundingClientRect();
+          if (r.width === 0 && r.height === 0) return;
+
+          const isAbs = el.style.position === 'absolute';
+          const left = isAbs ? (parseFloat(el.style.left) || 0) : ((r.left - cr.left) / z);
+          const top = isAbs ? (parseFloat(el.style.top) || 0) : ((r.top - cr.top) / z);
+          const w = r.width / z;
+          const h = r.height / z;
+          if (top < minBelowTop) return;
+
+          candidates.push({
+            kind: 'dom',
+            el,
+            isAbs,
+            left,
+            top,
+            right: left + w,
+            bottom: top + h,
+            w,
+            h
+          });
+        });
+      }
+
+      // 2) Formas geométricas candidatas
+      const shapes = getCurrentShapes();
+      shapes.forEach((sh) => {
+        if (!sh || sh.type === 'connector') return;
+        if (excludeShapeId && sh.id === excludeShapeId) return;
+        if (typeof isShapeHiddenByToggle === 'function' && isShapeHiddenByToggle(sh)) return;
+        const left = sh.x || 0;
+        const top = sh.y || 0;
+        const w = sh.w || 0;
+        const h = sh.h || 0;
+        if (top < minBelowTop) return;
+
+        candidates.push({
+          kind: 'shape',
+          shape: sh,
+          left,
+          top,
+          right: left + w,
+          bottom: top + h,
+          w,
+          h
+        });
+      });
+
+      if (candidates.length === 0) return result;
+
+      candidates.sort((a, b) => a.top - b.top);
+
+      const blockedRects = [
+        { left: newRect.left, top: newRect.top, right: newRect.right, bottom: newRect.bottom }
+      ];
+      const movedDoms = new Set();
+      const movedShapeIds = new Set();
+      let maxBottomY = newRect.bottom;
+
+      for (let i = 0; i < candidates.length; i++) {
+        const item = candidates[i];
+        if (item.kind === 'dom' && movedDoms.has(item.el)) continue;
+        if (item.kind === 'shape' && movedShapeIds.has(item.shape.id)) continue;
+
+        let neededTop = null;
+        for (let j = 0; j < blockedRects.length; j++) {
+          const b = blockedRects[j];
+          const horizOverlap = item.right > b.left + 2 && item.left < b.right - 2;
+          if (!horizOverlap) continue;
+          if (item.top < b.bottom + gapY && item.bottom > b.top - gapY) {
+            const targetTop = Math.ceil(b.bottom + gapY);
+            if (neededTop === null || targetTop > neededTop) {
+              neededTop = targetTop;
+            }
+          }
+        }
+
+        if (neededTop === null || neededTop <= item.top) continue;
+
+        const dy = Math.round(neededTop - item.top);
+        if (dy <= 0) continue;
+
+        const nextTop = Math.max(0, Math.round(item.top + dy));
+        const nextBottom = nextTop + item.h;
+
+        if (item.kind === 'dom') {
+          const el = item.el;
+          if (!item.isAbs) {
+            if (el.classList.contains('title-banner-block') || el.classList.contains('smart-toggle-item')) {
+              el.setAttribute('data-free-pos', 'true');
+            }
+            el.style.position = 'absolute';
+            el.style.margin = '0';
+            el.style.left = `${Math.max(0, Math.round(item.left))}px`;
+          }
+          el.style.top = `${nextTop}px`;
+          movedDoms.add(el);
+          result.movedDom = true;
+
+          if (el.classList.contains('text-box-block') && typeof syncTextBoxActionsPosition === 'function') {
+            syncTextBoxActionsPosition(el);
+          }
+
+          // Se for um toggle, move junto os elementos contidos nele
+          if (el.classList.contains('smart-toggle-item')) {
+            const tid = el.getAttribute('data-toggle-id');
+            if (tid && typeof shiftToggleContainedItems === 'function') {
+              const contained = typeof collectToggleContainedItems === 'function'
+                ? collectToggleContainedItems(tid)
+                : { doms: [], shapes: [] };
+              const shiftRes = shiftToggleContainedItems(tid, 0, dy, movedDoms, movedShapeIds);
+              contained.doms.forEach((cEl) => movedDoms.add(cEl));
+              contained.shapes.forEach((cSh) => movedShapeIds.add(cSh.id));
+              if (shiftRes.movedDom) result.movedDom = true;
+              if (shiftRes.movedShapes) result.movedShapes = true;
+            }
+          }
+
+          // Se o elemento movido estiver dentro de um toggle, expande o corpo do toggle se necessário
+          const inTid = el.getAttribute('data-in-toggle');
+          if (inTid && pageEditor && typeof expandToggleBodyToFit === 'function') {
+            const ownerToggle = pageEditor.querySelector(`.smart-toggle-item[data-toggle-id="${inTid}"]`);
+            if (ownerToggle) {
+              expandToggleBodyToFit(ownerToggle, { x: item.left, y: nextTop, w: item.w, h: item.h });
+            }
+          }
+        } else if (item.kind === 'shape') {
+          item.shape.y = nextTop;
+          movedShapeIds.add(item.shape.id);
+          result.movedShapes = true;
+
+          if (item.shape.inToggleId && pageEditor && typeof expandToggleBodyToFit === 'function') {
+            const ownerToggle = pageEditor.querySelector(`.smart-toggle-item[data-toggle-id="${item.shape.inToggleId}"]`);
+            if (ownerToggle) {
+              expandToggleBodyToFit(ownerToggle, { x: item.left, y: nextTop, w: item.w, h: item.h });
+            }
+          }
+        }
+
+        if (nextBottom > maxBottomY) maxBottomY = nextBottom;
+        blockedRects.push({
+          left: item.left,
+          top: nextTop,
+          right: item.right,
+          bottom: nextBottom
+        });
+      }
+
+      if (result.movedDom || result.movedShapes) {
+        ensureHorizontalCanvasSpace(0, maxBottomY);
+      }
+
+      return result;
+    }
+
     function duplicateSelectedElementBelow() {
       const GAP_Y = 12;
       const ae = document.activeElement;
@@ -6287,6 +6475,24 @@
         delete clone.formulaRef;
         clone.x = Math.round(orig.x || 0);
         clone.y = Math.round((orig.y || 0) + (orig.h || 0) + GAP_Y);
+
+        const origRect = {
+          left: orig.x || 0,
+          top: orig.y || 0,
+          right: (orig.x || 0) + (orig.w || 0),
+          bottom: (orig.y || 0) + (orig.h || 0)
+        };
+        const newRect = {
+          left: clone.x,
+          top: clone.y,
+          right: clone.x + (clone.w || 0),
+          bottom: clone.y + (clone.h || 0)
+        };
+        const shiftRes = makeSpaceBelowForDuplicate(origRect, newRect, GAP_Y, {
+          excludeShapeId: orig.id,
+          parentToggleId: orig.inToggleId || null
+        });
+
         shapes.push(clone);
 
         selectDomBlock(null);
@@ -6295,6 +6501,7 @@
         editingShapeTextId = null;
         ensureHorizontalCanvasSpace(clone.x + (clone.w || 0), clone.y + (clone.h || 0));
         if (typeof syncElementToggleMembership === 'function') syncElementToggleMembership('shape', clone);
+        if (shiftRes.movedDom) saveCurrentPageContent();
         saveShapes();
         renderShapes();
         recordUndoSnapshot(false);
@@ -6336,6 +6543,15 @@
         const origW = rect.width / z;
         const origH = rect.height / z;
 
+        const newLeft = Math.max(0, Math.round(origLeft));
+        const newTop = Math.max(0, Math.round(origTop + origH + GAP_Y));
+        const origRect = { left: origLeft, top: origTop, right: origLeft + origW, bottom: origTop + origH };
+        const newRect = { left: newLeft, top: newTop, right: newLeft + origW, bottom: newTop + origH };
+        const shiftRes = makeSpaceBelowForDuplicate(origRect, newRect, GAP_Y, {
+          excludeDom: targetDom,
+          parentToggleId: targetDom.getAttribute('data-in-toggle') || null
+        });
+
         const clone = targetDom.cloneNode(true);
         clone.removeAttribute('data-conn-id');
         clone.removeAttribute('data-formula-ref');
@@ -6353,8 +6569,8 @@
           clone.style.margin = '0';
           if (isBanner && !clone.style.zIndex) clone.style.zIndex = '14';
         }
-        clone.style.left = `${Math.max(0, Math.round(origLeft))}px`;
-        clone.style.top = `${Math.max(0, Math.round(origTop + origH + GAP_Y))}px`;
+        clone.style.left = `${newLeft}px`;
+        clone.style.top = `${newTop}px`;
 
         pageEditor.appendChild(clone);
         if (clone.classList.contains('pdf-page-block') && typeof hydratePdfPageBlocks === 'function') {
@@ -6366,8 +6582,9 @@
         selectedShapeId = null;
         selectEditorImage(null);
         selectDomBlock(clone);
-        ensureHorizontalCanvasSpace(origLeft + origW, origTop + origH * 2 + GAP_Y);
+        ensureHorizontalCanvasSpace(newLeft + origW, newTop + origH);
         saveCurrentPageContent();
+        if (shiftRes.movedShapes) saveShapes();
         renderShapes();
         recordUndoSnapshot(false);
 
@@ -6403,6 +6620,15 @@
         const origW = rect.width / z;
         const origH = rect.height / z;
 
+        const newLeft = Math.max(0, Math.round(origLeft));
+        const newTop = Math.max(0, Math.round(origTop + origH + GAP_Y));
+        const origRect = { left: origLeft, top: origTop, right: origLeft + origW, bottom: origTop + origH };
+        const newRect = { left: newLeft, top: newTop, right: newLeft + origW, bottom: newTop + origH };
+        const shiftRes = makeSpaceBelowForDuplicate(origRect, newRect, GAP_Y, {
+          excludeDom: selectedImageEl,
+          parentToggleId: selectedImageEl.getAttribute('data-in-toggle') || null
+        });
+
         const clone = selectedImageEl.cloneNode(true);
         clone.removeAttribute('data-conn-id');
         clone.removeAttribute('data-in-toggle');
@@ -6413,8 +6639,8 @@
         clone.style.margin = '0';
         clone.style.maxWidth = 'none';
         clone.style.zIndex = '15';
-        clone.style.left = `${Math.max(0, Math.round(origLeft))}px`;
-        clone.style.top = `${Math.max(0, Math.round(origTop + origH + GAP_Y))}px`;
+        clone.style.left = `${newLeft}px`;
+        clone.style.top = `${newTop}px`;
 
         pageEditor.appendChild(clone);
         if (typeof syncElementToggleMembership === 'function') {
@@ -6423,8 +6649,12 @@
         selectedShapeId = null;
         selectDomBlock(null);
         selectEditorImage(clone);
-        ensureHorizontalCanvasSpace(origLeft + origW, origTop + origH * 2 + GAP_Y);
+        ensureHorizontalCanvasSpace(newLeft + origW, newTop + origH);
         saveCurrentPageContent();
+        if (shiftRes.movedShapes) {
+          saveShapes();
+          renderShapes();
+        }
         recordUndoSnapshot(false);
         return true;
       }
@@ -20275,6 +20505,13 @@
         dateTime: '02/01/2027 às 03:19',
         items: [
           'Corrigida a sintaxe ",." em formas e faixas de título para inserir espaço não-quebrável (R$ ) preservado imediatamente após o cifrão ao digitar.'
+        ]
+      },
+      {
+        number: 37,
+        dateTime: '02/01/2027 às 03:25',
+        items: [
+          'Corrigido o atalho Ctrl + M: quando já existir outro elemento abaixo do item selecionado, os elementos abaixo são deslocados automaticamente para baixo (em cascata, acompanhando conteúdo interno de toggles) para abrir espaço ao novo elemento duplicado.'
         ]
       }
     ];
