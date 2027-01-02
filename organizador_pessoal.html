@@ -10810,13 +10810,10 @@
         });
       }
 
-      // Se o botão "+" caiu sozinho para uma linha abaixo da última guia, adapta suavemente a última linha para mantê-lo ao lado
+      // Se o botão "+" caiu para a próxima linha, apenas justifica a linha de cima sem encolher nem cortar o título das guias
       if (btnWrappedAlone && lastRow && lastRow.items.length > 0) {
         lastRow.items.forEach((t) => {
           t.style.flexGrow = '1';
-          t.style.flexShrink = '1';
-          t.style.flexBasis = '0px';
-          t.style.minWidth = '68px';
           t.style.justifyContent = 'space-between';
         });
       }
@@ -10851,7 +10848,7 @@
 
         const labelSpan = document.createElement('span');
         labelSpan.textContent = tab.name;
-        labelSpan.className = 'page-tab-label max-w-[180px] truncate outline-none';
+        labelSpan.className = 'page-tab-label whitespace-nowrap outline-none';
         labelSpan.title = 'Arraste na horizontal para trocar de ordem • Duplo clique para renomear';
 
         labelSpan.addEventListener('dblclick', (e) => {
@@ -19530,6 +19527,13 @@
         items: [
           'Botão "+" de nova guia agora permanece sempre imediatamente ao lado da última guia (inclusive quando há múltiplas linhas).',
           'As linhas superiores de guias adaptam automaticamente a largura para ficarem justificadas de ponta a ponta quando há quebra de linha, sem desperdiçar espaço nem deixar o botão "+" isolado.'
+        ]
+      },
+      {
+        number: 28,
+        dateTime: '02/01/2027 às 02:01',
+        items: [
+          'Guias agora exibem sempre o título completo (sem limite de 180px nem reticências "..."), priorizando a leitura integral do nome antes de quebrar para a linha abaixo.'
         ]
       }
     ];
