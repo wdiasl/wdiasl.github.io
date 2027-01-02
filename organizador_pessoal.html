@@ -406,7 +406,15 @@
       text-align: center;
       vertical-align: middle;
       white-space: normal;
+      cursor: grab;
       transition: transform 0.12s ease, box-shadow 0.15s ease;
+    }
+
+    .title-banner-block.dragging {
+      cursor: grabbing;
+      opacity: 0.92;
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.22);
+      z-index: 35 !important;
     }
 
     .title-banner-block:hover {
@@ -4213,23 +4221,92 @@
   </div>
 
   <!-- ==========================================
-       MODAL: Atalhos e Sintaxe (Indisponível / Em breve)
+       MODAL: Atalhos e Sintaxe
        ========================================== -->
   <div id="shortcuts-modal" role="dialog" aria-modal="true" aria-labelledby="shortcuts-modal-title" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-4">
-    <div class="modal-animate w-full max-w-md bg-white dark:bg-[#2b2d31] rounded-2xl shadow-2xl border border-gray-200 dark:border-gray-700 overflow-hidden">
-      <div class="px-5 py-4 border-b border-gray-100 dark:border-gray-700/80 flex items-center justify-between">
+    <div class="modal-animate w-full max-w-2xl max-h-[88vh] flex flex-col bg-white dark:bg-[#2b2d31] rounded-2xl shadow-2xl border border-gray-200 dark:border-gray-700 overflow-hidden">
+      <div class="px-5 py-4 border-b border-gray-100 dark:border-gray-700/80 flex items-center justify-between shrink-0">
         <h2 id="shortcuts-modal-title" class="text-base font-semibold text-gray-900 dark:text-gray-100 flex items-center gap-2">
           <span>Atalhos e sintaxe</span>
-          <span class="px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide rounded-full bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300">Em breve</span>
         </h2>
         <button id="shortcuts-close-btn" type="button" aria-label="Fechar" class="p-1.5 rounded-lg text-gray-400 hover:text-gray-700 dark:hover:text-gray-200 hover:bg-gray-100 dark:hover:bg-[#363840] cursor-pointer">✕</button>
       </div>
-      <div class="p-5 space-y-3 text-sm text-gray-600 dark:text-gray-300 leading-relaxed">
-        <p>A personalização de atalhos e sintaxes pelo próprio usuário estará disponível em uma próxima atualização.</p>
-        <p class="text-xs text-gray-500 dark:text-gray-400">Por enquanto, os atalhos padrão continuam ativos (<code class="px-1 py-0.5 rounded bg-gray-100 dark:bg-[#1e1f22]">Alt+C</code> tabela, <code class="px-1 py-0.5 rounded bg-gray-100 dark:bg-[#1e1f22]">Alt+G</code> guias, <code class="px-1 py-0.5 rounded bg-gray-100 dark:bg-[#1e1f22]">Alt+T</code> caixa de texto, <code class="px-1 py-0.5 rounded bg-gray-100 dark:bg-[#1e1f22]">Alt+U</code> formas, <code class="px-1 py-0.5 rounded bg-gray-100 dark:bg-[#1e1f22]">Ctrl+Z/Y</code> desfazer/refazer).</p>
+      <div class="p-5 overflow-y-auto space-y-5 text-sm">
+        <div class="space-y-2">
+          <div class="text-[11px] font-bold uppercase tracking-wider text-gray-500 dark:text-gray-400">Navegação e menus</div>
+          <div class="divide-y divide-gray-100 dark:divide-gray-700/60 rounded-xl border border-gray-200/80 dark:border-gray-700/80 overflow-hidden">
+            <div class="flex items-center justify-between gap-4 px-3.5 py-2.5 bg-gray-50/70 dark:bg-[#23252a]"><kbd class="px-2 py-1 text-xs font-bold font-mono rounded-lg bg-blue-600 text-white shadow-sm shrink-0">Ctrl + D</kbd><span class="text-xs text-gray-700 dark:text-gray-200 text-right">Abrir/fechar menu + da barra lateral</span></div>
+            <div class="flex items-center justify-between gap-4 px-3.5 py-2.5"><kbd class="px-2 py-1 text-xs font-bold font-mono rounded-lg bg-blue-600 text-white shadow-sm shrink-0">A até H</kbd><span class="text-xs text-gray-700 dark:text-gray-200 text-right">Escolher opção (com o menu + aberto via Ctrl+D)</span></div>
+            <div class="flex items-center justify-between gap-4 px-3.5 py-2.5 bg-gray-50/70 dark:bg-[#23252a]"><kbd class="px-2 py-1 text-xs font-bold font-mono rounded-lg bg-blue-600 text-white shadow-sm shrink-0">Ctrl + R</kbd><span class="text-xs text-gray-700 dark:text-gray-200 text-right">Abrir ou fechar a régua de medição</span></div>
+            <div class="flex items-center justify-between gap-4 px-3.5 py-2.5"><kbd class="px-2 py-1 text-xs font-bold font-mono rounded-lg bg-blue-600 text-white shadow-sm shrink-0">Alt + ←</kbd><span class="text-xs text-gray-700 dark:text-gray-200 text-right">Voltar para o módulo anterior</span></div>
+            <div class="flex items-center justify-between gap-4 px-3.5 py-2.5 bg-gray-50/70 dark:bg-[#23252a]"><kbd class="px-2 py-1 text-xs font-bold font-mono rounded-lg bg-blue-600 text-white shadow-sm shrink-0">Alt + →</kbd><span class="text-xs text-gray-700 dark:text-gray-200 text-right">Avançar para o próximo módulo</span></div>
+            <div class="flex items-center justify-between gap-4 px-3.5 py-2.5"><kbd class="px-2 py-1 text-xs font-bold font-mono rounded-lg bg-blue-600 text-white shadow-sm shrink-0">Ctrl + T</kbd><span class="text-xs text-gray-700 dark:text-gray-200 text-right">Criar nova guia (se já houver guias na página)</span></div>
+            <div class="flex items-center justify-between gap-4 px-3.5 py-2.5 bg-gray-50/70 dark:bg-[#23252a]"><kbd class="px-2 py-1 text-xs font-bold font-mono rounded-lg bg-blue-600 text-white shadow-sm shrink-0">Alt + G</kbd><span class="text-xs text-gray-700 dark:text-gray-200 text-right">Ativar guias na página ou criar nova guia</span></div>
+            <div class="flex items-center justify-between gap-4 px-3.5 py-2.5"><kbd class="px-2 py-1 text-xs font-bold font-mono rounded-lg bg-blue-600 text-white shadow-sm shrink-0">Ctrl + I</kbd><span class="text-xs text-gray-700 dark:text-gray-200 text-right">Criar novo módulo</span></div>
+            <div class="flex items-center justify-between gap-4 px-3.5 py-2.5 bg-gray-50/70 dark:bg-[#23252a]"><kbd class="px-2 py-1 text-xs font-bold font-mono rounded-lg bg-blue-600 text-white shadow-sm shrink-0">Esc</kbd><span class="text-xs text-gray-700 dark:text-gray-200 text-right">Fechar janelas, menus ou cancelar conexão</span></div>
+          </div>
+        </div>
+
+        <div class="space-y-2">
+          <div class="text-[11px] font-bold uppercase tracking-wider text-gray-500 dark:text-gray-400">Criação e conexão de elementos</div>
+          <div class="divide-y divide-gray-100 dark:divide-gray-700/60 rounded-xl border border-gray-200/80 dark:border-gray-700/80 overflow-hidden">
+            <div class="flex items-center justify-between gap-4 px-3.5 py-2.5 bg-gray-50/70 dark:bg-[#23252a]"><kbd class="px-2 py-1 text-xs font-bold font-mono rounded-lg bg-blue-600 text-white shadow-sm shrink-0">Alt + T</kbd><span class="text-xs text-gray-700 dark:text-gray-200 text-right">Inserir nova caixa de texto</span></div>
+            <div class="flex items-center justify-between gap-4 px-3.5 py-2.5"><kbd class="px-2 py-1 text-xs font-bold font-mono rounded-lg bg-blue-600 text-white shadow-sm shrink-0">Alt + C</kbd><span class="text-xs text-gray-700 dark:text-gray-200 text-right">Inserir nova tabela</span></div>
+            <div class="flex items-center justify-between gap-4 px-3.5 py-2.5 bg-gray-50/70 dark:bg-[#23252a]"><kbd class="px-2 py-1 text-xs font-bold font-mono rounded-lg bg-blue-600 text-white shadow-sm shrink-0">Alt + U, U</kbd><span class="text-xs text-gray-700 dark:text-gray-200 text-right">Criar forma: retângulo</span></div>
+            <div class="flex items-center justify-between gap-4 px-3.5 py-2.5"><kbd class="px-2 py-1 text-xs font-bold font-mono rounded-lg bg-blue-600 text-white shadow-sm shrink-0">Alt + U, I</kbd><span class="text-xs text-gray-700 dark:text-gray-200 text-right">Criar forma: retângulo arredondado</span></div>
+            <div class="flex items-center justify-between gap-4 px-3.5 py-2.5 bg-gray-50/70 dark:bg-[#23252a]"><kbd class="px-2 py-1 text-xs font-bold font-mono rounded-lg bg-blue-600 text-white shadow-sm shrink-0">Alt + U, O</kbd><span class="text-xs text-gray-700 dark:text-gray-200 text-right">Criar forma: círculo</span></div>
+            <div class="flex items-center justify-between gap-4 px-3.5 py-2.5"><kbd class="px-2 py-1 text-xs font-bold font-mono rounded-lg bg-blue-600 text-white shadow-sm shrink-0">Alt + U, P</kbd><span class="text-xs text-gray-700 dark:text-gray-200 text-right">Criar forma: triângulo</span></div>
+            <div class="flex items-center justify-between gap-4 px-3.5 py-2.5 bg-gray-50/70 dark:bg-[#23252a]"><kbd class="px-2 py-1 text-xs font-bold font-mono rounded-lg bg-blue-600 text-white shadow-sm shrink-0">Alt + D, D</kbd><span class="text-xs text-gray-700 dark:text-gray-200 text-right">Conectar elemento pela direita</span></div>
+            <div class="flex items-center justify-between gap-4 px-3.5 py-2.5"><kbd class="px-2 py-1 text-xs font-bold font-mono rounded-lg bg-blue-600 text-white shadow-sm shrink-0">Alt + D, E</kbd><span class="text-xs text-gray-700 dark:text-gray-200 text-right">Conectar elemento pela esquerda</span></div>
+            <div class="flex items-center justify-between gap-4 px-3.5 py-2.5 bg-gray-50/70 dark:bg-[#23252a]"><kbd class="px-2 py-1 text-xs font-bold font-mono rounded-lg bg-blue-600 text-white shadow-sm shrink-0">Alt + D, B</kbd><span class="text-xs text-gray-700 dark:text-gray-200 text-right">Conectar elemento por baixo</span></div>
+            <div class="flex items-center justify-between gap-4 px-3.5 py-2.5"><kbd class="px-2 py-1 text-xs font-bold font-mono rounded-lg bg-blue-600 text-white shadow-sm shrink-0">Alt + D, T</kbd><span class="text-xs text-gray-700 dark:text-gray-200 text-right">Conectar elemento por cima</span></div>
+          </div>
+        </div>
+
+        <div class="space-y-2">
+          <div class="text-[11px] font-bold uppercase tracking-wider text-gray-500 dark:text-gray-400">Edição e manipulação</div>
+          <div class="divide-y divide-gray-100 dark:divide-gray-700/60 rounded-xl border border-gray-200/80 dark:border-gray-700/80 overflow-hidden">
+            <div class="flex items-center justify-between gap-4 px-3.5 py-2.5 bg-gray-50/70 dark:bg-[#23252a]"><kbd class="px-2 py-1 text-xs font-bold font-mono rounded-lg bg-blue-600 text-white shadow-sm shrink-0">Ctrl + Z</kbd><span class="text-xs text-gray-700 dark:text-gray-200 text-right">Desfazer última ação</span></div>
+            <div class="flex items-center justify-between gap-4 px-3.5 py-2.5"><kbd class="px-2 py-1 text-xs font-bold font-mono rounded-lg bg-blue-600 text-white shadow-sm shrink-0">Ctrl + Y</kbd><span class="text-xs text-gray-700 dark:text-gray-200 text-right">Refazer ação desfeita (ou Ctrl+Shift+Z)</span></div>
+            <div class="flex items-center justify-between gap-4 px-3.5 py-2.5 bg-gray-50/70 dark:bg-[#23252a]"><kbd class="px-2 py-1 text-xs font-bold font-mono rounded-lg bg-blue-600 text-white shadow-sm shrink-0">Ctrl + C</kbd><span class="text-xs text-gray-700 dark:text-gray-200 text-right">Copiar texto ou elemento(s) selecionado(s)</span></div>
+            <div class="flex items-center justify-between gap-4 px-3.5 py-2.5"><kbd class="px-2 py-1 text-xs font-bold font-mono rounded-lg bg-blue-600 text-white shadow-sm shrink-0">Ctrl + X</kbd><span class="text-xs text-gray-700 dark:text-gray-200 text-right">Recortar texto ou elemento selecionado</span></div>
+            <div class="flex items-center justify-between gap-4 px-3.5 py-2.5 bg-gray-50/70 dark:bg-[#23252a]"><kbd class="px-2 py-1 text-xs font-bold font-mono rounded-lg bg-blue-600 text-white shadow-sm shrink-0">Ctrl + V</kbd><span class="text-xs text-gray-700 dark:text-gray-200 text-right">Colar texto, imagem ou elemento</span></div>
+            <div class="flex items-center justify-between gap-4 px-3.5 py-2.5"><kbd class="px-2 py-1 text-xs font-bold font-mono rounded-lg bg-blue-600 text-white shadow-sm shrink-0">Ctrl + A</kbd><span class="text-xs text-gray-700 dark:text-gray-200 text-right">Selecionar todo o texto dentro do bloco atual</span></div>
+            <div class="flex items-center justify-between gap-4 px-3.5 py-2.5 bg-gray-50/70 dark:bg-[#23252a]"><kbd class="px-2 py-1 text-xs font-bold font-mono rounded-lg bg-blue-600 text-white shadow-sm shrink-0">Delete</kbd><span class="text-xs text-gray-700 dark:text-gray-200 text-right">Excluir elemento(s) ou imagem selecionada</span></div>
+            <div class="flex items-center justify-between gap-4 px-3.5 py-2.5"><kbd class="px-2 py-1 text-xs font-bold font-mono rounded-lg bg-blue-600 text-white shadow-sm shrink-0">F2</kbd><span class="text-xs text-gray-700 dark:text-gray-200 text-right">Editar texto da forma ou caixa selecionada</span></div>
+            <div class="flex items-center justify-between gap-4 px-3.5 py-2.5 bg-gray-50/70 dark:bg-[#23252a]"><kbd class="px-2 py-1 text-xs font-bold font-mono rounded-lg bg-blue-600 text-white shadow-sm shrink-0">Setas ↑↓←→</kbd><span class="text-xs text-gray-700 dark:text-gray-200 text-right">Mover elemento(s) selecionado(s) (Shift: passo maior)</span></div>
+            <div class="flex items-center justify-between gap-4 px-3.5 py-2.5"><kbd class="px-2 py-1 text-xs font-bold font-mono rounded-lg bg-blue-600 text-white shadow-sm shrink-0">Ctrl + Clique</kbd><span class="text-xs text-gray-700 dark:text-gray-200 text-right">Selecionar múltiplos elementos</span></div>
+          </div>
+        </div>
+
+        <div class="space-y-2">
+          <div class="text-[11px] font-bold uppercase tracking-wider text-gray-500 dark:text-gray-400">Formatação e zoom</div>
+          <div class="divide-y divide-gray-100 dark:divide-gray-700/60 rounded-xl border border-gray-200/80 dark:border-gray-700/80 overflow-hidden">
+            <div class="flex items-center justify-between gap-4 px-3.5 py-2.5 bg-gray-50/70 dark:bg-[#23252a]"><kbd class="px-2 py-1 text-xs font-bold font-mono rounded-lg bg-blue-600 text-white shadow-sm shrink-0">Ctrl + .</kbd><span class="text-xs text-gray-700 dark:text-gray-200 text-right">Aumentar tamanho da fonte</span></div>
+            <div class="flex items-center justify-between gap-4 px-3.5 py-2.5"><kbd class="px-2 py-1 text-xs font-bold font-mono rounded-lg bg-blue-600 text-white shadow-sm shrink-0">Ctrl + ,</kbd><span class="text-xs text-gray-700 dark:text-gray-200 text-right">Diminuir tamanho da fonte</span></div>
+            <div class="flex items-center justify-between gap-4 px-3.5 py-2.5 bg-gray-50/70 dark:bg-[#23252a]"><kbd class="px-2 py-1 text-xs font-bold font-mono rounded-lg bg-blue-600 text-white shadow-sm shrink-0">Ctrl + E</kbd><span class="text-xs text-gray-700 dark:text-gray-200 text-right">Centralizar texto horizontalmente</span></div>
+            <div class="flex items-center justify-between gap-4 px-3.5 py-2.5"><kbd class="px-2 py-1 text-xs font-bold font-mono rounded-lg bg-blue-600 text-white shadow-sm shrink-0">Alt + E</kbd><span class="text-xs text-gray-700 dark:text-gray-200 text-right">Centralizar texto verticalmente</span></div>
+            <div class="flex items-center justify-between gap-4 px-3.5 py-2.5 bg-gray-50/70 dark:bg-[#23252a]"><kbd class="px-2 py-1 text-xs font-bold font-mono rounded-lg bg-blue-600 text-white shadow-sm shrink-0">Ctrl + J</kbd><span class="text-xs text-gray-700 dark:text-gray-200 text-right">Justificar texto</span></div>
+            <div class="flex items-center justify-between gap-4 px-3.5 py-2.5"><kbd class="px-2 py-1 text-xs font-bold font-mono rounded-lg bg-blue-600 text-white shadow-sm shrink-0">Ctrl + Q</kbd><span class="text-xs text-gray-700 dark:text-gray-200 text-right">Diminuir zoom da página</span></div>
+            <div class="flex items-center justify-between gap-4 px-3.5 py-2.5 bg-gray-50/70 dark:bg-[#23252a]"><kbd class="px-2 py-1 text-xs font-bold font-mono rounded-lg bg-blue-600 text-white shadow-sm shrink-0">Ctrl + W</kbd><span class="text-xs text-gray-700 dark:text-gray-200 text-right">Aumentar zoom da página (ou Ctrl + +)</span></div>
+            <div class="flex items-center justify-between gap-4 px-3.5 py-2.5"><kbd class="px-2 py-1 text-xs font-bold font-mono rounded-lg bg-blue-600 text-white shadow-sm shrink-0">Ctrl + 0</kbd><span class="text-xs text-gray-700 dark:text-gray-200 text-right">Restaurar zoom da página para 100%</span></div>
+            <div class="flex items-center justify-between gap-4 px-3.5 py-2.5 bg-gray-50/70 dark:bg-[#23252a]"><kbd class="px-2 py-1 text-xs font-bold font-mono rounded-lg bg-blue-600 text-white shadow-sm shrink-0">Ctrl + Scroll</kbd><span class="text-xs text-gray-700 dark:text-gray-200 text-right">Aumentar ou diminuir zoom da página</span></div>
+          </div>
+        </div>
+
+        <div class="space-y-2">
+          <div class="text-[11px] font-bold uppercase tracking-wider text-gray-500 dark:text-gray-400">Sintaxe rápida</div>
+          <div class="divide-y divide-gray-100 dark:divide-gray-700/60 rounded-xl border border-gray-200/80 dark:border-gray-700/80 overflow-hidden">
+            <div class="flex items-center justify-between gap-4 px-3.5 py-2.5 bg-gray-50/70 dark:bg-[#23252a]"><kbd class="px-2 py-1 text-xs font-bold font-mono rounded-lg bg-indigo-600 text-white shadow-sm shrink-0">- </kbd><span class="text-xs text-gray-700 dark:text-gray-200 text-right">Criar lista com marcadores (-* para estilosa)</span></div>
+            <div class="flex items-center justify-between gap-4 px-3.5 py-2.5"><kbd class="px-2 py-1 text-xs font-bold font-mono rounded-lg bg-indigo-600 text-white shadow-sm shrink-0">1. </kbd><span class="text-xs text-gray-700 dark:text-gray-200 text-right">Criar lista numerada (1.* para estilosa)</span></div>
+            <div class="flex items-center justify-between gap-4 px-3.5 py-2.5 bg-gray-50/70 dark:bg-[#23252a]"><kbd class="px-2 py-1 text-xs font-bold font-mono rounded-lg bg-indigo-600 text-white shadow-sm shrink-0">-&gt; </kbd><span class="text-xs text-gray-700 dark:text-gray-200 text-right">Criar lista to-do (-&gt;* para estilosa)</span></div>
+            <div class="flex items-center justify-between gap-4 px-3.5 py-2.5"><kbd class="px-2 py-1 text-xs font-bold font-mono rounded-lg bg-indigo-600 text-white shadow-sm shrink-0">&gt; </kbd><span class="text-xs text-gray-700 dark:text-gray-200 text-right">Criar novo Toggle</span></div>
+            <div class="flex items-center justify-between gap-4 px-3.5 py-2.5 bg-gray-50/70 dark:bg-[#23252a]"><kbd class="px-2 py-1 text-xs font-bold font-mono rounded-lg bg-indigo-600 text-white shadow-sm shrink-0">&amp;texto&amp;</kbd><span class="text-xs text-gray-700 dark:text-gray-200 text-right">Aplicar marca-texto no trecho digitado</span></div>
+          </div>
+        </div>
       </div>
-      <div class="px-5 py-3 border-t border-gray-100 dark:border-gray-700/80 flex justify-end">
-        <button id="shortcuts-ok-btn" type="button" class="px-4 py-1.5 text-sm font-medium text-white bg-blue-600 hover:bg-blue-700 rounded-xl cursor-pointer">Entendi</button>
+      <div class="px-5 py-3 border-t border-gray-100 dark:border-gray-700/80 flex justify-end shrink-0">
+        <button id="shortcuts-ok-btn" type="button" class="px-4 py-1.5 text-sm font-medium text-white bg-blue-600 hover:bg-blue-700 rounded-xl cursor-pointer">Fechar</button>
       </div>
     </div>
   </div>
@@ -7637,7 +7714,43 @@
     // Menus flutuantes laterais ("+" e "Aa")
     // ==========================================
 
+    const ADD_MENU_SHORTCUT_ITEMS = [
+      { key: 'a', id: 'add-opt-module' },
+      { key: 'b', id: 'add-opt-file' },
+      { key: 'c', id: 'add-opt-shape' },
+      { key: 'd', id: 'add-opt-tabs' },
+      { key: 'e', id: 'add-opt-banner' },
+      { key: 'f', id: 'add-opt-textbox' },
+      { key: 'g', id: 'add-opt-list' },
+      { key: 'h', id: 'add-opt-table' }
+    ];
+    let addMenuOpenedByShortcut = false;
+
+    function syncAddMenuShortcutBadges(show) {
+      if (!addMenuPopover) return;
+      ADD_MENU_SHORTCUT_ITEMS.forEach(({ key, id }) => {
+        const btn = document.getElementById(id);
+        if (!btn) return;
+        let badge = btn.querySelector('.add-shortcut-key-badge');
+        if (show) {
+          if (!badge) {
+            badge = document.createElement('span');
+            badge.className = 'add-shortcut-key-badge inline-flex items-center justify-center w-5 h-5 mr-1 rounded-md bg-blue-600 text-white text-[10px] font-bold uppercase shadow-sm shrink-0';
+            badge.textContent = key;
+            const inner = btn.firstElementChild;
+            if (inner) inner.prepend(badge);
+            else btn.prepend(badge);
+          }
+          badge.classList.remove('hidden');
+        } else if (badge) {
+          badge.classList.add('hidden');
+        }
+      });
+    }
+
     function closeAddMenus() {
+      addMenuOpenedByShortcut = false;
+      syncAddMenuShortcutBadges(false);
       addMenuPopover.classList.add('hidden');
       shapeSubmenuPopover.classList.add('hidden');
       textboxSubmenuPopover.classList.add('hidden');
@@ -7648,13 +7761,18 @@
       addOptList.setAttribute('aria-expanded', 'false');
     }
 
-    function toggleAddMenu() {
+    function toggleAddMenu(fromShortcut = false) {
       const willOpen = addMenuPopover.classList.contains('hidden');
       closeFormatPopover();
       closeListStylePopover();
       if (willOpen) {
+        addMenuOpenedByShortcut = Boolean(fromShortcut);
+        syncAddMenuShortcutBadges(addMenuOpenedByShortcut);
         addMenuPopover.classList.remove('hidden');
         sidebarAddBtn.setAttribute('aria-expanded', 'true');
+        if (addMenuOpenedByShortcut && document.activeElement && typeof document.activeElement.blur === 'function') {
+          document.activeElement.blur();
+        }
       } else {
         closeAddMenus();
       }
@@ -10574,6 +10692,21 @@
       MotionEngine.markNewTab(newTabId);
       renderCurrentPage();
       MotionEngine.animateWorkspaceStage();
+      // Já deixa a guia recém-criada pronta para edição imediata (sem duplo clique)
+      requestAnimationFrame(() => {
+        const newTabEl = tabsList ? tabsList.querySelector(`[data-tab-id="${newTabId}"] .page-tab-label`) : null;
+        if (newTabEl) {
+          newTabEl.contentEditable = 'true';
+          newTabEl.focus();
+          const sel = window.getSelection();
+          if (sel) {
+            const r = document.createRange();
+            r.selectNodeContents(newTabEl);
+            sel.removeAllRanges();
+            sel.addRange(r);
+          }
+        }
+      });
     }
 
     function switchTab(tabId) {
@@ -11285,6 +11418,41 @@
       };
     }
 
+    const SHAPE_LAST_STYLES_KEY = 'organizador_pessoal_shape_last_styles_v1';
+    let shapeLastStyles = {};
+    try {
+      const savedLast = localStorage.getItem(SHAPE_LAST_STYLES_KEY);
+      if (savedLast) {
+        const parsedLast = JSON.parse(savedLast);
+        if (parsedLast && typeof parsedLast === 'object') shapeLastStyles = parsedLast;
+      }
+    } catch (err) {}
+
+    function rememberShapeLastStyle(shape) {
+      if (!shape || !shape.type || shape.type === 'connector') return;
+      const p = normalizeShapeProps(shape);
+      shapeLastStyles[shape.type] = {
+        w: Math.max(28, Math.round(Number(shape.w) || 160)),
+        h: Math.max(28, Math.round(Number(shape.h) || 100)),
+        color: p.color,
+        bgColor: p.bgColor,
+        borderColor: p.borderColor,
+        borderStyle: p.borderStyle,
+        fillOpacity: p.fillOpacity,
+        borderWidth: p.borderWidth,
+        cornerRadius: p.cornerRadius,
+        ovalRatio: p.ovalRatio,
+        arrowStart: p.arrowStart,
+        arrowEnd: p.arrowEnd,
+        arrowCurve: p.arrowCurve,
+        styleFormat: p.styleFormat,
+        styleColor: p.styleColor
+      };
+      try {
+        localStorage.setItem(SHAPE_LAST_STYLES_KEY, JSON.stringify(shapeLastStyles));
+      } catch (err) {}
+    }
+
     function addShapeToCurrentPage(type) {
       closeAddMenus();
       const shapes = getCurrentShapes();
@@ -11301,7 +11469,10 @@
         'chamfered-rect': [170, 126],
         'block-arrow': [148, 86]
       };
-      const [defaultW, defaultH] = defaultDims[type] || [180, 120];
+      const lastStyle = (shapeLastStyles && shapeLastStyles[type]) ? shapeLastStyles[type] : null;
+      const [baseW, baseH] = defaultDims[type] || [180, 120];
+      const defaultW = (lastStyle && Number.isFinite(Number(lastStyle.w))) ? lastStyle.w : baseW;
+      const defaultH = (lastStyle && Number.isFinite(Number(lastStyle.h))) ? lastStyle.h : baseH;
       const spawn = getVisibleCanvasCenter(defaultW, defaultH, offset);
       const newShape = {
         id: `shape_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
@@ -11310,26 +11481,27 @@
         y: spawn.y,
         w: defaultW,
         h: defaultH,
-        color: '#3b82f6',
-        bgColor: '#3b82f6',
-        borderColor: 'adaptive',
-        borderStyle: 'solid',
-        fillOpacity: 85,
-        borderWidth: 3,
-        cornerRadius: type === 'rounded-rect' ? 16 : 2,
-        ovalRatio: 0,
+        color: lastStyle && lastStyle.color !== undefined ? lastStyle.color : '#3b82f6',
+        bgColor: lastStyle && lastStyle.bgColor !== undefined ? lastStyle.bgColor : '#3b82f6',
+        borderColor: lastStyle && lastStyle.borderColor !== undefined ? lastStyle.borderColor : 'adaptive',
+        borderStyle: lastStyle && lastStyle.borderStyle ? lastStyle.borderStyle : 'solid',
+        fillOpacity: lastStyle && Number.isFinite(Number(lastStyle.fillOpacity)) ? Number(lastStyle.fillOpacity) : 85,
+        borderWidth: lastStyle && Number.isFinite(Number(lastStyle.borderWidth)) ? Number(lastStyle.borderWidth) : 3,
+        cornerRadius: lastStyle && Number.isFinite(Number(lastStyle.cornerRadius)) ? Number(lastStyle.cornerRadius) : (type === 'rounded-rect' ? 16 : 2),
+        ovalRatio: lastStyle && Number.isFinite(Number(lastStyle.ovalRatio)) ? Number(lastStyle.ovalRatio) : 0,
         rotation: 0,
         text: '',
         textHtml: '',
         textAlign: 'center',
-        arrowStart: false,
-        arrowEnd: true,
-        arrowCurve: 0,
+        arrowStart: lastStyle && lastStyle.arrowStart !== undefined ? Boolean(lastStyle.arrowStart) : false,
+        arrowEnd: lastStyle && lastStyle.arrowEnd !== undefined ? Boolean(lastStyle.arrowEnd) : true,
+        arrowCurve: lastStyle && Number.isFinite(Number(lastStyle.arrowCurve)) ? Number(lastStyle.arrowCurve) : 0,
         checked: false,
-        styleFormat: LIST_STYLE_DEFAULTS.todo.format,
-        styleColor: LIST_STYLE_DEFAULTS.todo.color
+        styleFormat: lastStyle && lastStyle.styleFormat ? lastStyle.styleFormat : LIST_STYLE_DEFAULTS.todo.format,
+        styleColor: lastStyle && lastStyle.styleColor ? lastStyle.styleColor : LIST_STYLE_DEFAULTS.todo.color
       };
       shapes.push(newShape);
+      rememberShapeLastStyle(newShape);
       selectDomBlock(null);
       selectedShapeId = newShape.id;
       editingShapeTextId = null;
@@ -11435,6 +11607,7 @@
           e.stopPropagation();
           shape.bgColor = hex;
           shape.color = hex;
+          rememberShapeLastStyle(shape);
           saveShapes();
           renderShapes();
           renderShapeStylePopover(shape);
@@ -11472,6 +11645,7 @@
         e.stopPropagation();
         shape.borderColor = 'adaptive';
         if (shape.borderStyle === 'none') shape.borderStyle = 'solid';
+        rememberShapeLastStyle(shape);
         saveShapes();
         renderShapes();
         renderShapeStylePopover(shape);
@@ -11489,6 +11663,7 @@
           e.stopPropagation();
           shape.borderColor = hex;
           if (shape.borderStyle === 'none') shape.borderStyle = 'solid';
+          rememberShapeLastStyle(shape);
           saveShapes();
           renderShapes();
           renderShapeStylePopover(shape);
@@ -16258,6 +16433,7 @@
         shape.borderStyle = 'solid';
         shapeBorderStyleSelect.value = 'solid';
       }
+      rememberShapeLastStyle(shape);
       saveShapes();
       renderShapes();
       renderShapeStylePopover(shape);
@@ -16273,6 +16449,7 @@
       const shape = getSelectedShapeObj();
       if (!shape) return;
       shape.borderStyle = shapeBorderStyleSelect.value || 'solid';
+      rememberShapeLastStyle(shape);
       saveShapes();
       renderShapes();
     });
@@ -16283,6 +16460,7 @@
       const val = Math.max(0, Math.min(12, parseInt(shapeBorderWidthRange.value, 10) || 0));
       shape.borderWidth = val;
       shapeBorderWidthValue.textContent = `${val}px`;
+      rememberShapeLastStyle(shape);
       saveShapes();
       renderShapes();
     });
@@ -16293,6 +16471,7 @@
       const val = Math.max(0, Math.min(50, parseInt(shapeCornerRange.value, 10) || 0));
       shape.cornerRadius = val;
       shapeCornerValue.textContent = String(val);
+      rememberShapeLastStyle(shape);
       saveShapes();
       renderShapes();
     });
@@ -16303,6 +16482,7 @@
       const val = Math.max(-50, Math.min(50, parseInt(shapeOvalRange.value, 10) || 0));
       shape.ovalRatio = val;
       shapeOvalValue.textContent = String(val);
+      rememberShapeLastStyle(shape);
       saveShapes();
       renderShapes();
     });
@@ -16330,6 +16510,7 @@
         if (commitClamp && shapeHeightInput) shapeHeightInput.value = String(clamped);
       }
       ensureHorizontalCanvasSpace(shape.x + shape.w, shape.y + shape.h);
+      rememberShapeLastStyle(shape);
       saveShapes();
       renderShapes();
     }
@@ -17038,6 +17219,81 @@
 
     pageEditor.addEventListener('pointerdown', (e) => {
       if (e.button !== 0 || pendingConnector) return;
+
+      // Mover Faixa de Título clicando e arrastando (mantém edição normal ao clicar no texto já focado)
+      const clickedBanner = e.target.closest ? e.target.closest('.title-banner-block') : null;
+      if (clickedBanner && !e.target.closest('.title-banner-actions')) {
+        const bannerText = clickedBanner.querySelector('.title-banner-text');
+        if (bannerText && document.activeElement === bannerText && e.target.closest('.title-banner-text')) {
+          return;
+        }
+        selectedShapeId = null;
+        selectDomBlock(clickedBanner);
+        const z = typeof getPageZoom === 'function' ? getPageZoom() : 1;
+        const tracker = createScrollAwareDragTracker(e);
+        const canvasRect = workspaceCanvas.getBoundingClientRect();
+        const bRect = clickedBanner.getBoundingClientRect();
+        const bW = bRect.width / z;
+        const bH = bRect.height / z;
+        const isAbs = clickedBanner.style.position === 'absolute' && clickedBanner.parentElement === pageEditor;
+        const origLeft = isAbs ? (parseFloat(clickedBanner.style.left) || 0) : ((bRect.left - canvasRect.left) / z);
+        const origTop = isAbs ? (parseFloat(clickedBanner.style.top) || 0) : ((bRect.top - canvasRect.top) / z);
+        let moved = false;
+
+        const onMove = (ev) => {
+          const { dx, dy } = tracker.getDelta(ev);
+          if (!moved && Math.hypot(dx, dy) < 4) return;
+          if (!moved) {
+            moved = true;
+            if (clickedBanner.parentElement && clickedBanner.parentElement !== pageEditor) {
+              pageEditor.appendChild(clickedBanner);
+            }
+            clickedBanner.style.position = 'absolute';
+            clickedBanner.style.margin = '0';
+            clickedBanner.style.zIndex = '14';
+            clickedBanner.setAttribute('data-free-pos', 'true');
+            clickedBanner.classList.add('dragging');
+            if (document.activeElement && typeof document.activeElement.blur === 'function') {
+              document.activeElement.blur();
+            }
+          }
+          if (ev) ev.preventDefault();
+          const snapped = applyMagneticSnap(
+            Math.max(0, Math.round(origLeft + dx)),
+            Math.max(0, Math.round(origTop + dy)),
+            bW,
+            bH,
+            null,
+            clickedBanner
+          );
+          clickedBanner.style.left = `${snapped.x}px`;
+          clickedBanner.style.top = `${snapped.y}px`;
+          if (typeof findOpenToggleAtPoint === 'function') {
+            highlightHoveredToggleTarget(findOpenToggleAtPoint(snapped.x + bW / 2, snapped.y + bH / 2, clickedBanner));
+          }
+          ensureHorizontalCanvasSpace(snapped.x + bW, snapped.y + bH);
+          if (getCurrentShapes().some((s) => s.type === 'connector')) renderShapes();
+        };
+        const unbindScroll = tracker.bindScroll(() => onMove(null));
+        const onUp = () => {
+          window.removeEventListener('pointermove', onMove);
+          window.removeEventListener('pointerup', onUp);
+          window.removeEventListener('pointercancel', onUp);
+          unbindScroll();
+          clearSnapGuides();
+          if (typeof clearToggleDropHighlights === 'function') clearToggleDropHighlights();
+          if (moved) {
+            clickedBanner.classList.remove('dragging');
+            if (typeof syncElementToggleMembership === 'function') syncElementToggleMembership('dom', clickedBanner);
+            saveCurrentPageContent();
+          }
+        };
+        window.addEventListener('pointermove', onMove);
+        window.addEventListener('pointerup', onUp);
+        window.addEventListener('pointercancel', onUp);
+        return;
+      }
+
       const tblResizeE = e.target.closest('.smart-table-resize-e');
       if (tblResizeE) {
         const tbl = tblResizeE.closest('.smart-table-block');
@@ -19166,6 +19422,17 @@
         items: [
           'Implementada rolagem infinita vertical: ao descer até próximo do fim da página, o espaço vertical do editor expande automaticamente (+800px), nos mesmos moldes da rolagem infinita horizontal.'
         ]
+      },
+      {
+        number: 24,
+        dateTime: '02/01/2027 às 01:28',
+        items: [
+          'Novos atalhos: Ctrl+R (abrir/fechar régua), Ctrl+D (abrir menu + da barra lateral com letras A–H para acionar cada opção direto pelo teclado), Alt+← / Alt+→ (voltar/avançar) e Ctrl+T (nova guia quando já houver guias na página).',
+          'Guias recém-criadas agora já abrem em modo de edição imediata do nome (sem precisar dar duplo clique).',
+          'Botão "Atalhos e sintaxe" atualizado com a lista completa de atalhos e sintaxes do app, um por linha, com o atalho destacado à esquerda e a descrição à direita.',
+          'Cada tipo de forma agora memoriza o último estilo utilizado (cores, borda, espessura, opacidade, arredondamento, oval, pontas/curvatura e dimensões) e aplica automaticamente às próximas formas do mesmo tipo.',
+          'Faixa de Título agora pode ser movida livremente pela página clicando e arrastando (compatível com alinhamento magnético, setas do teclado e encaixe em Toggles).'
+        ]
       }
     ];
 
@@ -19306,11 +19573,13 @@
 
       buildRulerTicks(rulerState.w);
 
-      rulerBtn.addEventListener('click', () => {
+      window.toggleCanvasRuler = () => {
         closeAddMenus();
         closeFormatPopover();
         setRulerVisible(!rulerState.visible);
-      });
+      };
+
+      rulerBtn.addEventListener('click', window.toggleCanvasRuler);
 
       // Nunca abrir menu flutuante ou menu nativo sobre a régua
       rulerEl.addEventListener('contextmenu', (e) => {
@@ -21241,6 +21510,53 @@
       window.addEventListener('keydown', (e) => {
         const k = (e.key || '').toLowerCase();
         const code = e.code || '';
+        const hasOpenDialog = Boolean(document.querySelector('[role="dialog"][aria-modal="true"]:not(.hidden)'));
+
+        // Quando o menu "+" foi aberto via Ctrl+D, teclas a–h selecionam diretamente a opção correspondente
+        if (
+          typeof addMenuOpenedByShortcut !== 'undefined' &&
+          addMenuOpenedByShortcut &&
+          addMenuPopover &&
+          !addMenuPopover.classList.contains('hidden') &&
+          !e.ctrlKey && !e.metaKey && !e.altKey && !hasOpenDialog
+        ) {
+          if (k === 'escape') {
+            e.preventDefault();
+            e.stopPropagation();
+            closeAddMenus();
+            return;
+          }
+          const matched = (typeof ADD_MENU_SHORTCUT_ITEMS !== 'undefined')
+            ? ADD_MENU_SHORTCUT_ITEMS.find((item) => item.key === k)
+            : null;
+          if (matched) {
+            const btn = document.getElementById(matched.id);
+            addMenuOpenedByShortcut = false;
+            syncAddMenuShortcutBadges(false);
+            if (btn) {
+              e.preventDefault();
+              e.stopPropagation();
+              btn.click();
+              return;
+            }
+          }
+        }
+
+        // Alt + Seta Esquerda / Direita = Voltar / Avançar
+        if (e.altKey && !e.ctrlKey && !e.metaKey && !e.shiftKey && !hasOpenDialog) {
+          if (e.key === 'ArrowLeft') {
+            e.preventDefault();
+            e.stopPropagation();
+            if (typeof goBack === 'function') goBack();
+            return;
+          }
+          if (e.key === 'ArrowRight') {
+            e.preventDefault();
+            e.stopPropagation();
+            if (typeof goForward === 'function') goForward();
+            return;
+          }
+        }
 
         // Alt + E = centralizar verticalmente
         if (e.altKey && !e.ctrlKey && !e.metaKey && !e.shiftKey && (k === 'e' || code === 'KeyE')) {
@@ -21251,6 +21567,36 @@
         }
 
         if (!(e.ctrlKey || e.metaKey) || e.altKey) return;
+
+        // Ctrl + R = abrir/fechar régua
+        if (!e.shiftKey && (k === 'r' || code === 'KeyR')) {
+          e.preventDefault();
+          e.stopPropagation();
+          if (typeof window.toggleCanvasRuler === 'function') window.toggleCanvasRuler();
+          return;
+        }
+
+        // Ctrl + D = abrir/fechar menu "+" da barra lateral (permite escolher opção com a, b, c...)
+        if (!e.shiftKey && (k === 'd' || code === 'KeyD')) {
+          if (hasOpenDialog) return;
+          e.preventDefault();
+          e.stopPropagation();
+          if (typeof toggleAddMenu === 'function') toggleAddMenu(true);
+          return;
+        }
+
+        // Ctrl + T = criar nova guia (somente se já houver guias na página atual)
+        if (!e.shiftKey && (k === 't' || code === 'KeyT')) {
+          e.preventDefault();
+          e.stopPropagation();
+          if (hasOpenDialog) return;
+          const pageKey = typeof getCurrentPageKey === 'function' ? getCurrentPageKey() : null;
+          const tabState = pageKey && typeof pageTabs !== 'undefined' ? pageTabs[pageKey] : null;
+          if (tabState && Array.isArray(tabState.tabs) && tabState.tabs.length > 0 && typeof addNewTabToCurrentPage === 'function') {
+            addNewTabToCurrentPage();
+          }
+          return;
+        }
 
         // Ctrl + Q = diminuir zoom
         if (k === 'q' || code === 'KeyQ') {
